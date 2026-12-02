@@ -64,7 +64,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const $=id=>document.getElementById(id);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),2800)}
 function blank(){return {id:uid(),name:'',brand:'',model:'',serial:'',placement:'',status:'Active',photos:[],
- eth:{avail:'No',ip:'',port:'',mac:''},ups:{present:'No',brand:'',model:'',serial:'',condition:'Good',notes:''},
+ eth:{avail:'No',net:'Not connected',ip:'',port:'',mac:''},ups:{present:'No',brand:'',model:'',serial:'',condition:'Good',notes:''},
  boards:[],custom:[],notes:'',hdd:{has:'No',total:'',free:'',parts:[]},belt:{has:'No',length:'',width:'',tw:'',th:'',unit:'mm'}}}
 function mk(o){return Object.assign(blank(),o)}
 function sample(){return {projects:[{id:uid(),name:'Sample Project',locations:[
@@ -80,7 +80,7 @@ function sample(){return {projects:[{id:uid(),name:'Sample Project',locations:[
  {id:uid(),name:'Dry Port',subs:[{id:uid(),name:'Warehouse 1',machines:[
    mk({name:'Under Vehicle Inspection System',brand:'Sample Brand',model:'UVIS-200',serial:'UV-200-0456',placement:'Main Gate Lane 1',status:'Faulty',eth:{avail:'Yes',ip:'192.168.1.50',port:'8080',mac:''}})]}]}]}]}}
 let S={projects:[]},PERSISTED=false,IDB_OK=false;
-function migrateData(d){d.projects.forEach(p=>(p.locations=p.locations||[]).forEach(l=>(l.subs=l.subs||[]).forEach(s=>(s.machines=s.machines||[]).forEach(m=>{delete m.gen;delete m.gens;m.boards=(m.boards||[]).map(b=>Object.assign({type:'Other'},b));m.photos=m.photos||[];m.custom=m.custom||[];m.notes=m.notes||'';m.hdd=Object.assign({has:'No',total:'',free:'',parts:[]},m.hdd||{});m.hdd.parts=m.hdd.parts||[];m.belt=Object.assign({has:'No',length:'',width:'',tw:'',th:'',unit:'mm'},m.belt||{});m.eth=m.eth||{avail:'No',ip:'',port:'',mac:''};m.ups=m.ups||{present:'No',brand:'',model:'',serial:'',condition:'Good',notes:''}}))));return d}
+function migrateData(d){d.projects.forEach(p=>(p.locations=p.locations||[]).forEach(l=>(l.subs=l.subs||[]).forEach(s=>(s.machines=s.machines||[]).forEach(m=>{delete m.gen;delete m.gens;m.boards=(m.boards||[]).map(b=>Object.assign({type:'Other'},b));m.photos=m.photos||[];m.custom=m.custom||[];m.notes=m.notes||'';m.hdd=Object.assign({has:'No',total:'',free:'',parts:[]},m.hdd||{});m.hdd.parts=m.hdd.parts||[];m.belt=Object.assign({has:'No',length:'',width:'',tw:'',th:'',unit:'mm'},m.belt||{});m.eth=Object.assign({avail:'No',net:'Not connected',ip:'',port:'',mac:''},m.eth||{});m.ups=m.ups||{present:'No',brand:'',model:'',serial:'',condition:'Good',notes:''}}))));return d}
 const IDB={db:null,open(){return new Promise(res=>{try{const r=indexedDB.open('alizafar_db',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('snaps')};r.onsuccess=()=>{IDB.db=r.result;res(true)};r.onerror=()=>res(false);r.onblocked=()=>res(false)}catch(e){res(false)}})},
  tx(store,mode,fn){return new Promise((res,rej)=>{if(!IDB.db)return rej(new Error('nodb'));const t=IDB.db.transaction(store,mode);let r;try{r=fn(t.objectStore(store))}catch(e){return rej(e)}t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
  get:k=>IDB.tx('kv','readonly',s=>s.get(k)),set:(k,v)=>IDB.tx('kv','readwrite',s=>s.put(v,k)),
@@ -192,6 +192,7 @@ function delSub(id){const f=find('sub',id);if(confirm(`Delete "${f.s.name}"?`)){
 function delMachine(id){const f=find('machine',id);if(confirm(`Delete "${f.m.name}"?`)){f.s.machines=f.s.machines.filter(x=>x.id!==id);save();go('sub',f.s.id)}}
 
 /* ---------- machine form ---------- */
+const ETH_NET=['Connected & working','Connected, not working','Not connected'];
 const PART_TYPES=['X-Ray Generator','X-Ray Tube','Detector Board','Control Board','Power Supply','Motor / Drive','Sensor','Cable / Other','Other'];
 let D=null,DS=null,DIRTY=false;
 const getD=p=>p.split('.').reduce((o,k)=>o==null?'':o[k],D);
@@ -208,7 +209,8 @@ const secH=t=>`<div class="sm:col-span-2 mt-3 pt-3 border-t text-amber-700 font-
 function refreshForm(){const b=$('mbody');if(!b)return;DIRTY=true;const sc=b.scrollTop;
  let h=`<div class="grid sm:grid-cols-2 gap-3">`+secH('Basic Info')+fI('Machine name *','name','e.g. Baggage X-Ray Scanner')+fI('Brand','brand')+fI('Model number','model')+fI('Serial number','serial')+fI('Exact placement / door / room','placement','e.g. Door No. 4, Lane A')+fS('Status','status',['Active','Maintenance','Faulty']);
  h+=secH('Machine Photos')+`<div class="sm:col-span-2">${up('',true,'pickPhotos')}<div class="flex flex-wrap gap-2 mt-2">${D.photos.map((x,i)=>`<div class="relative"><img src="${x}" class="h-20 w-28 object-cover rounded-lg border"><button class="absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-6 h-6 text-xs" onclick="D.photos.splice(${i},1);refreshForm()">✕</button></div>`).join('')}</div></div>`;
- h+=secH('Internet / Ethernet')+fS('Ethernet available','eth.avail',['No','Yes']);
+ h+=secH('Internet / Ethernet')+fS('Ethernet port available on machine','eth.avail',['No','Yes']);
+ if(D.eth.avail==='Yes')h+=fS('Internet on this port','eth.net',ETH_NET);
   h+=secH('UPS Details')+fS('UPS present','ups.present',['No','Yes']);
  if(D.ups.present==='Yes')h+=fI('UPS brand','ups.brand')+fI('UPS model','ups.model')+fI('UPS serial','ups.serial')+fS('UPS condition','ups.condition',['Good','Weak Battery','Faulty'])+fT('UPS notes','ups.notes');
  h+=secH('Spare Parts &amp; Internal Components')+`<div class="sm:col-span-2 grid gap-3"><div class="text-xs text-slate-500">Add the X-Ray generator, X-Ray tube, boards, power supply etc. here, each with its own serial number. If there is more than one, add a separate entry for each.</div>${D.boards.map((b,i)=>`<div class="border rounded-xl p-3 bg-slate-50 grid sm:grid-cols-2 gap-2">${fS('Type','boards.'+i+'.type',PART_TYPES)}${fI('Name','boards.'+i+'.name','e.g. X-Ray Generator 1')}${fI('Model','boards.'+i+'.model')}${fI('Serial','boards.'+i+'.serial')}
@@ -254,23 +256,23 @@ function hddLine(m){const h=m.hdd;if(!h||h.has!=='Yes')return '—';const p=[];i
 function partLine(m){return ((m.hdd&&m.hdd.parts)||[]).map(x=>`${x.name||'?'}: ${nz(x.size)!=null?nz(x.size):'?'} GB (free ${nz(x.free)!=null?nz(x.free):'?'} GB)`).join('; ')}
 function beltLine(m){const b=m.belt;if(!b||b.has!=='Yes')return '—';const u=' '+b.unit,p=[];if(b.length)p.push('Length '+b.length+u);if(b.width)p.push('Width '+b.width+u);if(b.tw||b.th)p.push('Tunnel '+(b.tw||'?')+' × '+(b.th||'?')+u);return p.join(', ')||'Yes'}
 function partsTable(m){const P=(m.hdd&&m.hdd.parts)||[];return P.length?`<div class="tw"><table><tr><th>Partition</th><th>Size</th><th>Free</th><th>Used</th></tr>${P.map(x=>`<tr><td>${esc(x.name||'—')}</td><td>${gb(x.size)}</td><td>${gb(x.free)}</td><td>${usedGB(x.size,x.free)}</td></tr>`).join('')}</table></div>`:''}
-function machineBlock(m,c,app,o){const NP=o&&o.photos===false;const z=app?' onclick="zoom(this.src)" style="cursor:zoom-in"':'';
+function machineBlock(m,c,app,o){const NP=o&&o.photos===false,NS=o&&o.parts===false;const z=app?' onclick="zoom(this.src)" style="cursor:zoom-in"':'';
  let h=`<div class="m"><div class="mh"><div><h3>${esc(m.name)}</h3><div class="ctx">${esc(c.p.name)} › ${esc(c.l.name)} › ${esc(c.s.name)}</div></div>${badge(m.status)}</div><div class="cols">`;
  if(m.photos.length&&!NP)h+=`<div class="sc full"><div class="st">Photos</div><div class="ph">${m.photos.map(x=>`<img src="${x}"${z}>`).join('')}</div></div>`;
  h+=sc('Basic Info',kv('Brand',m.brand)+kv('Model',m.model)+kv('Serial No',m.serial)+kv('Exact placement',m.placement)+kv('Status',m.status));
- h+=sc('Internet / Ethernet',kv('Ethernet available',m.eth.avail));
+ h+=sc('Internet / Ethernet',kv('Ethernet port available',m.eth.avail)+(m.eth.avail==='Yes'?kv('Internet',m.eth.net):''));
  h+=sc('UPS',kv('UPS present',m.ups.present)+(m.ups.present==='Yes'?kv('Brand',m.ups.brand)+kv('Model',m.ups.model)+kv('Serial',m.ups.serial)+kv('Condition',m.ups.condition)+kv('Notes',m.ups.notes):''));
  if(m.hdd.has==='Yes')h+=sc('Hard Disk / Storage',kv('Total size',gb(m.hdd.total))+kv('Free space',gb(m.hdd.free))+kv('Used',usedGB(m.hdd.total,m.hdd.free))+partsTable(m),m.hdd.parts.length>0);
  if(m.belt.has==='Yes')h+=sc('Conveyor Belt Size',kv('Belt length',m.belt.length?m.belt.length+' '+m.belt.unit:'')+kv('Belt width',m.belt.width?m.belt.width+' '+m.belt.unit:'')+kv('Tunnel width',m.belt.tw?m.belt.tw+' '+m.belt.unit:'')+kv('Tunnel height',m.belt.th?m.belt.th+' '+m.belt.unit:''));
  if(m.custom.length)h+=sc('Custom Fields',m.custom.map(x=>kv(x.label,x.value)).join(''));
- if(m.boards.length)h+=sc(`Spare Parts &amp; Components (${m.boards.length})`,`<div class="tw"><table><tr><th>Type</th><th>Name</th><th>Model</th><th>Serial</th><th>Photo</th></tr>${m.boards.map(b=>`<tr><td>${esc(b.type)}</td><td>${esc(b.name)}</td><td>${esc(b.model)}</td><td>${esc(b.serial)}</td><td>${b.photo&&!NP?`<img src="${b.photo}" style="height:46px;border-radius:4px"${z}>`:'—'}</td></tr>`).join('')}</table></div>`,true);
+ if(m.boards.length&&!NS)h+=sc(`Spare Parts &amp; Components (${m.boards.length})`,`<div class="tw"><table><tr><th>Type</th><th>Name</th><th>Model</th><th>Serial</th><th>Photo</th></tr>${m.boards.map(b=>`<tr><td>${esc(b.type)}</td><td>${esc(b.name)}</td><td>${esc(b.model)}</td><td>${esc(b.serial)}</td><td>${b.photo&&!NP?`<img src="${b.photo}" style="height:46px;border-radius:4px"${z}>`:'—'}</td></tr>`).join('')}</table></div>`,true);
  if(m.notes)h+=sc('Notes',`<div style="padding:8px 0;white-space:pre-wrap;font-size:14px">${esc(m.notes)}</div>`,true);
  return h+`</div></div>`}
 function scopeInfo(lv,id,o){let it=machinesIn(lv,id);if(o&&o.ids)it=it.filter(x=>o.ids.includes(x.m.id));const f=find(lv,id)||{};const title=lv==='machine'?f.m.name:lv==='sub'?f.s.name:lv==='location'?f.l.name:f.p.name;
  const label={project:'Project',location:'Location',sub:'Building / Spot',machine:'Machine Profile'}[lv];return{it,title,label,f}}
-function machineTable(m,c,o){const NP=o&&o.photos===false;
+function machineTable(m,c,o){const NP=o&&o.photos===false,NS=o&&o.parts===false;
  const row=(a,b)=>`<tr><td style="width:34%;color:#475569;font-weight:600">${esc(a)}</td><td>${esc(b||'—')}</td></tr>`,sec=t=>`<tr><td colspan="2" class="sec">${t}</td></tr>`;
- let r=sec('Basic Info')+row('Brand',m.brand)+row('Model',m.model)+row('Serial No',m.serial)+row('Exact placement',m.placement)+row('Status',m.status)+sec('Internet / UPS')+row('Ethernet available',m.eth.avail)+row('UPS present',m.ups.present);
+ let r=sec('Basic Info')+row('Brand',m.brand)+row('Model',m.model)+row('Serial No',m.serial)+row('Exact placement',m.placement)+row('Status',m.status)+sec('Internet / UPS')+row('Ethernet port available',m.eth.avail)+(m.eth.avail==='Yes'?row('Internet',m.eth.net):'')+row('UPS present',m.ups.present);
  if(m.ups.present==='Yes')r+=row('UPS brand / model',[m.ups.brand,m.ups.model].filter(Boolean).join(' — '))+row('UPS serial',m.ups.serial)+row('UPS condition',m.ups.condition)+row('UPS notes',m.ups.notes);
  if(m.hdd.has==='Yes')r+=sec('Hard Disk / Storage')+row('Total size',gb(m.hdd.total))+row('Free space',gb(m.hdd.free))+row('Used',usedGB(m.hdd.total,m.hdd.free));
  if(m.belt.has==='Yes')r+=sec('Conveyor Belt Size')+row('Belt length',m.belt.length?m.belt.length+' '+m.belt.unit:'')+row('Belt width',m.belt.width?m.belt.width+' '+m.belt.unit:'')+row('Tunnel width',m.belt.tw?m.belt.tw+' '+m.belt.unit:'')+row('Tunnel height',m.belt.th?m.belt.th+' '+m.belt.unit:'');
@@ -278,18 +280,18 @@ function machineTable(m,c,o){const NP=o&&o.photos===false;
  if(m.notes)r+=sec('Notes')+`<tr><td colspan="2" style="white-space:pre-wrap">${esc(m.notes)}</td></tr>`;
  let h=`<div class="m"><div class="mh"><div><h3>${esc(m.name)}</h3><div class="ctx">${esc(c.p.name)} › ${esc(c.l.name)} › ${esc(c.s.name)}</div></div>${badge(m.status)}</div><table class="dt"><tr><th>Field</th><th>Details</th></tr>${r}</table>`;
  if(m.hdd.has==='Yes'&&m.hdd.parts.length)h+=`<div class="tt">Partitions</div>${partsTable(m)}`;
- if(m.boards.length)h+=`<div class="tt">Spare Parts &amp; Components (${m.boards.length})</div><div class="tw"><table class="dt"><tr><th>Type</th><th>Name</th><th>Model</th><th>Serial</th>${NP?'':'<th>Photo</th>'}</tr>${m.boards.map(b=>`<tr><td>${esc(b.type)}</td><td>${esc(b.name)}</td><td>${esc(b.model)}</td><td>${esc(b.serial)}</td>${NP?'':`<td>${b.photo?`<img src="${b.photo}" style="height:40px;border-radius:4px">`:'—'}</td>`}</tr>`).join('')}</table></div>`;
+ if(m.boards.length&&!NS)h+=`<div class="tt">Spare Parts &amp; Components (${m.boards.length})</div><div class="tw"><table class="dt"><tr><th>Type</th><th>Name</th><th>Model</th><th>Serial</th>${NP?'':'<th>Photo</th>'}</tr>${m.boards.map(b=>`<tr><td>${esc(b.type)}</td><td>${esc(b.name)}</td><td>${esc(b.model)}</td><td>${esc(b.serial)}</td>${NP?'':`<td>${b.photo?`<img src="${b.photo}" style="height:40px;border-radius:4px">`:'—'}</td>`}</tr>`).join('')}</table></div>`;
  if(m.photos.length&&!NP)h+=`<div class="tt">Photos</div><div class="ph" style="padding:6px 0">${m.photos.map(x=>`<img src="${x}">`).join('')}</div>`;
  return h+`</div>`}
-function multiTable(it,o){const NP=o&&o.photos===false;let h='',pl=null,ps=null,open=false;
+function multiTable(it,o){const NP=o&&o.photos===false,NS=o&&o.parts===false;let h='',pl=null,ps=null,open=false;
  const close=()=>{if(open)h+='</table></div>';open=false};
  it.forEach(x=>{if(x.l!==pl){close();h+=`<h2 class="loc">📍 ${esc(x.l.name)}</h2>`;pl=x.l;ps=null}
-  if(x.s!==ps){close();h+=`<h3 class="sub">🚪 ${esc(x.s.name)}</h3><div class="tw"><table class="dt"><tr><th>Machine</th><th>Brand / Model</th><th>Serial</th><th>Placement</th><th>Status</th><th>Ethernet</th><th>UPS</th><th>Hard disk</th><th>Conveyor belt</th><th>Parts</th><th>Notes</th></tr>`;open=true;ps=x.s}
+  if(x.s!==ps){close();h+=`<h3 class="sub">🚪 ${esc(x.s.name)}</h3><div class="tw"><table class="dt"><tr><th>Machine</th><th>Brand / Model</th><th>Serial</th><th>Placement</th><th>Status</th><th>Ethernet</th><th>UPS</th><th>Hard disk</th><th>Conveyor belt</th>${NS?'':'<th>Parts</th>'}<th>Notes</th></tr>`;open=true;ps=x.s}
   const m=x.m,pt=partLine(m);
-  h+=`<tr><td><b>${esc(m.name)}</b></td><td>${esc([m.brand,m.model].filter(Boolean).join(' — ')||'—')}</td><td>${esc(m.serial||'—')}</td><td>${esc(m.placement||'—')}</td><td>${esc(m.status)}</td><td>${esc(m.eth.avail)}</td><td>${esc(m.ups.present==='Yes'?[m.ups.brand,m.ups.model].filter(Boolean).join(' ')||'Yes':'No')}</td><td>${esc(hddLine(m))}${pt?'<br><small>'+esc(pt)+'</small>':''}</td><td>${esc(beltLine(m))}</td><td>${m.boards.length||'—'}</td><td style="white-space:pre-wrap">${esc(m.notes||'')}</td></tr>`});
+  h+=`<tr><td><b>${esc(m.name)}</b></td><td>${esc([m.brand,m.model].filter(Boolean).join(' — ')||'—')}</td><td>${esc(m.serial||'—')}</td><td>${esc(m.placement||'—')}</td><td>${esc(m.status)}</td><td>${esc(m.eth.avail==='Yes'?'Yes — '+m.eth.net:'No')}</td><td>${esc(m.ups.present==='Yes'?[m.ups.brand,m.ups.model].filter(Boolean).join(' ')||'Yes':'No')}</td><td>${esc(hddLine(m))}${pt?'<br><small>'+esc(pt)+'</small>':''}</td><td>${esc(beltLine(m))}</td>${NS?'':`<td>${m.boards.length||'—'}</td>`}<td style="white-space:pre-wrap">${esc(m.notes||'')}</td></tr>`});
  close();
  const pr=[];it.forEach(x=>x.m.boards.forEach(b=>pr.push([x.m.name,b])));
- if(pr.length)h+=`<h3 class="sub">🧩 Spare Parts &amp; Components</h3><div class="tw"><table class="dt"><tr><th>Machine</th><th>Type</th><th>Name</th><th>Model</th><th>Serial</th></tr>${pr.map(([n,b])=>`<tr><td>${esc(n)}</td><td>${esc(b.type)}</td><td>${esc(b.name)}</td><td>${esc(b.model)}</td><td>${esc(b.serial)}</td></tr>`).join('')}</table></div>`;
+ if(pr.length&&!NS)h+=`<h3 class="sub">🧩 Spare Parts &amp; Components</h3><div class="tw"><table class="dt"><tr><th>Machine</th><th>Type</th><th>Name</th><th>Model</th><th>Serial</th></tr>${pr.map(([n,b])=>`<tr><td>${esc(n)}</td><td>${esc(b.type)}</td><td>${esc(b.name)}</td><td>${esc(b.model)}</td><td>${esc(b.serial)}</td></tr>`).join('')}</table></div>`;
  return h||'<p>No machines.</p>'}
 function scopeBody(lv,id,o){const {it}=scopeInfo(lv,id,o);const T=o&&o.fmt==='table';if(lv==='machine')return T?machineTable(it[0].m,it[0],o):machineBlock(it[0].m,it[0],false,o);
  if(T)return multiTable(it,o);
@@ -317,7 +319,7 @@ async function pdfIt(lv,id,o){if(!window.html2pdf){toast('PDF library could not 
 function printIt(lv,id){const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);f.onload=()=>setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),3000)},400);f.srcdoc=buildPage(lv,id)}
 function machineText(m,c){const L=['*📋 MACHINE ASSET PROFILE — ALI ZAFAR*','────────────────────',`🏢 *Project:* ${c.p.name}`,`📍 *Location:* ${c.l.name}`,`🚪 *Building/Spot:* ${c.s.name}`,'────────────────────',
  `⚙️ *Machine:* ${m.name}`,`🏭 *Brand / Model:* ${[m.brand,m.model].filter(Boolean).join(' — ')||'-'}`,`🔢 *Serial No:* ${m.serial||'-'}`,`📌 *Exact Spot:* ${m.placement||'-'}`,`📊 *Status:* ${m.status}`,''];
- L.push(`🌐 *Ethernet:* ${m.eth.avail}`);
+ L.push(`🌐 *Ethernet port:* ${m.eth.avail==='Yes'?'Yes — Internet: '+m.eth.net:'No'}`);
  L.push(`🔋 *UPS:* ${m.ups.present==='Yes'?'Yes ('+[m.ups.brand,m.ups.model,m.ups.serial&&'S/N '+m.ups.serial,m.ups.condition].filter(Boolean).join(' - ')+')'+(m.ups.notes?' — '+m.ups.notes:''):'No'}`);
  if(m.hdd.has==='Yes'){L.push(`💾 *Hard Disk:* ${hddLine(m)}`);((m.hdd.parts)||[]).forEach(x=>L.push(`   • ${x.name||'?'}: ${nz(x.size)!=null?nz(x.size):'?'} GB (free ${nz(x.free)!=null?nz(x.free):'?'} GB)`))}
  if(m.belt.has==='Yes')L.push(`📏 *Conveyor Belt:* ${beltLine(m)}`);
@@ -331,19 +333,19 @@ function scopeText(lv,id){const {it,title,label}=scopeInfo(lv,id);if(lv==='machi
 function copyText(lv,id){const t=scopeText(lv,id);const done=()=>toast('Copied — paste it into WhatsApp');
  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,()=>fb());else fb();
  function fb(){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){toast('Copy fail')}a.remove()}}
-function exportCSV(lv,id){const {it,title}=scopeInfo(lv,id);const H=['Project','Location','Sub-location','Machine','Brand','Model','Serial','Placement','Status','Ethernet','HDD Total (GB)','HDD Free (GB)','Partitions','Belt Length','Belt Width','Tunnel Width','Tunnel Height','Belt Unit','UPS Present','UPS Brand','UPS Model','UPS Serial','UPS Condition','UPS Notes','Spare Parts (type|name|model|serial)','Custom Fields','Notes'];
+function exportCSV(lv,id){const {it,title}=scopeInfo(lv,id);const H=['Project','Location','Sub-location','Machine','Brand','Model','Serial','Placement','Status','Ethernet Port','Internet','HDD Total (GB)','HDD Free (GB)','Partitions','Belt Length','Belt Width','Tunnel Width','Tunnel Height','Belt Unit','UPS Present','UPS Brand','UPS Model','UPS Serial','UPS Condition','UPS Notes','Spare Parts (type|name|model|serial)','Custom Fields','Notes'];
  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
- const rows=it.map(({p,l,s,m})=>[p.name,l.name,s.name,m.name,m.brand,m.model,m.serial,m.placement,m.status,m.eth.avail,m.hdd.has==='Yes'?m.hdd.total:'',m.hdd.has==='Yes'?m.hdd.free:'',m.hdd.has==='Yes'?partLine(m):'',m.belt.has==='Yes'?m.belt.length:'',m.belt.has==='Yes'?m.belt.width:'',m.belt.has==='Yes'?m.belt.tw:'',m.belt.has==='Yes'?m.belt.th:'',m.belt.has==='Yes'?m.belt.unit:'',m.ups.present,m.ups.brand,m.ups.model,m.ups.serial,m.ups.condition,m.ups.notes,m.boards.map(b=>[b.type,b.name,b.model,b.serial].join('|')).join('; '),m.custom.map(c=>c.label+': '+c.value).join('; '),m.notes]);
+ const rows=it.map(({p,l,s,m})=>[p.name,l.name,s.name,m.name,m.brand,m.model,m.serial,m.placement,m.status,m.eth.avail,m.eth.avail==='Yes'?m.eth.net:'',m.hdd.has==='Yes'?m.hdd.total:'',m.hdd.has==='Yes'?m.hdd.free:'',m.hdd.has==='Yes'?partLine(m):'',m.belt.has==='Yes'?m.belt.length:'',m.belt.has==='Yes'?m.belt.width:'',m.belt.has==='Yes'?m.belt.tw:'',m.belt.has==='Yes'?m.belt.th:'',m.belt.has==='Yes'?m.belt.unit:'',m.ups.present,m.ups.brand,m.ups.model,m.ups.serial,m.ups.condition,m.ups.notes,m.boards.map(b=>[b.type,b.name,b.model,b.serial].join('|')).join('; '),m.custom.map(c=>c.label+': '+c.value).join('; '),m.notes]);
  download(`AliZafar_${slug(title)}.csv`,'﻿'+[H,...rows].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8');toast('CSV downloaded — opens in Excel')}
 
 /* ---------- share options dialog ---------- */
-const SH={fmt:'card',photos:true,ids:new Set()};
+const SH={fmt:'card',photos:true,parts:true,ids:new Set()};
 function shareOpts(lv,id,kind){const all=machinesIn(lv,id);if(!all.length){toast('No machines to share');return}
  SH.lv=lv;SH.id=id;SH.kind=kind;SH.ids=new Set(all.map(x=>x.m.id));
  modal(kind==='pdf'?'Share as PDF':'Download HTML file','',runShare,kind==='pdf'?'Create PDF':'Download');drawShare()}
 function drawShare(){const b=$('mbody');if(!b)return;const all=machinesIn(SH.lv,SH.id);
  let h=`<div class="grid gap-4"><div><div class="lb">Layout</div><div class="grid grid-cols-2 gap-2">`+[['card','🗂 Profile cards','Photos and sections, like the app'],['table','📋 Data table','Compact rows and columns']].map(([v,t,d])=>`<label class="border rounded-xl p-3 cursor-pointer ${SH.fmt===v?'border-amber-500 bg-amber-50':''}"><input type="radio" name="shf" ${SH.fmt===v?'checked':''} onchange="SH.fmt='${v}';drawShare()"> <b>${t}</b><div class="text-xs text-slate-500 mt-1">${d}</div></label>`).join('')+`</div></div>
- <label class="flex items-center gap-2"><input type="checkbox" ${SH.photos?'checked':''} onchange="SH.photos=this.checked"> Include photos</label>`;
+ <div class="grid gap-2"><label class="flex items-start gap-2"><input class="mt-1" type="checkbox" ${SH.parts?'checked':''} onchange="SH.parts=this.checked"> <span><b>Include spare parts details</b><div class="text-xs text-slate-500">Which part is fitted in which machine, with model and serial number. Untick to share only the machine details.</div></span></label>\n <label class="flex items-center gap-2"><input type="checkbox" ${SH.photos?'checked':''} onchange="SH.photos=this.checked"> Include photos</label></div>`;
  if(all.length>1){let ps=null;h+=`<div><div class="flex items-center justify-between mb-1"><div class="lb">Machines to include (${SH.ids.size} of ${all.length})</div><div class="flex gap-2"><button class="btn btn-s" onclick="shAll(true)">All</button><button class="btn btn-s" onclick="shAll(false)">None</button></div></div><div class="border rounded-xl p-2 max-h-64 overflow-y-auto">`;
   all.forEach(x=>{if(x.s!==ps){h+=`<div class="text-xs font-bold text-amber-700 uppercase mt-2">${esc(x.l.name)} › ${esc(x.s.name)}</div>`;ps=x.s}
    h+=`<label class="flex items-center gap-2 py-1"><input type="checkbox" ${SH.ids.has(x.m.id)?'checked':''} onchange="shTog('${x.m.id}',this.checked)"> ${esc(x.m.name)}</label>`});h+=`</div></div>`}
@@ -351,7 +353,7 @@ function drawShare(){const b=$('mbody');if(!b)return;const all=machinesIn(SH.lv,
 function shAll(v){SH.ids=new Set(v?machinesIn(SH.lv,SH.id).map(x=>x.m.id):[]);drawShare()}
 function shTog(id,v){v?SH.ids.add(id):SH.ids.delete(id);drawShare()}
 function runShare(){if(!SH.ids.size){toast('Select at least one machine');return}
- const {lv,id,kind}=SH,o={fmt:SH.fmt,photos:SH.photos,ids:[...SH.ids]};closeModal();kind==='pdf'?pdfIt(lv,id,o):exportHTML(lv,id,o)}
+ const {lv,id,kind}=SH,o={fmt:SH.fmt,photos:SH.photos,parts:SH.parts,ids:[...SH.ids]};closeModal();kind==='pdf'?pdfIt(lv,id,o):exportHTML(lv,id,o)}
 
 /* ---------- backup ---------- */
 const fmtD=t=>t?new Date(+t).toLocaleString():'—';
