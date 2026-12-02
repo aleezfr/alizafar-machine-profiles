@@ -141,10 +141,11 @@ function crumbs(p,l,s,m){const a=[`<a class="underline cursor-pointer" onclick="
  if(s&&s.name!=='General')a.push(esc(s.name));
  if(m)a.push(esc(m.name));return `<div class="noprint mb-3"><button class="btn btn-s mb-2 pgback" onclick="goUp()">← Back</button><div class="text-sm text-slate-500 flex flex-wrap gap-1">${a.join(' <span>›</span> ')}</div></div>`}
 const shareBar=(lv,id)=>`<div class="noprint grid grid-cols-2 sm:flex sm:flex-wrap gap-2 my-3 sb2">
+ <button class="btn btn-s" style="background:#fee2e2;border-color:#fca5a5" onclick="shareOpts('${lv}','${id}','pdf')">📄 PDF</button>
+ <button class="btn btn-s" style="background:#dbeafe;border-color:#93c5fd" onclick="shareOpts('${lv}','${id}','docx')">📝 Word</button>
+ <button class="btn btn-s" style="background:#dcfce7;border-color:#86efac" onclick="shareOpts('${lv}','${id}','xlsx')">📊 Excel</button>
  <button class="btn btn-s btn-p" onclick="shareOpts('${lv}','${id}','html')">⬇ HTML file</button>
- <button class="btn btn-s" style="background:#dcfce7;border-color:#86efac" onclick="copyText('${lv}','${id}')">💬 WhatsApp text</button>
- <button class="btn btn-s" onclick="exportCSV('${lv}','${id}')">📊 Excel / CSV</button>
- <button class="btn btn-s" style="background:#fee2e2;border-color:#fca5a5" onclick="shareOpts('${lv}','${id}','pdf')">📄 PDF (share)</button></div>`;
+ <button class="btn btn-s" onclick="shareOpts('${lv}','${id}','wa')">💬 WhatsApp text</button></div>`;
 
 /* ---------- views ---------- */
 function vDash(){const P=S.projects.length;let L=0,M=0,F=0,A=0;S.projects.forEach(p=>p.locations.forEach(l=>{L++;l.subs.forEach(s=>s.machines.forEach(m=>{M++;if(m.status==='Faulty')F++;if(m.status==='Active')A++}))}));
@@ -155,9 +156,30 @@ function vDash(){const P=S.projects.length;let L=0,M=0,F=0,A=0;S.projects.forEac
 let LOCO={};try{LOCO=JSON.parse(localStorage.getItem('az_locopen')||'{}')}catch(e){}
 function toggleLoc(id){LOCO[id]=!LOCO[id];try{localStorage.setItem('az_locopen',JSON.stringify(LOCO))}catch(e){}render()}
 function openLoc(id){LOCO[id]=true;try{localStorage.setItem('az_locopen',JSON.stringify(LOCO))}catch(e){}}
+let VIEWMODE='cat';try{VIEWMODE=localStorage.getItem('az_view')||'cat'}catch(e){}
+let FOP={};try{FOP=JSON.parse(localStorage.getItem('az_fop')||'{}')}catch(e){}
+function setView(v){VIEWMODE=v;try{localStorage.setItem('az_view',v)}catch(e){}render()}
+function toggleFolder(k){FOP[k]=!FOP[k];try{localStorage.setItem('az_fop',JSON.stringify(FOP))}catch(e){}render()}
+const mRow=({s,m})=>`<div class="border-t py-3 flex flex-wrap items-center gap-2 justify-between"><div class="min-w-0" style="flex:1 1 230px"><div class="font-bold leading-tight">${esc(m.name)} ${badge(m.status)}</div><div class="text-xs text-slate-500">${esc([m.cat,[m.brand,m.model].filter(Boolean).join(' '),m.serial&&'S/N '+m.serial].filter(Boolean).join(' · '))}</div>${(subLbl(s)||m.placement)?`<div class="text-xs text-slate-600">📌 ${esc([subLbl(s),m.placement].filter(Boolean).join(' — '))}</div>`:''}</div><div class="flex gap-2 flex-wrap"><button class="btn btn-s btn-p" onclick="go('machine','${m.id}')">View</button><button class="btn btn-s" onclick="editMachine('${s.id}','${m.id}')">Edit</button><button class="btn btn-s btn-d" onclick="delMachine('${m.id}')">Delete</button></div></div>`;
+function locBody(l,ms){if(!ms.length)return '<div class="border-t pt-3 text-slate-500 text-sm">No machines yet. Tap “Add Machine”.</div>';
+ if(VIEWMODE==='flat')return ms.map(mRow).join('');
+ const gs=[];
+ if(VIEWMODE==='loc'){ms.forEach(x=>{const k=subLbl(x.s)||'No exact location';let g=gs.find(y=>y.t===k);if(!g){g={k:l.id+'L'+k,t:'🚪 '+k,its:[]};gs.push(g)}g.its.push(x)})}
+ else GROUPS.forEach(g=>{const its=ms.filter(x=>grpOf(x.m)===g).sort(sortLoc);if(its.length)gs.push({k:l.id+g.k,t:g.ic+' '+g.n,its})});
+ return gs.map(g=>{const op=FOP[g.k];return `<div class="border-t"><button class="w-full flex items-center justify-between text-left" style="padding:12px 4px;border:0;background:transparent;cursor:pointer" data-k="${esc(g.k)}" onclick="toggleFolder(this.dataset.k)"><span class="font-bold">${esc(g.t)} <span class="text-slate-500 font-normal text-sm">(${g.its.length})</span></span><span class="text-amber-600">${op?'▾':'▸'}</span></button>${op?g.its.map(mRow).join(''):''}</div>`}).join('')}
 function locCard(p,l,always){const open=always||LOCO[l.id];const ms=[];l.subs.forEach(s=>s.machines.forEach(m=>ms.push({s,m})));
- const rows=ms.map(({s,m})=>`<div class="border-t py-3 flex flex-wrap items-center gap-2 justify-between"><div class="min-w-0" style="flex:1 1 230px"><div class="font-bold leading-tight">${esc(m.name)} ${badge(m.status)}</div><div class="text-xs text-slate-500">${esc([m.cat,[m.brand,m.model].filter(Boolean).join(' '),m.serial&&'S/N '+m.serial].filter(Boolean).join(' · '))}</div>${(subLbl(s)||m.placement)?`<div class="text-xs text-slate-600">📌 ${esc([subLbl(s),m.placement].filter(Boolean).join(' — '))}</div>`:''}</div><div class="flex gap-2 flex-wrap"><button class="btn btn-s btn-p" onclick="go('machine','${m.id}')">View</button><button class="btn btn-s" onclick="editMachine('${s.id}','${m.id}')">Edit</button><button class="btn btn-s btn-d" onclick="delMachine('${m.id}')">Delete</button></div></div>`).join('');
- return `<div class="card" style="padding:0;overflow:hidden"><button class="w-full flex items-center justify-between gap-3 text-left" style="padding:14px 16px;background:${open?'#fff7e6':'#fff'};border:0;cursor:pointer;min-height:56px" onclick="${always?'':`toggleLoc('${l.id}')`}"><span class="min-w-0" style="text-align:left"><span class="block font-bold text-lg">📍 ${esc(l.name)}</span><span class="block text-sm text-slate-500">${ms.length} machines</span></span>${always?'':`<span class="text-xl text-amber-600">${open?'▾':'▸'}</span>`}</button>${open?`<div style="padding:0 16px 12px"><div class="noprint flex gap-2 flex-wrap mb-1" style="padding-top:10px"><button class="btn btn-s btn-a" onclick="addMachine('${l.id}')">＋ Add Machine</button><button class="btn btn-s" onclick="shareOpts('location','${l.id}','pdf')">📄 Share</button><button class="btn btn-s" onclick="editLoc('${l.id}')">Rename</button><button class="btn btn-s btn-d" onclick="delLoc('${l.id}')">Delete</button></div>${rows||'<div class="border-t pt-3 text-slate-500 text-sm">No machines yet. Tap “Add Machine”.</div>'}</div>`:''}</div>`}
+ const vt=ms.length>1?`<div class="noprint flex gap-1 flex-wrap mb-2">${[['cat','📁 Folders'],['loc','📍 By location'],['flat','☰ List']].map(([v,t])=>`<button class="btn btn-s" style="min-height:34px;${VIEWMODE===v?'background:#14202e;color:#fff;border-color:#14202e':''}" onclick="setView('${v}')">${t}</button>`).join('')}</div>`:'';
+ return `<div class="card" style="padding:0;overflow:hidden"><button class="w-full flex items-center justify-between gap-3 text-left" style="padding:14px 16px;background:${open?'#fff7e6':'#fff'};border:0;cursor:pointer;min-height:56px" onclick="${always?'':`toggleLoc('${l.id}')`}"><span class="min-w-0" style="text-align:left"><span class="block font-bold text-lg">📍 ${esc(l.name)}</span><span class="block text-sm text-slate-500">${ms.length} machines</span></span>${always?'':`<span class="text-xl text-amber-600">${open?'▾':'▸'}</span>`}</button>${open?`<div style="padding:0 16px 12px"><div class="noprint flex gap-2 flex-wrap mb-2" style="padding-top:10px"><button class="btn btn-s btn-a" onclick="addMachine('${l.id}')">＋ Add Machine</button><button class="btn btn-s" onclick="shareOpts('location','${l.id}','pdf')">📄 Share</button>${ms.length?`<button class="btn btn-s" onclick="bulkCat('${l.id}')">↻ Change category</button>`:''}<button class="btn btn-s" onclick="editLoc('${l.id}')">Rename</button><button class="btn btn-s btn-d" onclick="delLoc('${l.id}')">Delete</button></div>${vt}${locBody(l,ms)}</div>`:''}</div>`}
+function bulkCat(lid){const f=find('location',lid);const ms=[];f.l.subs.forEach(s=>s.machines.forEach(m=>ms.push(m)));BC={lid,ids:new Set(),cat:'Other / General'};
+ modal('Change category','',applyBulk,'Apply');drawBulk(ms)}
+let BC=null;
+function drawBulk(ms){const b=$('mbody');if(!b)return;ms=ms||(()=>{const f=find('location',BC.lid),a=[];f.l.subs.forEach(s=>s.machines.forEach(m=>a.push(m)));return a})();
+ b.innerHTML=`<div class="grid gap-3 text-sm"><label class="block"><span class="lb">Move the ticked machines to this category</span><select class="in" onchange="BC.cat=this.value">${Object.keys(CATS).map(c=>`<option ${BC.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+ <div class="flex gap-2"><button class="btn btn-s" onclick="BC.ids=new Set(${JSON.stringify(ms.map(m=>m.id))});drawBulk()">Tick all</button><button class="btn btn-s" onclick="BC.ids=new Set();drawBulk()">Untick all</button></div>
+ <div class="border rounded-xl p-2 max-h-80 overflow-y-auto">${ms.map(m=>`<label class="flex items-start gap-2 py-1"><input class="mt-1" type="checkbox" ${BC.ids.has(m.id)?'checked':''} onchange="this.checked?BC.ids.add('${m.id}'):BC.ids.delete('${m.id}')"><span>${esc(m.name)} <span class="text-xs text-slate-500">— ${esc(m.cat)}${m.serial?' · '+esc(m.serial):''}</span></span></label>`).join('')}</div></div>`}
+function applyBulk(){if(!BC||!BC.ids.size){toast('Tick at least one machine');return}const f=find('location',BC.lid);let n=0;
+ f.l.subs.forEach(s=>s.machines.forEach(m=>{if(BC.ids.has(m.id)){m.cat=BC.cat;const ns=CATS[BC.cat].sec;m.sec=m.sec||{};Object.keys(ns).forEach(k=>m.sec[k]=m.sec[k]===true||ns[k]);m.upd=Date.now();n++}}));
+ closeModal();save();render();toast(n+' machines moved')}
 function vProject(){const f=find('project',R.id);if(!f)return vDash();const p=f.p;
  return crumbs(p)+`<div class="flex flex-wrap items-center justify-between gap-2"><h1 class="text-2xl font-extrabold">📁 ${esc(p.name)}</h1><div class="noprint flex gap-2 flex-wrap"><button class="btn btn-s" onclick="editProject('${p.id}')">Edit</button><button class="btn btn-s btn-d" onclick="delProject('${p.id}')">Delete</button><button class="btn btn-a" onclick="addLoc('${p.id}')">＋ Main Location</button></div></div>
  <div class="text-sm text-slate-500">${p.locations.length} locations · ${machinesIn('project',p.id).length} machines</div>${shareBar('project',p.id)}
@@ -224,6 +246,15 @@ const CATS={
  'Precious Metal Detector / XRF Analyzer':{sec:sc5('parts'),fields:[F('tech','Technology',['XRF','Other']),F('mode','Analysis modes (Alloy / Gold / Mining…)'),F('bat','Number of batteries','n'),F('lic','Radiation license expiry','d'),F('std','Last standardization date','d'),F('cal','Last calibration date','d'),F('sw','Software version')]},
  'Power / UPS / Battery / Solar':{sec:sc5('eth','parts'),fields:[F('cap','Capacity (kVA / Ah / W)'),F('bn','Number of batteries','n'),F('bt','Battery type',['Lead-acid','Lithium','Gel','Other']),F('run','Backup time'),F('pan','Solar panels (count × watt)'),F('svc','Last service / battery change','d')]}
 };
+const GROUPS=[{k:'bag',n:'Baggage / Cargo X-Ray Scanners',ic:'🧳',cats:['Baggage X-Ray Scanner','Cargo / Pallet X-Ray Scanner']},{k:'body',n:'Body Scanners',ic:'🧍',cats:['Body Scanner (Full body)','Body Scanner (X-ray / contraband)']},{k:'sup',n:'Supporting Devices',ic:'🛠',cats:['Walk-Through Metal Detector (WTMD)','Hand-Held Metal Detector (HHMD)','Explosive Trace Detector (ETD)','Video Scope / Inspection Camera','Radiation Detection Device','Precious Metal Detector / XRF Analyzer','Precious Metals / Gold Scale','Currency Counting Machine','Hydraulic Lift','Other / General']},{k:'oth',n:'Other Systems',ic:'🔌',cats:['Under Vehicle Inspection System (UVIS)','Automatic Road Barrier / Bollard','CCTV / Camera System','Intercom / Access Control','Power / UPS / Battery / Solar']}];
+const grpOf=m=>GROUPS.find(g=>g.cats.includes(m.cat))||GROUPS[2];
+const sortLoc=(a,b)=>nrm(subLbl(a.s)).localeCompare(nrm(subLbl(b.s)))||nrm(a.m.name).localeCompare(nrm(b.m.name));
+function groupItems(it,arr){const locs=[];it.forEach(x=>{let L=locs.find(y=>y.l===x.l);if(!L){L={p:x.p,l:x.l,items:[]};locs.push(L)}L.items.push(x)});
+ locs.forEach(L=>{let gs=[];
+  if(arr==='cat'){GROUPS.forEach(g=>{const its=L.items.filter(x=>grpOf(x.m)===g).sort(sortLoc);if(its.length)gs.push({title:g.ic+' '+g.n,name:g.n,items:its})})}
+  else if(arr==='loc'){L.items.forEach(x=>{const k=subLbl(x.s)||'';let g=gs.find(y=>y.key===k);if(!g){g={key:k,title:k?'🚪 '+k:'',name:k||'No exact location',items:[]};gs.push(g)}g.items.push(x)})}
+  else gs=[{title:'',name:'All',items:L.items}];
+  L.groups=gs});return locs}
 const catOf=m=>CATS[m.cat]||CATS['Other / General'];
 const secOn=(m,k)=>!m.sec||m.sec[k]!==false;
 function specRows(m){const c=catOf(m);return c.fields.filter(f=>m.specOn&&m.specOn[f.k]).map(f=>[f.l,(m.spec&&m.spec[f.k])||''])}
@@ -337,19 +368,19 @@ function machineTable(m,c,o){const NP=o&&o.photos===false,NS=o&&o.parts===false;
  if(m.boards.length&&!NS&&secOn(m,'parts'))h+=`<div class="tt">Spare Parts &amp; Components (${m.boards.length})</div><div class="tw"><table class="dt"><tr><th>Type</th><th>Name</th><th>Model</th><th>Serial</th>${NP?'':'<th>Photo</th>'}</tr>${m.boards.map(b=>`<tr><td>${esc(b.type)}</td><td>${esc(b.name)}</td><td>${esc(b.model)}</td><td>${esc(b.serial)}</td>${NP?'':`<td>${b.photo?`<img src="${b.photo}" style="height:40px;border-radius:4px">`:'—'}</td>`}</tr>`).join('')}</table></div>`;
  if(m.photos.length&&!NP)h+=`<div class="tt">Photos</div><div class="ph" style="padding:6px 0">${m.photos.map(x=>`<img src="${x}">`).join('')}</div>`;
  return h+`</div>`}
-function multiTable(it,o){const NP=o&&o.photos===false,NS=o&&o.parts===false;let h='',pl=null,ps=null,open=false;
- const close=()=>{if(open)h+='</table></div>';open=false};
- it.forEach(x=>{if(x.l!==pl){close();h+=`<h2 class="loc">📍 ${esc(x.l.name)}</h2>`;pl=x.l;ps=null}
-  if(x.s!==ps){close();h+=`${subLbl(x.s)?`<h3 class="sub">🚪 ${esc(x.s.name)}</h3>`:''}<div class="tw"><table class="dt"><tr><th>Machine</th><th>Category</th><th>Brand / Model</th><th>Serial</th><th>Placement</th><th>Status</th><th>Ethernet</th><th>UPS</th><th>Hard disk</th><th>Conveyor belt</th>${NS?'':'<th>Parts</th>'}<th>Details</th><th>Notes</th></tr>`;open=true;ps=x.s}
-  const m=x.m,pt=partLine(m);
-  h+=`<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.cat)}</td><td>${esc([m.brand,m.model].filter(Boolean).join(' — ')||'—')}</td><td>${esc(m.serial||'—')}</td><td>${esc(m.placement||'—')}</td><td>${esc(m.status)}</td><td>${secOn(m,'eth')?`${esc(m.eth.avail==='Yes'?'Yes — '+m.eth.net:'No')}${ethOn(m)&&(m.eth.ip||m.eth.gw)?'<br><small>'+esc([m.eth.ip&&'IP '+m.eth.ip,m.eth.sub&&'Mask '+m.eth.sub,m.eth.gw&&'GW '+m.eth.gw,m.eth.dns&&'DNS '+m.eth.dns].filter(Boolean).join(' · '))+'</small>':''}`:'—'}</td><td>${esc(!secOn(m,'ups')?'—':m.ups.present==='Yes'?[m.ups.brand,m.ups.model].filter(Boolean).join(' ')||'Yes':'No')}</td><td>${esc(hddLine(m))}${pt?'<br><small>'+esc(pt)+'</small>':''}</td><td>${esc(beltLine(m))}</td>${NS?'':`<td>${secOn(m,'parts')&&m.boards.length||'—'}</td>`}<td>${esc(specRows(m).map(x=>x[0]+': '+(x[1]||'—')).join('; ')||'—')}</td><td style="white-space:pre-wrap">${esc(m.notes||'')}</td></tr>`});
- close();
- const pr=[];it.forEach(x=>secOn(x.m,'parts')&&x.m.boards.forEach(b=>pr.push([x.m.name,b])));
- if(pr.length&&!NS)h+=`<h3 class="sub">🧩 Spare Parts &amp; Components</h3><div class="tw"><table class="dt"><tr><th>Machine</th><th>Type</th><th>Name</th><th>Model</th><th>Serial</th></tr>${pr.map(([n,b])=>`<tr><td>${esc(n)}</td><td>${esc(b.type)}</td><td>${esc(b.name)}</td><td>${esc(b.model)}</td><td>${esc(b.serial)}</td></tr>`).join('')}</table></div>`;
- return h||'<p>No machines.</p>'}
+function detailBits(m){const o=[];if(secOn(m,'eth'))o.push('Ethernet port: '+m.eth.avail+(m.eth.avail==='Yes'&&m.eth.net?' — '+m.eth.net:''));if(secOn(m,'eth')&&ethOn(m)){const n=[m.eth.ip&&'IP '+m.eth.ip,m.eth.sub&&'Mask '+m.eth.sub,m.eth.gw&&'GW '+m.eth.gw,m.eth.dns&&'DNS '+m.eth.dns,m.eth.mac&&'MAC '+m.eth.mac].filter(Boolean);if(n.length)o.push(n.join(' · '))}
+ if(secOn(m,'ups'))o.push('UPS: '+(m.ups.present==='Yes'?[m.ups.brand,m.ups.model].filter(Boolean).join(' ')||'Yes':'No'));
+ if(hddLine(m)!=='—'){o.push('Hard disk: '+hddLine(m));const pt=partLine(m);if(pt)o.push(pt)}if(beltLine(m)!=='—')o.push('Belt: '+beltLine(m));
+ specRows(m).forEach(x=>o.push(x[0]+': '+(x[1]||'—')));if(m.notes)o.push('Notes: '+m.notes);return o}
+function tableFor(items,o){const NS=o&&o.parts===false;
+ return `<div class="tw"><table class="dt"><tr><th>Machine</th><th>Category</th><th>Brand / Model</th><th>Serial</th><th>Exact location</th><th>Exact spot</th><th>Status</th><th>Ethernet</th><th>UPS</th><th>Hard disk</th><th>Conveyor belt</th>${NS?'':'<th>Parts</th>'}<th>Details</th><th>Notes</th></tr>`+items.map(x=>{const m=x.m,pt=partLine(m);
+  return `<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.cat)}</td><td>${esc([m.brand,m.model].filter(Boolean).join(' — ')||'—')}</td><td>${esc(m.serial||'—')}</td><td>${esc(subLbl(x.s)||'—')}</td><td>${esc(m.placement||'—')}</td><td>${esc(m.status)}</td><td>${secOn(m,'eth')?`${esc(m.eth.avail==='Yes'?'Yes'+(m.eth.net?' — '+m.eth.net:''):'No')}${ethOn(m)&&(m.eth.ip||m.eth.gw)?'<br><small>'+esc([m.eth.ip&&'IP '+m.eth.ip,m.eth.sub&&'Mask '+m.eth.sub,m.eth.gw&&'GW '+m.eth.gw,m.eth.dns&&'DNS '+m.eth.dns].filter(Boolean).join(' · '))+'</small>':''}`:'—'}</td><td>${esc(!secOn(m,'ups')?'—':m.ups.present==='Yes'?[m.ups.brand,m.ups.model].filter(Boolean).join(' ')||'Yes':'No')}</td><td>${esc(hddLine(m))}${pt?'<br><small>'+esc(pt)+'</small>':''}</td><td>${esc(beltLine(m))}</td>${NS?'':`<td>${secOn(m,'parts')&&m.boards.length||'—'}</td>`}<td>${esc(specRows(m).map(y=>y[0]+': '+(y[1]||'—')).join('; ')||'—')}</td><td style="white-space:pre-wrap">${esc(m.notes||'')}</td></tr>`}).join('')+`</table></div>`}
+function partsTbl(items){const pr=[];items.forEach(x=>secOn(x.m,'parts')&&x.m.boards.forEach(b=>pr.push([x.m.name,b])));
+ return pr.length?`<div class="tt">🧩 Spare Parts &amp; Components</div><div class="tw"><table class="dt"><tr><th>Fitted in machine</th><th>Type</th><th>Name</th><th>Model</th><th>Serial</th></tr>${pr.map(([n,b])=>`<tr><td>${esc(n)}</td><td>${esc(b.type)}</td><td>${esc(b.name)}</td><td>${esc(b.model)}</td><td>${esc(b.serial)}</td></tr>`).join('')}</table></div>`:''}
 function scopeBody(lv,id,o){const {it}=scopeInfo(lv,id,o);const T=o&&o.fmt==='table';if(lv==='machine')return T?machineTable(it[0].m,it[0],o):machineBlock(it[0].m,it[0],false,o);
- if(T)return multiTable(it,o);
- let h='',pl=null,ps=null;it.forEach(x=>{if(x.l!==pl){h+=`<h2 class="loc">📍 ${esc(x.l.name)}</h2>`;pl=x.l;ps=null}if(x.s!==ps){if(subLbl(x.s))h+=`<h3 class="sub">🚪 ${esc(x.s.name)}</h3>`;ps=x.s}h+=machineBlock(x.m,x,false,o)});
+ const NS=o&&o.parts===false;const LG=groupItems(it,(o&&o.arr)||'loc');let h='';
+ LG.forEach(L=>{h+=`<h2 class="loc">📍 ${esc(L.l.name)}</h2>`;L.groups.forEach(g=>{if(g.title)h+=`<h3 class="sub">${esc(g.title)} <small>(${g.items.length})</small></h3>`;
+  h+=T?tableFor(g.items,o)+(NS?'':partsTbl(g.items)):g.items.map(x=>machineBlock(x.m,x,false,o)).join('')})});
  return h||'<p>No machines.</p>'}
 function heroHTML(lv,id,o){const {it,title,label}=scopeInfo(lv,id,o);const d=new Date().toLocaleString();return `<div class="hero"><div class="t">ALI ZAFAR — MACHINE &amp; ASSET PROFILE</div><h1>${esc(label)}: ${esc(title)}</h1><p>${it.length} machine(s) · ${esc(d)}</p></div>`}
 function buildPage(lv,id,o){const {title}=scopeInfo(lv,id,o);
@@ -381,12 +412,13 @@ function machineText(m,c,o){const L=['*📋 MACHINE ASSET PROFILE — ALI ZAFAR*
  if(secOn(m,'belt')&&m.belt.has==='Yes')L.push(`📏 *Conveyor Belt:* ${beltLine(m)}`);
  if(secOn(m,'parts')&&!(o&&o.parts===false)){L.push(`🧩 *Spare Parts:* ${m.boards.length}`);m.boards.forEach(b=>L.push(`   • ${[b.type,b.name&&b.name!==b.type?b.name:'',b.model,b.serial&&'S/N '+b.serial].filter(Boolean).join(' — ')}`))}
  m.custom.forEach(x=>L.push(`🔹 *${x.label}:* ${x.value}`));if(m.notes)L.push(`📝 *Notes:* ${m.notes}`);L.push('────────────────────','_Ali Zafar_');return L.join('\n')}
-function scopeText(lv,id){const {it,title,label}=scopeInfo(lv,id);if(lv==='machine')return machineText(it[0].m,it[0]);
- const L=['*📋 MACHINE ASSET PROFILE — ALI ZAFAR*','────────────────────',`*${label}:* ${title}`,`*Total machines:* ${it.length}`,''];let pl=null,ps=null;
- it.forEach(x=>{if(x.l!==pl){L.push(`📍 *${x.l.name}*`);pl=x.l;ps=null}if(x.s!==ps){if(subLbl(x.s))L.push(` 🚪 *${x.s.name}*`);ps=x.s}
-  L.push(`   • ${x.m.name} — ${[x.m.brand,x.m.model].filter(Boolean).join(' ')||'-'} | S/N: ${x.m.serial||'-'} | ${x.m.placement||'-'} | ${x.m.status}`)});
+function scopeText(lv,id,o){const {it,title,label}=scopeInfo(lv,id,o);if(lv==='machine')return machineText(it[0].m,it[0],o);
+ const L=['*📋 MACHINE ASSET PROFILE — ALI ZAFAR*','────────────────────',`*${label}:* ${title}`,`*Total machines:* ${it.length}`,''];
+ groupItems(it,(o&&o.arr)||'loc').forEach(LG=>{L.push(`📍 *${LG.l.name}*`);LG.groups.forEach(g=>{if(g.title)L.push(` ${g.title} (${g.items.length})`);
+  g.items.forEach(x=>{L.push(`   • ${x.m.name} — ${[x.m.brand,x.m.model].filter(Boolean).join(' ')||'-'} | S/N: ${x.m.serial||'-'} | ${[subLbl(x.s),x.m.placement].filter(Boolean).join(' / ')||'-'} | ${x.m.status}`);
+   if(!(o&&o.parts===false)&&secOn(x.m,'parts'))x.m.boards.forEach(b=>L.push(`        ◦ ${[b.type,b.name&&b.name!==b.type?b.name:'',b.model,b.serial&&'S/N '+b.serial].filter(Boolean).join(' — ')}`))})})});
  L.push('────────────────────','_Ali Zafar_');return L.join('\n')}
-function copyText(lv,id){const t=scopeText(lv,id);const done=()=>toast('Copied — paste it into WhatsApp');
+function copyText(lv,id,o){const t=scopeText(lv,id,o);const done=()=>toast('Copied — paste it into WhatsApp');
  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,()=>fb());else fb();
  function fb(){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){toast('Copy fail')}a.remove()}}
 function exportCSV(lv,id){const {it,title}=scopeInfo(lv,id);const H=['Project','Location','Exact location','Machine','Brand','Model','Serial','Placement','Status','Ethernet Port','Internet','Net Type','IP','Subnet','Gateway','DNS','MAC','Net Port','HDD Total (GB)','HDD Free (GB)','Partitions','Belt Length','Belt Width','Tunnel Width','Tunnel Height','Belt Unit','UPS Present','UPS Brand','UPS Model','UPS Serial','UPS Condition','UPS Notes','Spare Parts (type|name|model|serial)','Custom Fields','Notes','Category','Category Details'];
@@ -395,21 +427,77 @@ function exportCSV(lv,id){const {it,title}=scopeInfo(lv,id);const H=['Project','
  download(`AliZafar_${slug(title)}.csv`,'﻿'+[H,...rows].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8');toast('CSV downloaded — opens in Excel')}
 
 /* ---------- share options dialog ---------- */
-const SH={fmt:'card',photos:true,parts:true,ids:new Set()};
+const SH={fmt:'card',photos:true,parts:true,arr:'cat',ids:new Set()};
+const SHK={pdf:['Share as PDF','Create PDF'],docx:['Share as Word file','Create Word file'],xlsx:['Share as Excel file','Create Excel file'],html:['Download HTML file','Download'],wa:['WhatsApp text','Copy text']};
 function shareOpts(lv,id,kind){const all=machinesIn(lv,id);if(!all.length){toast('No machines to share');return}
- SH.lv=lv;SH.id=id;SH.kind=kind;SH.ids=new Set(all.map(x=>x.m.id));
- modal(kind==='pdf'?'Share as PDF':'Download HTML file','',runShare,kind==='pdf'?'Create PDF':'Download');drawShare()}
-function drawShare(){const b=$('mbody');if(!b)return;const all=machinesIn(SH.lv,SH.id);
- let h=`<div class="grid gap-4"><div><div class="lb">Layout</div><div class="grid grid-cols-2 gap-2">`+[['card','🗂 Profile cards','Photos and sections, like the app'],['table','📋 Data table','Compact rows and columns']].map(([v,t,d])=>`<label class="border rounded-xl p-3 cursor-pointer ${SH.fmt===v?'border-amber-500 bg-amber-50':''}"><input type="radio" name="shf" ${SH.fmt===v?'checked':''} onchange="SH.fmt='${v}';drawShare()"> <b>${t}</b><div class="text-xs text-slate-500 mt-1">${d}</div></label>`).join('')+`</div></div>
- <div class="grid gap-2"><label class="flex items-start gap-2"><input class="mt-1" type="checkbox" ${SH.parts?'checked':''} onchange="SH.parts=this.checked"> <span><b>Include spare parts details</b><div class="text-xs text-slate-500">Which part is fitted in which machine, with model and serial number. Untick to share only the machine details.</div></span></label>\n <label class="flex items-center gap-2"><input type="checkbox" ${SH.photos?'checked':''} onchange="SH.photos=this.checked"> Include photos</label></div>`;
- if(all.length>1){let ps=null;h+=`<div><div class="flex items-center justify-between mb-1"><div class="lb">Machines to include (${SH.ids.size} of ${all.length})</div><div class="flex gap-2"><button class="btn btn-s" onclick="shAll(true)">All</button><button class="btn btn-s" onclick="shAll(false)">None</button></div></div><div class="border rounded-xl p-2 max-h-64 overflow-y-auto">`;
-  all.forEach(x=>{if(x.s!==ps){h+=`<div class="text-xs font-bold text-amber-700 uppercase mt-2">${esc(x.l.name)} › ${esc(x.s.name)}</div>`;ps=x.s}
-   h+=`<label class="flex items-center gap-2 py-1"><input type="checkbox" ${SH.ids.has(x.m.id)?'checked':''} onchange="shTog('${x.m.id}',this.checked)"> ${esc(x.m.name)}</label>`});h+=`</div></div>`}
+ SH.lv=lv;SH.id=id;SH.kind=kind;SH.ids=new Set(all.map(x=>x.m.id));SH.arr=VIEWMODE==='flat'?'none':VIEWMODE;
+ modal(SHK[kind][0],'',runShare,SHK[kind][1]);drawShare()}
+function drawShare(){const b=$('mbody');if(!b)return;const all=machinesIn(SH.lv,SH.id);const k=SH.kind;
+ const radio=(name,cur,opts,fn)=>`<div class="grid grid-cols-${opts.length} gap-2">${opts.map(([v,t,d])=>`<label class="border rounded-xl p-3 cursor-pointer ${cur===v?'border-amber-500 bg-amber-50':''}"><input type="radio" name="${name}" ${cur===v?'checked':''} onchange="${fn}('${v}');drawShare()"> <b>${t}</b><div class="text-xs text-slate-500 mt-1">${d}</div></label>`).join('')}</div>`;
+ let h=`<div class="grid gap-4">`;
+ if(all.length>1||SH.lv!=='machine')h+=`<div><div class="lb">Arrange by</div>${radio('sha',SH.arr,[['cat','📁 Category folders','Baggage, Body scanners, Supporting devices…'],['loc','🚪 Exact location','Terminal, K9, Warehouse…'],['none','☰ One list','No grouping']],'shSet')}</div>`;
+ if(k==='pdf'||k==='html')h+=`<div><div class="lb">Layout</div>${radio('shf',SH.fmt,[['card','🗂 Profile cards','Photos and sections, like the app'],['table','📋 Data table','Compact rows and columns']],'shFmt')}</div>`;
+ h+=`<div class="grid gap-2"><label class="flex items-start gap-2"><input class="mt-1" type="checkbox" ${SH.parts?'checked':''} onchange="SH.parts=this.checked"> <span><b>Include spare parts details</b><div class="text-xs text-slate-500">Which part is fitted in which machine, with model and serial number. Untick to share only the machine details.</div></span></label>`;
+ if(k==='pdf'||k==='html')h+=`<label class="flex items-center gap-2"><input type="checkbox" ${SH.photos?'checked':''} onchange="SH.photos=this.checked"> Include photos</label>`;
+ h+=`</div>`;
+ if(all.length>1){h+=`<div><div class="flex items-center justify-between mb-1"><div class="lb">Machines to include (${SH.ids.size} of ${all.length})</div><div class="flex gap-2"><button class="btn btn-s" onclick="shAll(true)">All</button><button class="btn btn-s" onclick="shAll(false)">None</button></div></div><div class="border rounded-xl p-2 max-h-64 overflow-y-auto">`;
+  GROUPS.forEach(g=>{const its=all.filter(x=>grpOf(x.m)===g);if(!its.length)return;const allOn=its.every(x=>SH.ids.has(x.m.id));
+   h+=`<label class="flex items-center gap-2 mt-2 font-bold text-amber-700 uppercase text-xs"><input type="checkbox" ${allOn?'checked':''} onchange="shGrp('${g.k}',this.checked)"> ${g.ic} ${g.n} (${its.length})</label>`;
+   its.forEach(x=>{h+=`<label class="flex items-center gap-2 py-1 pl-5"><input type="checkbox" ${SH.ids.has(x.m.id)?'checked':''} onchange="shTog('${x.m.id}',this.checked)"> ${esc(x.m.name)} <span class="text-xs text-slate-500">${esc([x.l.name,subLbl(x.s)].filter(Boolean).join(' › '))}</span></label>`})});
+  h+=`</div></div>`}
  b.innerHTML=h+`</div>`}
+const shSet=v=>SH.arr=v,shFmt=v=>SH.fmt=v;
 function shAll(v){SH.ids=new Set(v?machinesIn(SH.lv,SH.id).map(x=>x.m.id):[]);drawShare()}
 function shTog(id,v){v?SH.ids.add(id):SH.ids.delete(id);drawShare()}
+function shGrp(k,v){machinesIn(SH.lv,SH.id).filter(x=>grpOf(x.m).k===k).forEach(x=>v?SH.ids.add(x.m.id):SH.ids.delete(x.m.id));drawShare()}
 function runShare(){if(!SH.ids.size){toast('Select at least one machine');return}
- const {lv,id,kind}=SH,o={fmt:SH.fmt,photos:SH.photos,parts:SH.parts,ids:[...SH.ids]};closeModal();kind==='pdf'?pdfIt(lv,id,o):exportHTML(lv,id,o)}
+ const {lv,id,kind}=SH,o={fmt:SH.fmt,photos:SH.photos,parts:SH.parts,arr:SH.arr,ids:[...SH.ids]};closeModal();
+ ({pdf:pdfIt,html:exportHTML,docx:exportDOCX,xlsx:exportXLSX,wa:copyText})[kind](lv,id,o)}
+
+/* ---------- Word / Excel export ---------- */
+const xe=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+async function sendBlob(blob,name,title){const file=new File([blob],name,{type:blob.type});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title});return}catch(e){if(e.name==='AbortError')return}}
+ saveBlob(blob,name);toast('File downloaded')}
+function flatRows(lv,id,o){const {it}=scopeInfo(lv,id,o);const arr=(o&&o.arr)==='none'?'none':'cat';const out=[];
+ groupItems(it,'cat').forEach(L=>L.groups.forEach(g=>g.items.forEach(x=>out.push({L:x.l.name,F:g.name,x}))));return out}
+const XH=['Main location','Folder','Exact location','Exact spot','Machine','Category','Brand','Model','Serial no','Status','Ethernet port','Internet','UPS','Hard disk','Partitions','Conveyor belt','Spare parts (type | name | model | serial)','Category details','Notes'];
+const xRow=({L,F,x})=>{const m=x.m;return [L,F,subLbl(x.s),m.placement,m.name,m.cat,m.brand,m.model,m.serial,m.status,secOn(m,'eth')?m.eth.avail:'',secOn(m,'eth')&&m.eth.avail==='Yes'?(m.eth.net||'')+(ethOn(m)&&m.eth.ip?' ('+m.eth.ip+')':''):'',secOn(m,'ups')?(m.ups.present==='Yes'?[m.ups.brand,m.ups.model].filter(Boolean).join(' ')||'Yes':'No'):'',hddLine(m)==='—'?'':hddLine(m),partLine(m),beltLine(m)==='—'?'':beltLine(m),secOn(m,'parts')?m.boards.map(b=>[b.type,b.name,b.model,b.serial].join(' | ')).join('; '):'',specRows(m).map(y=>y[0]+': '+y[1]).join('; '),m.notes]};
+const colL=i=>{let n=i+1,sx='';while(n>0){const r=(n-1)%26;sx=String.fromCharCode(65+r)+sx;n=Math.floor((n-1)/26)}return sx};
+async function exportXLSX(lv,id,o){try{await loadZip()}catch(e){toast(e.message);return}
+ const {title}=scopeInfo(lv,id,o);const rows=flatRows(lv,id,o);const NSP=o&&o.parts===false;
+ const head=XH.filter((_,i)=>!(NSP&&i===16));const mk=r=>{const v=xRow(r);return NSP?v.filter((_,i)=>i!==16):v};
+ const folders=[...new Set(rows.map(r=>r.F))];const sheets=[['All machines',rows]].concat(folders.length>1?folders.map(f=>[f,rows.filter(r=>r.F===f)]):[]);
+ const sx=(data)=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${head.map((_,i)=>`<col min="${i+1}" max="${i+1}" width="${[18,24,18,16,26,26,16,16,16,12,10,16,14,18,22,22,40,30,30][XH.indexOf(head[i])]||18}" customWidth="1"/>`).join('')}</cols><sheetData>${[head,...data.map(mk)].map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>`<c r="${colL(ci)}${ri+1}" t="inlineStr"${ri===0?' s="1"':''}><is><t xml:space="preserve">${xe(v)}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`;
+ const names=sheets.map(([n],i)=>(n.replace(/[\\\/\?\*\[\]:]/g,' ').slice(0,28)||'Sheet')+(sheets.slice(0,i).some(([m])=>m.slice(0,28)===n.slice(0,28))?' '+(i+1):''));
+ const z=new JSZip();
+ z.file('[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
+ z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+ z.file('xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n,i)=>`<sheet name="${xe(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`);
+ z.file('xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+ z.file('xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE68A"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>');
+ sheets.forEach(([,d],i)=>z.file(`xl/worksheets/sheet${i+1}.xml`,sx(d)));
+ const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+ await sendBlob(blob,`AliZafar_${slug(title)}.xlsx`,title)}
+async function exportDOCX(lv,id,o){try{await loadZip()}catch(e){toast(e.message);return}
+ const {it,title,label}=scopeInfo(lv,id,o);const NS=o&&o.parts===false;
+ const run=(t,b,sz,col)=>`<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Arial"/>${b?'<w:b/>':''}${col?`<w:color w:val="${col}"/>`:''}<w:sz w:val="${sz||18}"/></w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`;
+ const para=(t,b,sz,col,sp)=>`<w:p><w:pPr><w:spacing w:before="${sp||0}" w:after="60"/></w:pPr>${run(t,b,sz,col)}</w:p>`;
+ const cell=(lines,w,hd)=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${hd?'<w:shd w:val="clear" w:color="auto" w:fill="FDE68A"/>':''}</w:tcPr>${(lines.length?lines:['']).map(l=>`<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>${run(l,hd,16)}</w:p>`).join('')}</w:tc>`;
+ const tbl=(cols,rows)=>{const tot=cols.reduce((a,c)=>a+c[1],0);return `<w:tbl><w:tblPr><w:tblW w:w="${tot}" w:type="dxa"/><w:tblBorders>${['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="4" w:space="0" w:color="94A3B8"/>`).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${cols.map(c=>`<w:gridCol w:w="${c[1]}"/>`).join('')}</w:tblGrid><w:tr><w:trPr><w:tblHeader/></w:trPr>${cols.map(c=>cell([c[0]],c[1],true)).join('')}</w:tr>${rows.map(r=>`<w:tr><w:trPr><w:cantSplit/></w:trPr>${r.map((c,i)=>cell(Array.isArray(c)?c:[c],cols[i][1])).join('')}</w:tr>`).join('')}</w:tbl>`};
+ const arr=(o&&o.arr)||'cat';const MC=[['No',500],['Machine',2300],['Brand / Model',2300],['Serial no',1800],['Exact location',2000],['Status',1000],['Details',5500]];
+ let b=para('ALI ZAFAR — MACHINE & ASSET PROFILE',true,18,'B45309')+para(label+': '+title,true,36)+para(it.length+' machine(s) · '+new Date().toLocaleString(),false,18,'475569');
+ groupItems(it,arr).forEach(LG=>{b+=para('📍 '+LG.l.name,true,28,'14202E',240);LG.groups.forEach(g=>{if(g.title)b+=para(g.title+' ('+g.items.length+')',true,22,'92400E',120);
+  b+=tbl(MC,g.items.map((x,i)=>{const m=x.m;return [String(i+1),[m.name,m.cat],[m.brand,m.model].filter(Boolean).join(' — ')||'—',m.serial||'—',[subLbl(x.s),m.placement].filter(Boolean).join(' / ')||'—',m.status,detailBits(m)]}));
+  if(!NS){const pr=[];g.items.forEach(x=>secOn(x.m,'parts')&&x.m.boards.forEach(bb=>pr.push([x.m.name,bb.type,bb.name,bb.model,bb.serial])));
+   if(pr.length)b+=para('Spare parts & components',true,18,'475569',120)+tbl([['Fitted in machine',3400],['Type',2400],['Name',3200],['Model',3000],['Serial no',3400]],pr)}
+  b+=para('',false,8)})});
+ const z=new JSZip();
+ z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+ z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+ z.file('word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${b}<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="700" w:right="700" w:bottom="700" w:left="700" w:header="400" w:footer="400" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+ const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+ await sendBlob(blob,`AliZafar_${slug(title)}.docx`,title)}
 
 /* ---------- backup ---------- */
 const fmtD=t=>t?new Date(+t).toLocaleString():'—';
