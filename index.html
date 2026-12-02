@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14202e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ali Zafar">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Ali Zafar — Machine & Asset Profiles</title>
+<script src="html2pdf.min.js" defer></script>
+<style>
+html,body{overflow-x:hidden;max-width:100%}*{box-sizing:border-box}
+body{background:#eef2f7;color:#0f172a;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;-webkit-text-size-adjust:100%}
+main{min-width:0}
+.in{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font-size:15px;background:#fff;min-height:44px}
+.in:focus{outline:2px solid #f59e0b;border-color:#f59e0b}
+.lb{display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:10px 14px;font-weight:600;font-size:14px;min-height:44px;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#0f172a}
+.btn:hover{background:#f1f5f9}
+.btn-p{background:#14202e;color:#fff;border-color:#14202e}.btn-p:hover{background:#1e3147}
+.btn-a{background:#f59e0b;border-color:#f59e0b;color:#14202e}.btn-a:hover{background:#d98a07}
+.btn-d{color:#b91c1c;border-color:#fecaca}.btn-d:hover{background:#fef2f2}
+.btn-s{min-height:36px;padding:6px 10px;font-size:13px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;min-width:0;box-shadow:0 1px 2px rgba(15,23,42,.05),0 4px 14px rgba(15,23,42,.05)}
+.navi{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:8px;font-size:14px;color:#cbd5e1;cursor:pointer;background:none;border:0}
+.ar{width:30px;height:36px;color:#94a3b8;background:none;border:0;cursor:pointer;flex:none;font-size:14px}.ar:hover{color:#fff}
+.sb2 .btn{width:100%}@media(min-width:640px){.sb2 .btn{width:auto}}
+.navi:hover{background:#1e3147}.navi.on{background:#f59e0b;color:#14202e;font-weight:700}
+@media print{.noprint{display:none!important}aside{display:none!important}main{margin:0!important;padding:0!important}body{background:#fff}}
+</style>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="ovl" class="noprint fixed inset-0 bg-black/50 z-30 hidden" onclick="toggleNav(false)"></div>
+<aside id="side" class="noprint fixed top-0 left-0 bottom-0 w-72 bg-[#14202e] z-40 overflow-y-auto p-3 -translate-x-full lg:translate-x-0 transition-transform">
+  <div class="px-2 py-3"><div class="text-amber-400 font-extrabold tracking-widest text-lg">ALI ZAFAR</div><div class="text-slate-400 text-xs">Machine & Asset Profiles</div></div>
+  <div id="nav"></div>
+</aside>
+<div class="lg:ml-72">
+  <header class="noprint sticky top-0 z-20 bg-[#14202e] text-white px-3 h-14 flex items-center gap-3 shadow-md">
+    <button class="lg:hidden btn btn-s" style="background:#1e3147;color:#fff;border-color:#1e3147;min-height:40px;width:44px" onclick="toggleNav(true)" aria-label="Menu">☰</button>
+    <button id="hb" class="btn btn-s hidden" style="background:#1e3147;color:#fff;border-color:#1e3147;min-height:40px;width:44px;font-size:18px" onclick="goUp()" aria-label="Back">←</button>
+    <div class="font-extrabold tracking-[.16em] text-amber-400 cursor-pointer whitespace-nowrap text-lg" onclick="go('dash')">ALI ZAFAR</div>
+    <button id="sv" class="ml-auto text-xs sm:text-sm whitespace-nowrap px-3 py-2 rounded-lg bg-[#1e3147] text-emerald-300 font-semibold" onclick="openBackup()">✓ Saved</button>
+  </header>
+  <main id="main" class="p-3 pb-10 sm:p-6 max-w-6xl mx-auto"></main>
+</div>
+<div id="modal" class="noprint fixed inset-0 z-50 bg-black/60 hidden items-stretch sm:items-center justify-center p-0 sm:p-6"></div>
+<div id="toast" class="noprint fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-lg text-sm z-[60] hidden"></div>
+<input type="file" id="impFile" accept=".json,application/json" class="hidden" onchange="importBackup(event)">
+
+<script>
+/* ---------- helpers ---------- */
+const KEY='sitepro_v1', BY='Ali Raza Zafar';
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const $=id=>document.getElementById(id);
+function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),2800)}
+function blank(){return {id:uid(),name:'',brand:'',model:'',serial:'',placement:'',status:'Active',photos:[],
+ eth:{avail:'No',ip:'',port:'',mac:''},ups:{present:'No',brand:'',model:'',serial:'',condition:'Good',notes:''},
+ boards:[],custom:[]}}
+function mk(o){return Object.assign(blank(),o)}
+function sample(){return {projects:[{id:uid(),name:'Sample Project',locations:[
+ {id:uid(),name:'Sample Airport',subs:[
+  {id:uid(),name:'Cargo Building',machines:[
+   mk({name:'Cargo X-Ray Scanner',brand:'Rapiscan Systems',model:'Dual-View',serial:'SN-000001',placement:'Cargo Gate — Door No. 4, Lane A',status:'Active',
+    eth:{avail:'Yes',ip:'192.168.1.10 / 255.255.255.0',port:'',mac:''},
+    ups:{present:'Yes',brand:'APC Schneider',model:'Smart-UPS SRT 5000VA',serial:'',condition:'Good',notes:''},
+    boards:[{id:uid(),type:'X-Ray Generator',name:'X-Ray Generator',model:'',serial:'',photo:''},{id:uid(),type:'Detector Board',name:'Detector Board',model:'DB-628',serial:'DB-10021',photo:''},{id:uid(),type:'Control Board',name:'Control Board',model:'CB-628',serial:'CB-20077',photo:''}]}),
+   mk({name:'Walk-Through Metal Detector',brand:'Garrett',model:'PD 6500i',serial:'GAR-6500-3321',placement:'Staff Entrance, Door No. 2',status:'Maintenance',
+    eth:{avail:'No',ip:'',port:'',mac:''},ups:{present:'Yes',brand:'APC',model:'Back-UPS 1500',serial:'',condition:'Weak Battery',notes:'Battery replacement due'}})]},
+  {id:uid(),name:'UPS Room',machines:[]}]},
+ {id:uid(),name:'Dry Port',subs:[{id:uid(),name:'Warehouse 1',machines:[
+   mk({name:'Under Vehicle Inspection System',brand:'Sample Brand',model:'UVIS-200',serial:'UV-200-0456',placement:'Main Gate Lane 1',status:'Faulty',eth:{avail:'Yes',ip:'192.168.1.50',port:'8080',mac:''}})]}]}]}]}}
+let S={projects:[]},PERSISTED=false,IDB_OK=false;
+function migrateData(d){d.projects.forEach(p=>(p.locations=p.locations||[]).forEach(l=>(l.subs=l.subs||[]).forEach(s=>(s.machines=s.machines||[]).forEach(m=>{delete m.gen;delete m.gens;m.boards=(m.boards||[]).map(b=>Object.assign({type:'Other'},b));m.photos=m.photos||[];m.custom=m.custom||[];m.eth=m.eth||{avail:'No',ip:'',port:'',mac:''};m.ups=m.ups||{present:'No',brand:'',model:'',serial:'',condition:'Good',notes:''}}))));return d}
+const IDB={db:null,open(){return new Promise(res=>{try{const r=indexedDB.open('alizafar_db',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('snaps')};r.onsuccess=()=>{IDB.db=r.result;res(true)};r.onerror=()=>res(false);r.onblocked=()=>res(false)}catch(e){res(false)}})},
+ tx(store,mode,fn){return new Promise((res,rej)=>{if(!IDB.db)return rej(new Error('nodb'));const t=IDB.db.transaction(store,mode);let r;try{r=fn(t.objectStore(store))}catch(e){return rej(e)}t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+ get:k=>IDB.tx('kv','readonly',s=>s.get(k)),set:(k,v)=>IDB.tx('kv','readwrite',s=>s.put(v,k)),
+ snaps:()=>IDB.tx('snaps','readonly',s=>s.getAll()),snapPut:o=>IDB.tx('snaps','readwrite',s=>s.put(o,o.at)),snapDel:k=>IDB.tx('snaps','readwrite',s=>s.delete(k))};
+function setBadge(t){const e=$('sv');if(!e)return;const m={saving:['● Saving…','#fcd34d'],saved:['✓ Saved','#6ee7b7'],error:['⚠ Not saved','#fca5a5']}[t];e.textContent=m[0];e.style.color=m[1]}
+let saveT=null;
+function save(){S.savedAt=Date.now();setBadge('saving');clearTimeout(saveT);saveT=setTimeout(persist,250)}
+function countsOf(d){let l=0,m=0;d.projects.forEach(p=>p.locations.forEach(x=>{l+=x.subs.length;x.subs.forEach(s=>m+=s.machines.length)}));return{projects:d.projects.length,spots:l,machines:m}}
+async function persist(){clearTimeout(saveT);saveT=null;const json=JSON.stringify(S);let ok=false;
+ try{await IDB.set('main',json);ok=true}catch(e){}
+ try{if(json.length<3e6){localStorage.setItem(KEY,json);ok=true}else localStorage.removeItem(KEY)}catch(e){}
+ if(!ok){setBadge('error');toast('⚠ Could not save! Please download a backup now.');return}
+ setBadge('saved');autoSnap(json)}
+async function autoSnap(json,force,label){try{const last=+localStorage.getItem('az_lastsnap')||0;if(!force&&Date.now()-last<6*3600e3)return;const at=Date.now();await IDB.snapPut({at,label:label||'auto',counts:countsOf(S),data:json});localStorage.setItem('az_lastsnap',String(at));
+ const all=await IDB.snaps();all.sort((a,b)=>b.at-a.at);for(const x of all.slice(10))await IDB.snapDel(x.at)}catch(e){}}
+async function boot(){IDB_OK=await IDB.open();let a=null,b=null;
+ try{const j=await IDB.get('main');if(j)a=JSON.parse(j)}catch(e){}
+ try{const j=localStorage.getItem(KEY);if(j)b=JSON.parse(j)}catch(e){}
+ const d=[a,b].filter(x=>x&&Array.isArray(x.projects)).sort((x,y)=>(y.savedAt||0)-(x.savedAt||0))[0];
+ S=d?migrateData(d):sample();
+ try{if(navigator.storage&&navigator.storage.persist)PERSISTED=await navigator.storage.persist()}catch(e){}
+ try{history.replaceState({v:'dash'},'')}catch(e){}
+ render();setBadge('saved');if(!d)save()}
+window.addEventListener('pagehide',()=>{if(saveT)persist()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&saveT)persist()});
+let R={v:'dash'};
+function find(level,id){for(const p of S.projects){if(level==='project'&&p.id===id)return{p};
+ for(const l of p.locations){if(level==='location'&&l.id===id)return{p,l};
+  for(const s of l.subs){if(level==='sub'&&s.id===id)return{p,l,s};
+   for(const m of s.machines)if(level==='machine'&&m.id===id)return{p,l,s,m}}}}return null}
+function machinesIn(level,id){const o=[];S.projects.forEach(p=>p.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>{
+ if((level==='project'&&p.id===id)||(level==='location'&&l.id===id)||(level==='sub'&&s.id===id)||(level==='machine'&&m.id===id))o.push({p,l,s,m})}))));return o}
+const badge=s=>`<span class="b b-${esc(s)}">${esc(s)}</span>`;
+
+/* ---------- navigation ---------- */
+function toggleNav(o){$('side').classList.toggle('-translate-x-full',!o);$('ovl').classList.toggle('hidden',!o)}
+function go(v,id,fromPop){R={v,id};openPath();if(!fromPop){try{history.pushState({v,id},'')}catch(e){}}render();window.scrollTo(0,0);toggleNav(false)}
+function goUp(){const f=find(R.v,R.id);if(!f)return go('dash');if(R.v==='machine')go('sub',f.s.id);else if(R.v==='sub')go('location',f.l.id);else if(R.v==='location')go('project',f.p.id);else go('dash')}
+window.addEventListener('popstate',e=>{if(!$('modal').classList.contains('hidden')){try{history.pushState({v:R.v,id:R.id},'')}catch(x){}tryClose();return}const st=e.state||{v:'dash'};go(st.v||'dash',st.id,true)});
+function render(){const hb=$('hb');if(hb)hb.classList.toggle('hidden',R.v==='dash');nav();$('main').innerHTML=({dash:vDash,project:vProject,location:vLocation,sub:vSub,machine:vMachine}[R.v]||vDash)()}
+let OPEN={};try{OPEN=JSON.parse(localStorage.getItem('sitepro_open')||'{}')}catch(e){}
+function tg(id){OPEN[id]=!OPEN[id];try{localStorage.setItem('sitepro_open',JSON.stringify(OPEN))}catch(e){}nav()}
+function openPath(){if(R.v==='dash')return;const f=find(R.v,R.id);if(!f)return;if(f.p)OPEN[f.p.id]=1;if(f.l)OPEN[f.l.id]=1;try{localStorage.setItem('sitepro_open',JSON.stringify(OPEN))}catch(e){}}
+function allOpen(o){S.projects.forEach(p=>{OPEN[p.id]=o;p.locations.forEach(l=>OPEN[l.id]=o)});try{localStorage.setItem('sitepro_open',JSON.stringify(OPEN))}catch(e){}nav()}
+function nav(){const row=(id,o,pad,on,click,txt,cnt)=>`<div class="flex items-center" style="padding-left:${pad}px"><button class="ar" onclick="tg('${id}')" aria-label="Expand / collapse">${o?'▾':'▸'}</button><button class="navi ${on?'on':''}" style="flex:1;min-width:0;white-space:normal" onclick="${click}">${txt}${cnt!=null?` <span class="opacity-60">(${cnt})</span>`:''}</button></div>`;
+ let h=`<button class="navi ${R.v==='dash'?'on':''}" onclick="go('dash')">🏠 Dashboard</button><div class="flex items-center justify-between px-2 pt-3 pb-1"><span class="text-slate-500 text-xs uppercase tracking-wider">Projects</span><span class="text-xs"><a class="text-slate-400 cursor-pointer underline" onclick="allOpen(true)">Open all</a> <span class="text-slate-600">·</span> <a class="text-slate-400 cursor-pointer underline" onclick="allOpen(false)">Close all</a></span></div>`;
+ S.projects.forEach(p=>{const po=OPEN[p.id];h+=row(p.id,po,0,R.v==='project'&&R.id===p.id,`go('project','${p.id}')`,'📁 '+esc(p.name),machinesIn('project',p.id).length);
+  if(po)p.locations.forEach(l=>{const lo=OPEN[l.id];h+=row(l.id,lo,14,R.v==='location'&&R.id===l.id,`go('location','${l.id}')`,'📍 '+esc(l.name),machinesIn('location',l.id).length);
+   if(lo)l.subs.forEach(s=>{h+=`<div style="padding-left:58px"><button class="navi ${R.v==='sub'&&R.id===s.id?'on':''}" style="font-size:13px;white-space:normal" onclick="go('sub','${s.id}')">🚪 ${esc(s.name)} <span class="opacity-60">(${s.machines.length})</span></button></div>`})})});
+ h+=`<button class="btn btn-a w-full mt-3" onclick="addProject()">＋ New Project</button>
+ <div class="mt-6 pt-3 border-t border-slate-700"><button class="btn w-full" onclick="openBackup()">💾 Backup &amp; Data</button></div>`;
+ $('nav').innerHTML=h}
+function crumbs(p,l,s,m){const a=[`<a class="underline cursor-pointer" onclick="go('dash')">Dashboard</a>`];
+ if(p)a.push(`<a class="underline cursor-pointer" onclick="go('project','${p.id}')">${esc(p.name)}</a>`);
+ if(l)a.push(`<a class="underline cursor-pointer" onclick="go('location','${l.id}')">${esc(l.name)}</a>`);
+ if(s)a.push(`<a class="underline cursor-pointer" onclick="go('sub','${s.id}')">${esc(s.name)}</a>`);
+ if(m)a.push(esc(m.name));return `<div class="noprint mb-3"><button class="btn btn-s mb-2" onclick="goUp()">← Back</button><div class="text-sm text-slate-500 flex flex-wrap gap-1">${a.join(' <span>›</span> ')}</div></div>`}
+const shareBar=(lv,id)=>`<div class="noprint grid grid-cols-2 sm:flex sm:flex-wrap gap-2 my-3 sb2">
+ <button class="btn btn-s btn-p" onclick="exportHTML('${lv}','${id}')">⬇ HTML file</button>
+ <button class="btn btn-s" style="background:#dcfce7;border-color:#86efac" onclick="copyText('${lv}','${id}')">💬 WhatsApp text</button>
+ <button class="btn btn-s" onclick="exportCSV('${lv}','${id}')">📊 Excel / CSV</button>
+ <button class="btn btn-s" style="background:#fee2e2;border-color:#fca5a5" onclick="pdfIt('${lv}','${id}')">📄 PDF (share)</button></div>`;
+
+/* ---------- views ---------- */
+function vDash(){const P=S.projects.length;let L=0,M=0,F=0,A=0;S.projects.forEach(p=>p.locations.forEach(l=>{L+=l.subs.length;l.subs.forEach(s=>s.machines.forEach(m=>{M++;if(m.status==='Faulty')F++;if(m.status==='Active')A++}))}));
+ const st=(n,t,c)=>`<div class="card"><div class="text-3xl font-extrabold ${c}">${n}</div><div class="text-xs uppercase tracking-wider text-slate-500">${t}</div></div>`;
+ return `<div class="flex flex-wrap items-center justify-between gap-2 mb-4"><div><h1 class="text-2xl font-extrabold">Dashboard</h1></div><button class="btn btn-a" onclick="addProject()">＋ New Project</button></div>
+ ${backupNag()}<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">${st(P,'Projects','')}${st(L,'Sub-locations','')}${st(M,'Machines','')}${st(A+' / '+F,'Active / Faulty','text-amber-600')}</div>
+ <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${S.projects.map(p=>{const n=machinesIn('project',p.id).length;return `<div class="card"><div class="text-lg font-bold">📁 ${esc(p.name)}</div><div class="text-sm text-slate-500 mb-3">${p.locations.length} locations · ${n} machines</div><div class="flex gap-2 flex-wrap"><button class="btn btn-s btn-p" onclick="go('project','${p.id}')">Open</button><button class="btn btn-s" onclick="editProject('${p.id}')">Edit</button><button class="btn btn-s btn-d" onclick="delProject('${p.id}')">Delete</button></div></div>`}).join('')||'<div class="card text-slate-500">No projects yet. Tap “New Project”.</div>'}</div>`}
+function vProject(){const f=find('project',R.id);if(!f)return vDash();const p=f.p;
+ return crumbs(p)+`<div class="flex flex-wrap items-center justify-between gap-2"><h1 class="text-2xl font-extrabold">📁 ${esc(p.name)}</h1><div class="noprint flex gap-2 flex-wrap"><button class="btn btn-s" onclick="editProject('${p.id}')">Edit</button><button class="btn btn-s btn-d" onclick="delProject('${p.id}')">Delete</button><button class="btn btn-a" onclick="addLoc('${p.id}')">＋ Main Location</button></div></div>
+ <div class="text-sm text-slate-500">${machinesIn('project',p.id).length} machines</div>${shareBar('project',p.id)}
+ <div class="grid sm:grid-cols-2 gap-4">${p.locations.map(l=>`<div class="card"><div class="font-bold text-lg">📍 ${esc(l.name)}</div><div class="text-sm text-slate-500 mb-2">${l.subs.length} sub-locations · ${machinesIn('location',l.id).length} machines</div>
+  <div class="flex flex-wrap gap-1 mb-3">${l.subs.map(s=>`<button class="btn btn-s" onclick="go('sub','${s.id}')">🚪 ${esc(s.name)} (${s.machines.length})</button>`).join('')}</div>
+  <div class="flex gap-2 flex-wrap"><button class="btn btn-s btn-p" onclick="go('location','${l.id}')">Open</button><button class="btn btn-s" onclick="editLoc('${l.id}')">Edit</button><button class="btn btn-s btn-d" onclick="delLoc('${l.id}')">Delete</button></div></div>`).join('')||'<div class="card text-slate-500">Add a main location (Airport, Dry Port, School…)</div>'}</div>`}
+function vLocation(){const f=find('location',R.id);if(!f)return vDash();const {p,l}=f;
+ return crumbs(p,l)+`<div class="flex flex-wrap items-center justify-between gap-2"><h1 class="text-2xl font-extrabold">📍 ${esc(l.name)}</h1><div class="noprint flex gap-2 flex-wrap"><button class="btn btn-s" onclick="editLoc('${l.id}')">Edit</button><button class="btn btn-s btn-d" onclick="delLoc('${l.id}')">Delete</button><button class="btn btn-a" onclick="addSub('${l.id}')">＋ Building / Spot</button></div></div>
+ <div class="text-sm text-slate-500">Project: ${esc(p.name)}</div>${shareBar('location',l.id)}
+ <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${l.subs.map(s=>`<div class="card"><div class="font-bold text-lg">🚪 ${esc(s.name)}</div><div class="text-sm text-slate-500 mb-3">${s.machines.length} machines</div><div class="flex gap-2 flex-wrap"><button class="btn btn-s btn-p" onclick="go('sub','${s.id}')">Open</button><button class="btn btn-s" onclick="editSub('${s.id}')">Edit</button><button class="btn btn-s btn-d" onclick="delSub('${s.id}')">Delete</button></div></div>`).join('')||'<div class="card text-slate-500">Add a building / room / door.</div>'}</div>`}
+function vSub(){const f=find('sub',R.id);if(!f)return vDash();const {p,l,s}=f;
+ return crumbs(p,l,s)+`<div class="flex flex-wrap items-center justify-between gap-2"><h1 class="text-2xl font-extrabold">🚪 ${esc(s.name)}</h1><div class="noprint flex gap-2 flex-wrap"><button class="btn btn-s" onclick="editSub('${s.id}')">Edit</button><button class="btn btn-s btn-d" onclick="delSub('${s.id}')">Delete</button><button class="btn btn-a" onclick="editMachine('${s.id}')">＋ Add Machine</button></div></div>
+ <div class="text-sm text-slate-500">${esc(p.name)} › ${esc(l.name)}</div>${shareBar('sub',s.id)}
+ <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${s.machines.map(m=>`<div class="card flex flex-col gap-2">
+  ${m.photos[0]?`<img src="${m.photos[0]}" class="w-full h-36 object-cover rounded-lg">`:`<div class="w-full h-36 rounded-lg bg-slate-100 grid place-items-center text-slate-400 text-sm">No photo</div>`}
+  <div class="flex justify-between gap-2 items-start"><div class="font-bold leading-tight">${esc(m.name)}</div>${badge(m.status)}</div>
+  <div class="text-sm text-slate-600">${esc([m.brand,m.model].filter(Boolean).join(' — '))}<br>S/N: ${esc(m.serial||'-')}<br>📌 ${esc(m.placement||'-')}</div>
+  <div class="flex gap-2 flex-wrap mt-auto"><button class="btn btn-s btn-p" onclick="go('machine','${m.id}')">View</button><button class="btn btn-s" onclick="editMachine('${s.id}','${m.id}')">Edit</button><button class="btn btn-s btn-d" onclick="delMachine('${m.id}')">Delete</button></div></div>`).join('')||'<div class="card text-slate-500 sm:col-span-3">No machines here yet. Tap “Add Machine”.</div>'}</div>`}
+function vMachine(){const f=find('machine',R.id);if(!f)return vDash();const {p,l,s,m}=f;
+ return crumbs(p,l,s,m)+`<div class="noprint flex flex-wrap gap-2 justify-between items-center"><div></div><div class="flex gap-2"><button class="btn btn-s" onclick="editMachine('${s.id}','${m.id}')">✏ Edit</button><button class="btn btn-s btn-d" onclick="delMachine('${m.id}')">Delete</button></div></div>${shareBar('machine',m.id)}
+ <div class="doc">${machineBlock(m,{p,l,s},true)}</div>`}
+
+/* ---------- simple CRUD modals ---------- */
+let MSAVE=null;
+function modal(title,body,onSave,saveLabel){MSAVE=onSave;const m=$('modal');
+ m.innerHTML=`<div class="bg-white sm:rounded-2xl w-full max-w-3xl h-full sm:h-auto sm:max-h-[94vh] flex flex-col shadow-2xl"><div class="flex justify-between items-center px-4 py-3 border-b"><div class="font-bold text-lg">${title}</div><button class="btn btn-s" onclick="tryClose()">✕</button></div><div id="mbody" class="p-4 overflow-y-auto flex-1">${body}</div>${onSave?`<div class="px-4 py-3 border-t flex justify-end gap-2"><button class="btn" onclick="tryClose()">Cancel</button><button class="btn btn-p" onclick="MSAVE()">${saveLabel||'Save'}</button></div>`:''}</div>`;
+ m.classList.remove('hidden');m.classList.add('flex')}
+function closeModal(){const m=$('modal');m.classList.add('hidden');m.classList.remove('flex');m.innerHTML='';MSAVE=null;D=null;DIRTY=false}
+function tryClose(){if(D&&DIRTY&&!confirm('Your changes are not saved yet. Close anyway?'))return;closeModal()}
+function ask(title,label,val,cb){modal(title,`<label class="block"><span class="lb">${label}</span><input id="fName" class="in" value="${esc(val)}" onkeydown="if(event.key==='Enter')MSAVE()"></label>`,()=>{const v=$('fName').value.trim();if(!v){toast('Please enter a name');return}cb(v);closeModal();save();render()});setTimeout(()=>$('fName')&&$('fName').focus(),50)}
+const addProject=()=>ask('New Project','Project name (e.g. Airport Project)','',v=>S.projects.push({id:uid(),name:v,locations:[]}));
+const editProject=id=>{const f=find('project',id);ask('Edit Project','Project name',f.p.name,v=>f.p.name=v)};
+function delProject(id){const f=find('project',id);if(confirm(`Delete "${f.p.name}" and all its data?`)){S.projects=S.projects.filter(x=>x.id!==id);save();go('dash')}}
+const addLoc=pid=>{const f=find('project',pid);ask('New Main Location','Location (Airport, Dry Port, School…)','',v=>f.p.locations.push({id:uid(),name:v,subs:[]}))};
+const editLoc=id=>{const f=find('location',id);ask('Edit Location','Location name',f.l.name,v=>f.l.name=v)};
+function delLoc(id){const f=find('location',id);if(confirm(`Delete "${f.l.name}"?`)){f.p.locations=f.p.locations.filter(x=>x.id!==id);save();go('project',f.p.id)}}
+const addSub=lid=>{const f=find('location',lid);ask('New Building / Spot','Building / Room / Door (Main Building, UPS Room…)','',v=>f.l.subs.push({id:uid(),name:v,machines:[]}))};
+const editSub=id=>{const f=find('sub',id);ask('Edit Building / Spot','Name',f.s.name,v=>f.s.name=v)};
+function delSub(id){const f=find('sub',id);if(confirm(`Delete "${f.s.name}"?`)){f.l.subs=f.l.subs.filter(x=>x.id!==id);save();go('location',f.l.id)}}
+function delMachine(id){const f=find('machine',id);if(confirm(`Delete "${f.m.name}"?`)){f.s.machines=f.s.machines.filter(x=>x.id!==id);save();go('sub',f.s.id)}}
+
+/* ---------- machine form ---------- */
+const PART_TYPES=['X-Ray Generator','X-Ray Tube','Detector Board','Control Board','Power Supply','Motor / Drive','Sensor','Cable / Other','Other'];
+let D=null,DS=null,DIRTY=false;
+const getD=p=>p.split('.').reduce((o,k)=>o==null?'':o[k],D);
+function setD(p,v){DIRTY=true;const k=p.split('.');let o=D;for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=v}
+function editMachine(sid,mid){DS=sid;D=mid?clone(find('machine',mid).m):blank();modal(mid?'Edit Machine':'Add Machine','',saveMachine);refreshForm();DIRTY=false}
+function saveMachine(){if(!D.name.trim()){toast('Machine name is required');return}
+ const f=find('sub',DS);const i=f.s.machines.findIndex(x=>x.id===D.id);if(i>=0)f.s.machines[i]=D;else f.s.machines.push(D);
+ const wasView=R.v==='machine';closeModal();save();render();toast('Saved')}
+const fI=(lb,p,ph,t)=>`<label class="block"><span class="lb">${lb}</span><input type="${t||'text'}" class="in" value="${esc(getD(p))}" placeholder="${esc(ph||'')}" oninput="setD('${p}',this.value)"></label>`;
+const fS=(lb,p,o)=>`<label class="block"><span class="lb">${lb}</span><select class="in" onchange="setD('${p}',this.value);refreshForm()">${o.map(x=>`<option ${getD(p)===x?'selected':''}>${x}</option>`).join('')}</select></label>`;
+const fT=(lb,p)=>`<label class="block sm:col-span-2"><span class="lb">${lb}</span><textarea class="in" rows="2" oninput="setD('${p}',this.value)">${esc(getD(p))}</textarea></label>`;
+const up=(id,multi,fn)=>`<label class="flex items-center justify-center gap-2 border-2 border-dashed border-slate-300 rounded-xl p-4 text-slate-500 cursor-pointer hover:bg-slate-50 min-h-[64px] text-center">📷 Tap to ${multi?'add photos':'add photo'} (camera / gallery)<input type="file" accept="image/*" ${multi?'multiple':''} class="hidden" onchange="${fn}(event${id!==''?",'"+id+"'":''})"></label>`;
+const secH=t=>`<div class="sm:col-span-2 mt-3 pt-3 border-t text-amber-700 font-bold uppercase text-xs tracking-widest">${t}</div>`;
+function refreshForm(){const b=$('mbody');if(!b)return;DIRTY=true;const sc=b.scrollTop;
+ let h=`<div class="grid sm:grid-cols-2 gap-3">`+secH('Basic Info')+fI('Machine name *','name','e.g. Baggage X-Ray Scanner')+fI('Brand','brand')+fI('Model number','model')+fI('Serial number','serial')+fI('Exact placement / door / room','placement','e.g. Door No. 4, Lane A')+fS('Status','status',['Active','Maintenance','Faulty']);
+ h+=secH('Machine Photos')+`<div class="sm:col-span-2">${up('',true,'pickPhotos')}<div class="flex flex-wrap gap-2 mt-2">${D.photos.map((x,i)=>`<div class="relative"><img src="${x}" class="h-20 w-28 object-cover rounded-lg border"><button class="absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-6 h-6 text-xs" onclick="D.photos.splice(${i},1);refreshForm()">✕</button></div>`).join('')}</div></div>`;
+ h+=secH('Internet / Ethernet')+fS('Ethernet available','eth.avail',['No','Yes']);
+ if(D.eth.avail==='Yes')h+=fI('IP address','eth.ip','192.168.1.10')+fI('Port','eth.port')+fI('MAC address','eth.mac');
+ h+=secH('UPS Details')+fS('UPS present','ups.present',['No','Yes']);
+ if(D.ups.present==='Yes')h+=fI('UPS brand','ups.brand')+fI('UPS model','ups.model')+fI('UPS serial','ups.serial')+fS('UPS condition','ups.condition',['Good','Weak Battery','Faulty'])+fT('UPS notes','ups.notes');
+ h+=secH('Spare Parts &amp; Internal Components')+`<div class="sm:col-span-2 grid gap-3"><div class="text-xs text-slate-500">Add the X-Ray generator, X-Ray tube, boards, power supply etc. here, each with its own serial number. If there is more than one, add a separate entry for each.</div>${D.boards.map((b,i)=>`<div class="border rounded-xl p-3 bg-slate-50 grid sm:grid-cols-2 gap-2">${fS('Type','boards.'+i+'.type',PART_TYPES)}${fI('Name','boards.'+i+'.name','e.g. X-Ray Generator 1')}${fI('Model','boards.'+i+'.model')}${fI('Serial','boards.'+i+'.serial')}
+  <div class="sm:col-span-2 flex flex-wrap items-center gap-2">${up('boards.'+i+'.photo',false,'pickPhoto')}${b.photo?`<img src="${b.photo}" class="h-16 w-24 object-cover rounded-lg border">`:''}<button class="btn btn-s btn-d" onclick="D.boards.splice(${i},1);refreshForm()">Remove part</button></div></div>`).join('')}
+  <button class="btn" onclick="D.boards.push({id:uid(),type:'X-Ray Generator',name:'',model:'',serial:'',photo:''});refreshForm()">＋ Add spare part / component</button></div>`;
+ h+=secH('Custom Fields')+`<div class="sm:col-span-2 grid gap-2">${D.custom.map((c,i)=>`<div class="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">${fI('Label','custom.'+i+'.label','e.g. Firmware')}${fI('Value','custom.'+i+'.value')}<button class="btn btn-s btn-d" onclick="D.custom.splice(${i},1);refreshForm()">✕</button></div>`).join('')}
+  <button class="btn" onclick="D.custom.push({label:'',value:''});refreshForm()">＋ Add custom field</button></div></div>`;
+ b.innerHTML=h;b.scrollTop=sc}
+function compress(file,max=900,q=.72){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{let w=im.width,h=im.height,k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);res(c.toDataURL('image/jpeg',q))};im.src=r.result};r.readAsDataURL(file)})}
+async function pickPhotos(e){for(const f of e.target.files){try{D.photos.push(await compress(f))}catch(x){toast('Could not load the photo')}}refreshForm()}
+async function pickPhoto(e,path){const f=e.target.files[0];if(!f)return;try{setD(path,await compress(f,700,.7))}catch(x){toast('Could not load the photo')}refreshForm()}
+function zoom(src){modal('Photo',`<img src="${src}" class="w-full rounded-lg">`,null)}
+
+/* ---------- export builders ---------- */
+const DOC_CSS=`.doc{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#0f172a}
+.doc .hero{background:#14202e;color:#fff;border-radius:12px;padding:18px 20px;margin-bottom:16px}.doc .hero .t{font-size:12px;letter-spacing:.18em;color:#f5b83d;font-weight:800}.doc .hero h1{margin:4px 0;font-size:22px;font-weight:800;line-height:1.2}.doc .hero p{margin:0;font-size:14px;color:#c9d3e0}.doc .hero b{color:#fff}
+.doc .m{background:#fff;border:1px solid #d5dce6;border-radius:14px;padding:14px;margin:0 0 16px}
+.doc .mh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start;padding-bottom:10px;margin-bottom:12px;border-bottom:2px solid #f59e0b}.doc .mh h3{margin:0;font-size:20px;font-weight:700}
+.doc .ctx{font-size:12px;color:#475569;margin-top:3px}
+.doc .b{display:inline-block;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:700}.doc .b-Active{background:#dcfce7;color:#166534}.doc .b-Maintenance{background:#fef3c7;color:#92400e}.doc .b-Faulty{background:#fee2e2;color:#991b1b}
+.doc *{box-sizing:border-box;min-width:0}.doc .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px}@media(max-width:480px){.doc .m{padding:10px}.doc .mh h3{font-size:18px}.doc .kv{font-size:13px}.doc .kv span{flex:0 0 36%;font-size:11px}}@media(max-width:340px){.doc .kv{flex-direction:column;gap:2px}.doc .kv b{text-align:left}.doc .kv span{flex:none}}
+.doc .sc{border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#fff}.doc .sc.full{grid-column:1/-1}
+.doc .st{background:#14202e;color:#f5b83d;padding:7px 12px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.doc .sb{padding:2px 12px 6px}
+.doc .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #eef1f5;font-size:14px}.doc .kv:last-child{border-bottom:0}
+.doc .kv span{flex:0 0 38%;color:#64748b;font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding-top:2px}.doc .kv b{flex:1;text-align:right;font-weight:600;word-break:break-word}
+.doc .tw{overflow-x:auto}.doc table{width:100%;border-collapse:collapse;font-size:13px}.doc th,.doc td{border-bottom:1px solid #e2e8f0;padding:7px 10px;text-align:left}.doc th{background:#f1f5f9;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#475569}
+.doc .ph{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px}.doc .ph img{height:120px;width:auto;max-width:100%;border-radius:8px;border:1px solid #d5dce6;object-fit:cover}
+.doc h2.loc{font-size:20px;margin:22px 0 6px;border-bottom:3px solid #f59e0b;padding-bottom:4px}.doc h3.sub{font-size:16px;margin:14px 0 8px;color:#14202e}`;
+document.head.insertAdjacentHTML('beforeend','<style>'+DOC_CSS+'</style>');
+const kv=(l,v)=>`<div class="kv"><span>${esc(l)}</span><b>${esc(v||'—')}</b></div>`;
+const sc=(t,rows,full)=>`<div class="sc${full?' full':''}"><div class="st">${t}</div><div class="sb">${rows}</div></div>`;
+function machineBlock(m,c,app){const z=app?' onclick="zoom(this.src)" style="cursor:zoom-in"':'';
+ let h=`<div class="m"><div class="mh"><div><h3>${esc(m.name)}</h3><div class="ctx">${esc(c.p.name)} › ${esc(c.l.name)} › ${esc(c.s.name)}</div></div>${badge(m.status)}</div><div class="cols">`;
+ if(m.photos.length)h+=`<div class="sc full"><div class="st">Photos</div><div class="ph">${m.photos.map(x=>`<img src="${x}"${z}>`).join('')}</div></div>`;
+ h+=sc('Basic Info',kv('Brand',m.brand)+kv('Model',m.model)+kv('Serial No',m.serial)+kv('Exact placement',m.placement)+kv('Status',m.status));
+ h+=sc('Internet / Ethernet',kv('Ethernet',m.eth.avail)+(m.eth.avail==='Yes'?kv('IP address',m.eth.ip)+kv('Port',m.eth.port)+kv('MAC',m.eth.mac):''));
+ h+=sc('UPS',kv('UPS present',m.ups.present)+(m.ups.present==='Yes'?kv('Brand',m.ups.brand)+kv('Model',m.ups.model)+kv('Serial',m.ups.serial)+kv('Condition',m.ups.condition)+kv('Notes',m.ups.notes):''));
+ if(m.custom.length)h+=sc('Custom Fields',m.custom.map(x=>kv(x.label,x.value)).join(''));
+ if(m.boards.length)h+=sc(`Spare Parts &amp; Components (${m.boards.length})`,`<div class="tw"><table><tr><th>Type</th><th>Name</th><th>Model</th><th>Serial</th><th>Photo</th></tr>${m.boards.map(b=>`<tr><td>${esc(b.type)}</td><td>${esc(b.name)}</td><td>${esc(b.model)}</td><td>${esc(b.serial)}</td><td>${b.photo?`<img src="${b.photo}" style="height:46px;border-radius:4px"${z}>`:'—'}</td></tr>`).join('')}</table></div>`,true);
+ return h+`</div></div>`}
+function scopeInfo(lv,id){const it=machinesIn(lv,id);const f=find(lv,id)||{};const title=lv==='machine'?f.m.name:lv==='sub'?f.s.name:lv==='location'?f.l.name:f.p.name;
+ const label={project:'Project',location:'Location',sub:'Building / Spot',machine:'Machine Profile'}[lv];return{it,title,label,f}}
+function scopeBody(lv,id){const {it}=scopeInfo(lv,id);if(lv==='machine')return machineBlock(it[0].m,it[0]);
+ let h='',pl=null,ps=null;it.forEach(x=>{if(x.l!==pl){h+=`<h2 class="loc">📍 ${esc(x.l.name)}</h2>`;pl=x.l;ps=null}if(x.s!==ps){h+=`<h3 class="sub">🚪 ${esc(x.s.name)}</h3>`;ps=x.s}h+=machineBlock(x.m,x)});
+ return h||'<p>No machines.</p>'}
+function heroHTML(lv,id){const {it,title,label}=scopeInfo(lv,id);const d=new Date().toLocaleString();return `<div class="hero"><div class="t">ALI ZAFAR — MACHINE &amp; ASSET PROFILE</div><h1>${esc(label)}: ${esc(title)}</h1><p>${it.length} machine(s) · ${esc(d)}</p></div>`}
+function buildPage(lv,id){const {title}=scopeInfo(lv,id);
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ali Zafar — ${esc(title)}</title><style>body{margin:0;background:#eef2f7}.wrap{max-width:920px;margin:auto;padding:14px}${DOC_CSS}.pb{background:#f59e0b;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;margin-bottom:12px}@media print{body{background:#fff}.pb{display:none}.wrap{padding:0}}</style></head><body><div class="wrap doc"><button class="pb" onclick="window.print()">🖨 Print / Save as PDF</button>
+ ${heroHTML(lv,id)}${scopeBody(lv,id)}</div></body></html>`}
+const slug=s=>String(s).replace(/[^a-z0-9]+/gi,'_').replace(/^_|_$/g,'').slice(0,40)||'export';
+function download(name,text,mime){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function exportHTML(lv,id){download(`AliZafar_${slug(scopeInfo(lv,id).title)}.html`,buildPage(lv,id),'text/html');toast('HTML file downloaded')}
+function saveBlob(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+async function pdfIt(lv,id){if(!window.html2pdf){toast('PDF library could not load (internet needed). Export the HTML file and print it instead.');return}
+ const {title}=scopeInfo(lv,id);toast('Creating PDF… please wait');
+ const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:#fff;z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding-top:30vh;font:600 18px system-ui;color:#14202e';ov.textContent='Creating PDF…';document.body.appendChild(ov);
+ const w=document.createElement('div');w.className='doc';w.style.cssText='width:720px;background:#fff;box-sizing:border-box';
+ w.innerHTML=heroHTML(lv,id)+scopeBody(lv,id);
+ const name=`AliZafar_${slug(title)}.pdf`;
+ try{const blob=await html2pdf().set({margin:8,image:{type:'jpeg',quality:.92},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:720},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css'],avoid:'.m'}}).from(w).outputPdf('blob');
+  const file=new File([blob],name,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title});}catch(e){if(e.name!=='AbortError')saveBlob(blob,name)}}
+  else{saveBlob(blob,name);toast('PDF downloaded')}
+ }catch(e){console.error(e);toast('PDF failed — export the HTML file and print it instead')}finally{ov.remove()}}
+function printIt(lv,id){const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);f.onload=()=>setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),3000)},400);f.srcdoc=buildPage(lv,id)}
+function machineText(m,c){const L=['*📋 MACHINE ASSET PROFILE — ALI ZAFAR*','────────────────────',`🏢 *Project:* ${c.p.name}`,`📍 *Location:* ${c.l.name}`,`🚪 *Building/Spot:* ${c.s.name}`,'────────────────────',
+ `⚙️ *Machine:* ${m.name}`,`🏭 *Brand / Model:* ${[m.brand,m.model].filter(Boolean).join(' — ')||'-'}`,`🔢 *Serial No:* ${m.serial||'-'}`,`📌 *Exact Spot:* ${m.placement||'-'}`,`📊 *Status:* ${m.status}`,''];
+ L.push(`🌐 *Ethernet:* ${m.eth.avail==='Yes'?'Yes'+([m.eth.ip&&'IP: '+m.eth.ip,m.eth.port&&'Port: '+m.eth.port,m.eth.mac&&'MAC: '+m.eth.mac].filter(Boolean).length?' ('+[m.eth.ip&&'IP: '+m.eth.ip,m.eth.port&&'Port: '+m.eth.port,m.eth.mac&&'MAC: '+m.eth.mac].filter(Boolean).join(', ')+')':''):'No'}`);
+ L.push(`🔋 *UPS:* ${m.ups.present==='Yes'?'Yes ('+[m.ups.brand,m.ups.model,m.ups.serial&&'S/N '+m.ups.serial,m.ups.condition].filter(Boolean).join(' - ')+')'+(m.ups.notes?' — '+m.ups.notes:''):'No'}`);
+ L.push(`🧩 *Spare Parts:* ${m.boards.length}`);m.boards.forEach(b=>L.push(`   • ${[b.type,b.name&&b.name!==b.type?b.name:'',b.model,b.serial&&'S/N '+b.serial].filter(Boolean).join(' — ')}`));
+ m.custom.forEach(x=>L.push(`🔹 *${x.label}:* ${x.value}`));L.push('────────────────────','_Ali Zafar_');return L.join('\n')}
+function scopeText(lv,id){const {it,title,label}=scopeInfo(lv,id);if(lv==='machine')return machineText(it[0].m,it[0]);
+ const L=['*📋 MACHINE ASSET PROFILE — ALI ZAFAR*','────────────────────',`*${label}:* ${title}`,`*Total machines:* ${it.length}`,''];let pl=null,ps=null;
+ it.forEach(x=>{if(x.l!==pl){L.push(`📍 *${x.l.name}*`);pl=x.l;ps=null}if(x.s!==ps){L.push(` 🚪 *${x.s.name}*`);ps=x.s}
+  L.push(`   • ${x.m.name} — ${[x.m.brand,x.m.model].filter(Boolean).join(' ')||'-'} | S/N: ${x.m.serial||'-'} | ${x.m.placement||'-'} | ${x.m.status}`)});
+ L.push('────────────────────','_Ali Zafar_');return L.join('\n')}
+function copyText(lv,id){const t=scopeText(lv,id);const done=()=>toast('Copied — paste it into WhatsApp');
+ if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,()=>fb());else fb();
+ function fb(){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){toast('Copy fail')}a.remove()}}
+function exportCSV(lv,id){const {it,title}=scopeInfo(lv,id);const H=['Project','Location','Sub-location','Machine','Brand','Model','Serial','Placement','Status','Ethernet','IP','Port','MAC','UPS Present','UPS Brand','UPS Model','UPS Serial','UPS Condition','UPS Notes','Spare Parts (type|name|model|serial)','Custom Fields'];
+ const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+ const rows=it.map(({p,l,s,m})=>[p.name,l.name,s.name,m.name,m.brand,m.model,m.serial,m.placement,m.status,m.eth.avail,m.eth.ip,m.eth.port,m.eth.mac,m.ups.present,m.ups.brand,m.ups.model,m.ups.serial,m.ups.condition,m.ups.notes,m.boards.map(b=>[b.type,b.name,b.model,b.serial].join('|')).join('; '),m.custom.map(c=>c.label+': '+c.value).join('; ')]);
+ download(`AliZafar_${slug(title)}.csv`,'﻿'+[H,...rows].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8');toast('CSV downloaded — opens in Excel')}
+
+/* ---------- backup ---------- */
+const fmtD=t=>t?new Date(+t).toLocaleString():'—';
+function backupNag(){const c=countsOf(S);if(!c.machines)return '';const t=+localStorage.getItem('az_lastbackup')||0;if(t&&Date.now()-t<7*864e5)return '';
+ return `<div class="card mb-4" style="background:#fffbeb;border-color:#fcd34d"><div class="font-bold">${t?'Your last backup is over 7 days old':'No backup file saved yet'}</div><div class="text-sm text-slate-600 mb-2">Your data is saved on this device. Keep a backup file in Google Drive or WhatsApp so nothing is ever lost.</div><button class="btn btn-a" onclick="downloadBackup()">⬇ Back up now</button></div>`}
+function backupFile(){const d=new Date(),pad=n=>String(n).padStart(2,'0');return{name:`AliZafar_Backup_${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.json`,text:JSON.stringify({app:'AliZafar-Machine-Profiles',version:2,exportedAt:d.toISOString(),counts:countsOf(S),data:S})}}
+async function downloadBackup(){const {name,text}=backupFile();const file=new File([text],name,{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});localStorage.setItem('az_lastbackup',String(Date.now()));toast('Backup shared');render();return}}catch(e){if(e.name==='AbortError')return}
+ download(name,text,'application/json');localStorage.setItem('az_lastbackup',String(Date.now()));toast('Backup file downloaded');render()}
+async function openBackup(){let snaps=[];try{snaps=(await IDB.snaps()).sort((a,b)=>b.at-a.at)}catch(e){}
+ let est='';try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();est=`${(e.usage/1048576).toFixed(1)} MB use / ${(e.quota/1048576).toFixed(0)} MB available`}}catch(e){}
+ const c=countsOf(S);const lb=+localStorage.getItem('az_lastbackup')||0;
+ modal('💾 Backup & Data',`<div class="grid gap-3 text-sm">
+ <div class="card" style="box-shadow:none"><div class="grid grid-cols-2 gap-y-1"><span class="text-slate-500">Data</span><b>${c.projects} projects · ${c.spots} spots · ${c.machines} machines</b><span class="text-slate-500">Last saved</span><b>${fmtD(S.savedAt)}</b><span class="text-slate-500">Last backup file</span><b>${lb?fmtD(lb):'Never'}</b><span class="text-slate-500">Storage</span><b>${IDB_OK?'IndexedDB + localStorage':'localStorage only'}${PERSISTED?' · protected':''}</b>${est?`<span class="text-slate-500">Space</span><b>${est}</b>`:''}</div></div>
+ <button class="btn btn-p" onclick="downloadBackup()">⬇ Backup file download / share</button>
+ <button class="btn" onclick="$('impFile').click()">⬆ Restore from backup file</button>
+ <div class="font-bold mt-2">Automatic saved copies (every 6 hours, last 10)</div>
+ ${snaps.length?snaps.map(x=>`<div class="flex items-center justify-between gap-2 border rounded-xl p-2"><div><div class="font-semibold">${fmtD(x.at)}</div><div class="text-xs text-slate-500">${x.counts.machines} machines · ${x.label}</div></div><button class="btn btn-s" onclick="restoreSnap(${x.at})">Restore</button></div>`).join(''):'<div class="text-slate-500">No copies yet. The first one is created after your data is saved.</div>'}
+ <div class="text-xs text-slate-500">Tip: once a week, keep a backup file in WhatsApp “Saved messages” or Google Drive. If you clear browser data or change phones, this file restores everything.</div>
+ <button class="btn btn-d btn-s mt-2" onclick="resetSample()">Reset to sample data (current data will be removed)</button></div>`,null)}
+async function restoreSnap(at){if(!confirm('Restore from this copy? Your current data will be copied first.'))return;
+ try{const all=await IDB.snaps();const x=all.find(y=>y.at===at);if(!x)throw 0;await autoSnap(JSON.stringify(S),true,'before restore');S=migrateData(JSON.parse(x.data));save();closeModal();go('dash');toast('Restored')}catch(e){toast('Restore failed')}}
+function importBackup(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{let d=JSON.parse(r.result);if(d&&d.data&&Array.isArray(d.data.projects))d=d.data;if(!d||!Array.isArray(d.projects))throw 0;
+  const c=countsOf(d);if(!confirm(`This backup has ${c.projects} projects and ${c.machines} machines. It will replace your current data (a copy of the current data is saved first). Continue?`))return;
+  await autoSnap(JSON.stringify(S),true,'before restore');S=migrateData(d);save();closeModal();go('dash');toast('Restored')}catch(x){toast('This is not a valid backup file')}e.target.value=''};r.readAsText(f)}
+async function resetSample(){if(!confirm('Remove all data and restore the sample data? (A copy is saved first.)'))return;await autoSnap(JSON.stringify(S),true,'before reset');S=sample();save();closeModal();go('dash')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')tryClose()});
+boot();
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
