@@ -53,7 +53,7 @@ main{min-width:0}
 </div>
 <div id="modal" class="noprint fixed inset-0 z-50 bg-black/60 hidden items-stretch sm:items-center justify-center p-0 sm:p-6"></div>
 <div id="toast" class="noprint fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-lg text-sm z-[60] hidden"></div>
-<input type="file" id="impFile" accept=".json,application/json" class="hidden" onchange="importBackup(event)">
+<input type="file" id="impFile" accept=".json,application/json,.docx,.xlsx,.csv,.txt,.doc,.xls,.pdf" class="hidden" onchange="pickFile(event)">
 
 <script>
 /* ---------- helpers ---------- */
@@ -236,7 +236,7 @@ const addMachine=lid=>editMachine(null,null,lid);
 function editMachine(sid,mid,lid){if(mid){const f=find('machine',mid);DL=f.l.id;D=clone(f.m);D.exact=subLbl(f.s)}else{DL=lid;D=blank();D.exact=''}modal(mid?'Edit Machine':'Add Machine','',saveMachine);refreshForm();DIRTY=false}
 function saveMachine(){if(!D.name.trim()){toast('Machine name is required');return}
  const f=find('location',DL);if(!f){toast('Location not found');return}
- const ex=(D.exact||'').trim();delete D.exact;const nm=ex||'General';
+ const ex=(D.exact||'').trim();delete D.exact;D.upd=Date.now();const nm=ex||'General';
  let sub=f.l.subs.find(x=>x.name.toLowerCase()===nm.toLowerCase());if(!sub){sub={id:uid(),name:nm,machines:[]};f.l.subs.push(sub)}
  let idx=-1;f.l.subs.forEach(x=>{const k=x.machines.findIndex(y=>y.id===D.id);if(k>=0){if(x===sub)idx=k;else x.machines.splice(k,1)}});
  if(idx>=0)sub.machines[idx]=D;else sub.machines.push(D);
@@ -425,16 +425,113 @@ async function openBackup(){let snaps=[];try{snaps=(await IDB.snaps()).sort((a,b
  modal('💾 Backup & Data',`<div class="grid gap-3 text-sm">
  <div class="card" style="box-shadow:none"><div class="grid grid-cols-2 gap-y-1"><span class="text-slate-500">Data</span><b>${c.projects} projects · ${c.spots} spots · ${c.machines} machines</b><span class="text-slate-500">Last saved</span><b>${fmtD(S.savedAt)}</b><span class="text-slate-500">Last backup file</span><b>${lb?fmtD(lb):'Never'}</b><span class="text-slate-500">Storage</span><b>${IDB_OK?'IndexedDB + localStorage':'localStorage only'}${PERSISTED?' · protected':''}</b>${est?`<span class="text-slate-500">Space</span><b>${est}</b>`:''}</div></div>
  <button class="btn btn-p" onclick="downloadBackup()">⬇ Backup file download / share</button>
- <button class="btn" onclick="$('impFile').click()">⬆ Restore from backup file</button>
+ <button class="btn" onclick="$('impFile').click()">⬆ Add data from file (backup, Word, Excel)</button>
+ <div class="text-xs text-slate-500">Backup file (.json): merges with your data, duplicates are skipped. Word (.docx) / Excel (.xlsx / .csv) list: its table is read and added.</div>
  <div class="font-bold mt-2">Automatic saved copies (every 6 hours, last 10)</div>
  ${snaps.length?snaps.map(x=>`<div class="flex items-center justify-between gap-2 border rounded-xl p-2"><div><div class="font-semibold">${fmtD(x.at)}</div><div class="text-xs text-slate-500">${x.counts.machines} machines · ${x.label}</div></div><button class="btn btn-s" onclick="restoreSnap(${x.at})">Restore</button></div>`).join(''):'<div class="text-slate-500">No copies yet. The first one is created after your data is saved.</div>'}
  <div class="text-xs text-slate-500">Tip: once a week, keep a backup file in WhatsApp “Saved messages” or Google Drive. If you clear browser data or change phones, this file restores everything.</div>
  <button class="btn btn-d btn-s mt-2" onclick="resetSample()">Reset to sample data (current data will be removed)</button></div>`,null)}
 async function restoreSnap(at){if(!confirm('Restore from this copy? Your current data will be copied first.'))return;
  try{const all=await IDB.snaps();const x=all.find(y=>y.at===at);if(!x)throw 0;await autoSnap(JSON.stringify(S),true,'before restore');S=migrateData(JSON.parse(x.data));save();closeModal();go('dash');toast('Restored')}catch(e){toast('Restore failed')}}
-function importBackup(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{let d=JSON.parse(r.result);if(d&&d.data&&Array.isArray(d.data.projects))d=d.data;if(!d||!Array.isArray(d.projects))throw 0;
-  const c=countsOf(d);if(!confirm(`This backup has ${c.projects} projects and ${c.machines} machines. It will replace your current data (a copy of the current data is saved first). Continue?`))return;
-  await autoSnap(JSON.stringify(S),true,'before restore');S=migrateData(d);save();closeModal();go('dash');toast('Restored')}catch(x){toast('This is not a valid backup file')}e.target.value=''};r.readAsText(f)}
+/* ---------- merge & import ---------- */
+const nrm=v=>String(v==null?'':v).trim().toLowerCase().replace(/\s+/g,' ');
+const nsn=v=>{const x=String(v==null?'':v).toLowerCase().replace(/[^a-z0-9]/g,'');return ['','na','none','nil','notfound','null','nan'].includes(x)?'':x};
+const mKey=(m,l,s)=>[m.name,m.brand,m.model,l.name,subLbl(s)].map(nrm).join('|');
+function mIndex(d){const I={id:{},sn:{},key:{}};d.projects.forEach(p=>p.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>{const r={m,s,l,p};I.id[m.id]=r;const sn=nsn(m.serial);if(sn)I.sn[sn]=r;else I.key[mKey(m,l,s)]=r}))));return I}
+function mergeInto(base,inc){const st={proj:0,loc:0,added:0,skipped:0,updated:0};const I=mIndex(base);
+ (inc.projects||[]).forEach(ip=>{let p=base.projects.find(x=>x.id===ip.id)||base.projects.find(x=>nrm(x.name)===nrm(ip.name));
+  if(!p){p={id:ip.id&&!base.projects.some(x=>x.id===ip.id)?ip.id:uid(),name:ip.name,locations:[]};base.projects.push(p);st.proj++}
+  (ip.locations||[]).forEach(il=>{let l=p.locations.find(x=>x.id===il.id)||p.locations.find(x=>nrm(x.name)===nrm(il.name));
+   if(!l){l={id:uid(),name:il.name,subs:[]};p.locations.push(l);st.loc++}
+   (il.subs||[]).forEach(is=>(is.machines||[]).forEach(im=>{
+    const sn=nsn(im.serial);const ex=I.id[im.id]||(sn?I.sn[sn]:I.key[mKey(im,l,is)]);
+    if(ex){if((im.upd||0)>(ex.m.upd||0)){const nm=clone(im);nm.id=ex.m.id;ex.s.machines[ex.s.machines.indexOf(ex.m)]=nm;ex.m=nm;I.id[nm.id]=ex;st.updated++}else st.skipped++;return}
+    const nm=clone(im);if(!nm.id||I.id[nm.id])nm.id=uid();
+    const sname=subLbl(is)||'General';let sb=l.subs.find(x=>nrm(x.name)===nrm(sname));if(!sb){sb={id:uid(),name:sname,machines:[]};l.subs.push(sb)}
+    sb.machines.push(nm);const r={m:nm,s:sb,l,p};I.id[nm.id]=r;if(sn)I.sn[sn]=r;else I.key[mKey(nm,l,sb)]=r;st.added++}))})});
+ return st}
+let PEND=null;
+function pickFile(e){const f=e.target.files[0];e.target.value='';if(!f)return;const n=f.name.toLowerCase();
+ if(n.endsWith('.json'))readJSON(f);
+ else if(/\.(docx|xlsx|csv|txt)$/.test(n))startImport(f);
+ else if(n.endsWith('.doc')||n.endsWith('.xls'))toast('Please save the file as .docx / .xlsx first (File → Save As)');
+ else if(n.endsWith('.pdf'))toast('PDF cannot be read reliably — save the list as Word (.docx) or Excel first');
+ else toast('This file type is not supported')}
+function readJSON(f){const r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(d&&d.data&&Array.isArray(d.data.projects))d=d.data;if(!d||!Array.isArray(d.projects))throw 0;PEND=migrateData(d);showMerge(f.name)}catch(x){toast('This is not a valid backup file')}};r.readAsText(f)}
+function showMerge(name){const sim=clone(S);const st=mergeInto(sim,clone(PEND));const c=countsOf(PEND);
+ modal('Add data from backup',`<div class="grid gap-3 text-sm"><div class="card" style="box-shadow:none">File: <b>${esc(name)}</b><br>It contains ${c.projects} projects · ${c.machines} machines.</div>
+ <div class="card" style="background:#f0fdf4;border-color:#86efac"><div class="font-bold mb-1">Merge (recommended)</div>Keeps all your current data and adds what is new from this file.<div class="mt-2"><b>${st.added}</b> new machines will be added<br><b>${st.skipped}</b> duplicates skipped<br><b>${st.updated}</b> updated (newer edit in the file)</div><button class="btn btn-p mt-3" onclick="doMerge()">Merge into my data</button></div>
+ <div class="card" style="box-shadow:none"><div class="font-bold mb-1">Replace everything</div>Removes your current data and uses only this file. (A copy of your current data is saved first.)<br><button class="btn btn-d btn-s mt-2" onclick="doReplace()">Replace all my data</button></div></div>`,null)}
+async function doMerge(){if(!PEND)return;await autoSnap(JSON.stringify(S),true,'before merge');const st=mergeInto(S,migrateData(clone(PEND)));S=migrateData(S);save();PEND=null;closeModal();go('dash');toast(`Merged: ${st.added} new, ${st.skipped} duplicates skipped${st.updated?', '+st.updated+' updated':''}`)}
+async function doReplace(){if(!PEND||!confirm('Replace ALL your current data with this file?'))return;await autoSnap(JSON.stringify(S),true,'before restore');S=migrateData(PEND);PEND=null;save();closeModal();go('dash');toast('Restored')}
+
+/* ---- Word / Excel / CSV import ---- */
+const CATRULES=[[/scale|balance/i,'Precious Metals / Gold Scale'],[/expensive|precious|xrf|niton|gold.*detect|metal analy/i,'Precious Metal Detector / XRF Analyzer'],[/hand.?held|hhmd|hand held/i,'Hand-Held Metal Detector (HHMD)'],[/walk.?through|wtmd|archway|gate.*metal/i,'Walk-Through Metal Detector (WTMD)'],[/narcotic|explosive|trace|\betd\b|mx908/i,'Explosive Trace Detector (ETD)'],[/video.?scope|borescope|endoscope|inspection camera/i,'Video Scope / Inspection Camera'],[/radiation|isotope|discoverad|\brid\b/i,'Radiation Detection Device'],[/mm.?wave|millimet|full.?body/i,'Body Scanner (Full body)'],[/body.?scan/i,'Body Scanner (X-ray / contraband)'],[/cargo|pallet|container|truck.*x.?ray/i,'Cargo / Pallet X-Ray Scanner'],[/x.?ray|baggage|luggage|cabin|hold bag/i,'Baggage X-Ray Scanner'],[/hydraulic|lift|elevator/i,'Hydraulic Lift'],[/currency|counting|note count|money count|cash count/i,'Currency Counting Machine'],[/under.?vehicle|uvis|uvss/i,'Under Vehicle Inspection System (UVIS)'],[/barrier|bollard|blocker|boom/i,'Automatic Road Barrier / Bollard'],[/cctv|camera|dvr|nvr/i,'CCTV / Camera System'],[/intercom|access control|card reader|turnstile/i,'Intercom / Access Control'],[/\bups\b|battery|solar|inverter/i,'Power / UPS / Battery / Solar']];
+const catGuess=t=>{const x=String(t||'');const exact=Object.keys(CATS).find(k=>nrm(k)===nrm(x));if(exact)return exact;for(const [r,c] of CATRULES)if(r.test(x))return c;return 'Other / General'};
+const FLDS=[['skip','— skip this column —'],['name','Machine name'],['brand','Brand'],['model','Model'],['serial','Serial number'],['loc','Exact location'],['spot','Exact spot (door / lane / room)'],['mloc','Main location'],['cat','Category'],['status','Status'],['notes','Notes'],['arname','Arabic name (goes to notes)']];
+const HDR=[[/location|place|site|building|terminal|room|area/i,'loc'],[/serial|s\/n|\bsn\b|ser\.?\s*no/i,'serial'],[/model/i,'model'],[/brand|make|manufactur|vendor|maker/i,'brand'],[/arabic|عرب/i,'arname'],[/categor|group|class/i,'cat'],[/status|condition/i,'status'],[/note|remark|comment/i,'notes'],[/name|device|equipment|description|item|english/i,'name']];
+const isAr=v=>/[؀-ۿ]/.test(v||'');
+async function loadZip(){if(window.JSZip)return;await new Promise((res,rej)=>{const s=document.createElement('script');s.src='jszip.min.js';s.onload=res;s.onerror=()=>rej(new Error('Library could not load (internet needed once)'));document.head.appendChild(s)})}
+const xmlDoc=t=>new DOMParser().parseFromString(t,'application/xml');
+function parseCSV(t){const d=(t.split('\n')[0].match(/\t/g)||[]).length>(t.split('\n')[0].match(/;/g)||[]).length&&(t.split('\n')[0].match(/\t/g)||[]).length>(t.split('\n')[0].match(/,/g)||[]).length?'\t':((t.split('\n')[0].match(/;/g)||[]).length>(t.split('\n')[0].match(/,/g)||[]).length?';':',');
+ const rows=[];let r=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===d){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);c='';rows.push(r);r=[]}else c+=ch}
+ if(c||r.length){r.push(c);rows.push(r)}return rows.map(x=>x.map(y=>y.trim()))}
+const colIdx=ref=>{let n=0;(ref.match(/^[A-Z]+/)||[''])[0].split('').forEach(ch=>n=n*26+ch.charCodeAt(0)-64);return Math.max(0,n-1)};
+async function readTables(f){const n=f.name.toLowerCase();let T;
+ if(/\.(csv|txt)$/.test(n))T=[parseCSV((await f.text()).replace(/^﻿/,''))];
+ else{await loadZip();const z=await JSZip.loadAsync(await f.arrayBuffer());
+  if(n.endsWith('.docx')){const xf=z.file('word/document.xml');if(!xf)throw new Error('Not a valid Word file');const doc=xmlDoc(await xf.async('string'));
+   T=[...doc.getElementsByTagName('w:tbl')].map(t=>[...t.childNodes].filter(e=>e.nodeName==='w:tr').map(tr=>[...tr.childNodes].filter(e=>e.nodeName==='w:tc').map(tc=>[...tc.getElementsByTagName('w:p')].map(p=>[...p.getElementsByTagName('w:t')].map(e=>e.textContent).join('')).join(' ').replace(/\s+/g,' ').trim())))}
+  else{const sf=z.file('xl/sharedStrings.xml');const ss=sf?[...xmlDoc(await sf.async('string')).getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join('')):[];
+   const names=Object.keys(z.files).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a,b)=>parseInt(a.match(/(\d+)\.xml/)[1])-parseInt(b.match(/(\d+)\.xml/)[1]));T=[];
+   for(const nm of names){const doc=xmlDoc(await z.file(nm).async('string'));T.push([...doc.getElementsByTagName('row')].map(r=>{const o=[];[...r.getElementsByTagName('c')].forEach(c=>{const col=colIdx(c.getAttribute('r')||'');const t=c.getAttribute('t');let v='';if(t==='s'){const ve=c.getElementsByTagName('v')[0];v=ve?ss[+ve.textContent]:''}else if(t==='inlineStr')v=[...c.getElementsByTagName('t')].map(e=>e.textContent).join('');else{const ve=c.getElementsByTagName('v')[0];v=ve?ve.textContent:''}o[col]=String(v==null?'':v).trim()});return Array.from(o,x=>x||'')}))}}}
+ return T.map(t=>t.map(r=>{r=r.slice();while(r.length&&!r[r.length-1])r.pop();return r}).filter(r=>r.length))}
+function guessMap(head,rows,nc){const map=Array(nc).fill('skip');const used=new Set();
+ for(let i=0;i<nc;i++){const h=head[i]||'';for(const [rx,k] of HDR)if(h&&rx.test(h)&&!used.has(k)){map[i]=k;used.add(k);break}}
+ for(let i=0;i<nc;i++){if(map[i]!=='skip')continue;const vals=rows.map(r=>r[i]).filter(Boolean);if(!vals.length)continue;if(vals.filter(isAr).length>vals.length/2&&!used.has('arname')){map[i]='arname';used.add('arname')}}
+ return map}
+let IMP=null;
+async function startImport(f){toast('Reading file…');let T;try{T=await readTables(f)}catch(e){toast(e.message||'Could not read this file');return}
+ T=T.filter(t=>t.length);if(!T.length){toast('No table found in this file. The list must be inside a table.');return}
+ const nc=Math.max(...T.map(t=>Math.max(...t.map(r=>r.length))));
+ const score=r=>HDR.filter(([rx])=>r.some(c=>rx.test(c))).length;
+ let hi=-1;const t0=T[0];for(let i=0;i<Math.min(4,t0.length);i++)if(score(t0[i])>=2){hi=i;break}
+ const head=hi>=0?t0[hi]:[];const hk=head.map(x=>nrm(x)).join('|');
+ let rows=[];T.forEach((t,ti)=>t.forEach((r,ri)=>{if(ti===0&&ri<=hi)return;if(head.length&&r.map(x=>nrm(x)).join('|')===hk)return;if(r.filter(Boolean).length<=1)return;rows.push(r)}));
+ if(!rows.length){toast('No data rows found');return}
+ const P=S.projects[0];IMP={name:f.name,rows,head,nc,map:guessMap(head,rows,nc),proj:P?P.id:'__new',projNew:'',loc:'',locNew:'',tables:T.length};
+ if(P&&P.locations[0])IMP.loc=P.locations[0].id;else IMP.loc='__new';
+ modal('Import from file','',runImport,'Import now');drawImp()}
+function impBuild(){const I=IMP,g=(r,k)=>{const i=I.map.indexOf(k);return i<0?'':(r[i]||'').trim()};
+ const pr=S.projects.find(p=>p.id===I.proj);const pname=I.proj==='__new'?(I.projNew.trim()||'Imported Project'):pr.name;
+ const lc=pr&&pr.locations.find(l=>l.id===I.loc);const dloc=I.loc==='__new'||!lc?(I.locNew.trim()||'Imported Location'):lc.name;
+ const out=[];
+ I.rows.forEach(r=>{let name=g(r,'name');if(!name&&!g(r,'serial')&&!g(r,'model'))return;const note=[];const eq=name.indexOf('=');if(eq>0){note.push(name.slice(eq+1).trim());name=name.slice(0,eq).trim()}
+  const ar=g(r,'arname');if(ar)note.push('Arabic name: '+ar);const nn=g(r,'notes');if(nn)note.push(nn);
+  const m=blank();m.name=name||g(r,'model')||'Machine';m.brand=g(r,'brand');m.model=g(r,'model');m.serial=g(r,'serial');m.placement=g(r,'spot');m.notes=note.join('\n');
+  const stt=g(r,'status');if(/fault|broken|not work|down/i.test(stt))m.status='Faulty';else if(/maint|repair/i.test(stt))m.status='Maintenance';
+  m.cat=catGuess(g(r,'cat')||name);m.sec=clone(CATS[m.cat].sec);m.upd=Date.now();
+  let loc=g(r,'loc');if(/^(not found|n\/?a|-+|none)$/i.test(loc))loc='';out.push({m,loc,ml:g(r,'mloc')||dloc})});
+ const byL={};out.forEach(({m,loc,ml})=>{const L=byL[ml]||(byL[ml]={name:ml,subs:{}});const sn=loc||'General';(L.subs[sn]||(L.subs[sn]={name:sn,machines:[]})).machines.push(m)});
+ const inc={projects:[{id:uid(),name:pname,locations:Object.values(byL).map(l=>({id:uid(),name:l.name,subs:Object.values(l.subs).map(s=>({id:uid(),name:s.name,machines:s.machines}))}))}]};
+ return {inc,out}}
+function drawImp(){const b=$('mbody');if(!b||!IMP)return;const I=IMP;const {inc,out}=impBuild();const st=mergeInto(clone(S),clone(inc));
+ const pr=S.projects.find(p=>p.id===I.proj);
+ const cc={};out.forEach(x=>cc[x.m.cat]=(cc[x.m.cat]||0)+1);
+ const sample=(i)=>I.rows.map(r=>r[i]).filter(Boolean).slice(0,2).map(x=>esc(x.length>28?x.slice(0,28)+'…':x)).join(' · ');
+ b.innerHTML=`<div class="grid gap-4 text-sm"><div class="card" style="box-shadow:none">File: <b>${esc(I.name)}</b> · ${I.rows.length} rows found in ${I.tables} table(s)</div>
+ <div><div class="font-bold mb-2">1. Where should these machines go?</div><div class="grid sm:grid-cols-2 gap-3">
+  <label class="block"><span class="lb">Project</span><select class="in" onchange="IMP.proj=this.value;const q=S.projects.find(p=>p.id===this.value);IMP.loc=q&&q.locations[0]?q.locations[0].id:'__new';drawImp()">${S.projects.map(p=>`<option value="${p.id}" ${I.proj===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}<option value="__new" ${I.proj==='__new'?'selected':''}>＋ New project…</option></select></label>
+  ${I.proj==='__new'?`<label class="block"><span class="lb">New project name</span><input class="in" value="${esc(I.projNew)}" placeholder="e.g. Airport Project" onchange="IMP.projNew=this.value;drawImp()"></label>`:''}
+  ${I.proj!=='__new'?`<label class="block"><span class="lb">Main location</span><select class="in" onchange="IMP.loc=this.value;drawImp()">${(pr?pr.locations:[]).map(l=>`<option value="${l.id}" ${I.loc===l.id?'selected':''}>${esc(l.name)}</option>`).join('')}<option value="__new" ${I.loc==='__new'?'selected':''}>＋ New location…</option></select></label>`:''}
+  ${(I.proj==='__new'||I.loc==='__new')?`<label class="block"><span class="lb">New main location name</span><input class="in" value="${esc(I.locNew)}" placeholder="e.g. Airport / Dry Port" onchange="IMP.locNew=this.value;drawImp()"></label>`:''}
+ </div>${I.map.includes('mloc')?'<div class="text-xs text-slate-500 mt-1">A column is set as “Main location”, so rows go to the location named in that column.</div>':''}</div>
+ <div><div class="font-bold mb-1">2. Which column is what? (checked automatically — change if wrong)</div><div class="grid gap-2">${Array.from({length:I.nc},(_,i)=>`<div class="border rounded-xl p-2 grid sm:grid-cols-2 gap-2 items-center"><div class="min-w-0"><div class="font-semibold">Column ${i+1}${I.head[i]?': '+esc(I.head[i]):''}</div><div class="text-xs text-slate-500" style="overflow-wrap:anywhere" ${''}>${sample(i)||'—'}</div></div><select class="in" onchange="IMP.map[${i}]=this.value;drawImp()">${FLDS.map(([k,l])=>`<option value="${k}" ${I.map[i]===k?'selected':''}>${l}</option>`).join('')}</select></div>`).join('')}</div></div>
+ <div><div class="font-bold mb-1">3. Preview</div><div class="card" style="background:#f0fdf4;border-color:#86efac;box-shadow:none"><b>${st.added}</b> new machines will be added · <b>${st.skipped}</b> already exist (same serial) and will be skipped</div>
+ <div class="text-xs text-slate-600 mt-2">${Object.entries(cc).map(([k,v])=>`${esc(k)}: <b>${v}</b>`).join(' · ')||'No machines recognised — check the column choices.'}</div>
+ <div class="tw mt-2" style="overflow-x:auto"><table class="w-full" style="font-size:12px;border-collapse:collapse"><tr style="background:#f1f5f9"><th class="p-1 text-left">Machine</th><th class="p-1 text-left">Category</th><th class="p-1 text-left">Serial</th><th class="p-1 text-left">Exact location</th></tr>${out.slice(0,12).map(x=>`<tr style="border-top:1px solid #e2e8f0"><td class="p-1">${esc(x.m.name)}</td><td class="p-1">${esc(x.m.cat)}</td><td class="p-1">${esc(x.m.serial||'—')}</td><td class="p-1">${esc(x.loc||'—')}</td></tr>`).join('')}</table>${out.length>12?`<div class="text-xs text-slate-500 mt-1">…and ${out.length-12} more</div>`:''}</div></div></div>`}
+async function runImport(){if(!IMP)return;const {inc,out}=impBuild();if(!out.length){toast('Nothing to import — check the column choices');return}
+ await autoSnap(JSON.stringify(S),true,'before import');const st=mergeInto(S,inc);S=migrateData(S);save();IMP=null;closeModal();go('dash');toast(`Imported: ${st.added} new, ${st.skipped} already existed`)}
 async function resetSample(){if(!confirm('Remove all data and restore the sample data? (A copy is saved first.)'))return;await autoSnap(JSON.stringify(S),true,'before reset');S=sample();save();closeModal();go('dash')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')tryClose()});
 boot();
