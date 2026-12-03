@@ -721,7 +721,7 @@ Rules: if the user asks to check, show, list, count or find something, put the r
   if(items.length){L.push('✔ Prepared '+items.length+' change(s)'+(nChg?' on '+nChg+' machine(s)':'')+(nAdd?(nChg?', ':' — ')+nAdd+' new machine(s)':'')+'. NOTHING is changed yet — check the list below, then press Apply.')}
   else{if(acc.sums.length)L.push(acc.sums.join('\n\n'));L.push('ℹ No changes were prepared. Nothing was changed in your data.')}
   if(items.length&&hasFiles&&acc.sums.length)L.push('AI notes: '+acc.sums.join(' '));
-  const nc=ms.filter(x=>acc.res[x.m.id]&&acc.res[x.m.id].outcome==='no_change');if(nc.length&&!hasFiles)L.push('No change needed: '+nc.length+' machine(s)'+(nc.length<=10?' — '+nm(nc):'')+'.');
+  const nc=ms.filter(x=>acc.res[x.m.id]&&acc.res[x.m.id].outcome==='no_change');if(nc.length&&!hasFiles)L.push('AI says no change needed for '+nc.length+' machine(s) — its reasons: '+nc.slice(0,12).map(x=>x.m.name+' — '+(acc.res[x.m.id].note||'no reason given')).join('; ')+(nc.length>12?' …':'')+'. If you disagree, tell it which machine and what exactly to change.');
   const cn=ms.filter(x=>acc.res[x.m.id]&&acc.res[x.m.id].outcome==='cannot');if(cn.length)L.push('Could not do ('+cn.length+'): '+cn.slice(0,10).map(x=>x.m.name+' — '+(acc.res[x.m.id].note||'unclear')).join('; ')+(cn.length>10?' …':''));
   if(hasFiles)files.forEach((f,i)=>{if(f.voice)return;const a=acc.att[i+1];L.push(a?'📎 '+f.name+': '+(a.outcome==='used'?'read and used':'NOT used')+(a.note?' — '+a.note:''):'⚠ 📎 '+f.name+': the AI did not report on this file, so it may not have been read. Check carefully.')});
   const sk=[...new Set(acc.skips)];if(sk.length)L.push('Skipped ('+sk.length+'): '+sk.slice(0,6).join('; ')+(sk.length>6?' …':''));
