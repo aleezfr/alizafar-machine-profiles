@@ -75,7 +75,7 @@ main{min-width:0}
 .az-head{background:linear-gradient(90deg,#0b1520,#142536 60%,#1b3047);border-bottom:1px solid rgba(251,191,36,.35);box-shadow:0 6px 20px rgba(0,0,0,.28)}
 .az-brand{display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0}.az-bt{min-width:0}.az-head .az-name{font-size:17px}.az-head .az-sub{font-size:8.5px;white-space:nowrap}
 @media(max-width:560px){.az-head .az-sub{display:none}.az-head .az-name{white-space:nowrap;font-size:15px;letter-spacing:.14em}.az-head .az-sv{padding:8px 10px;font-size:11.5px}.az-head{gap:8px!important;padding-left:8px!important;padding-right:8px!important}}
-.az-brand{background:none;border:0;padding:0;color:inherit;text-align:left;font:inherit}.az-chev{color:#fbbf24;opacity:.85;flex:none}
+.az-brand{background:none;border:0;padding:0;color:inherit;text-align:left;font:inherit}.noot .otcard,.noot .otbig{display:none!important}.az-chev{color:#fbbf24;opacity:.85;flex:none}
 .az-ib{display:grid;place-items:center;height:42px;width:42px;border-radius:12px;color:#fde68a;background:rgba(255,255,255,.06);border:1px solid rgba(251,191,36,.28);cursor:pointer;flex:none}.az-ib:active{background:rgba(251,191,36,.18)}
 .az-sv{font-size:12px;font-weight:700;white-space:nowrap;padding:9px 13px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(110,231,183,.35);color:#6ee7b7;cursor:pointer;letter-spacing:.2px}
 .nv-d{display:flex!important;align-items:center;padding:11px 12px!important;border-radius:12px!important;font-weight:600;font-size:14.5px!important}
@@ -146,9 +146,9 @@ const IDB={db:null,open(){return new Promise(res=>{try{const r=indexedDB.open('a
  snaps:()=>IDB.tx('snaps','readonly',s=>s.getAll()),snapPut:o=>IDB.tx('snaps','readwrite',s=>s.put(o,o.at)),snapDel:k=>IDB.tx('snaps','readwrite',s=>s.delete(k))};
 function setBadge(t){const e=$('sv');if(!e)return;const m={saving:['● Saving…','#fcd34d'],saved:['✓ Saved','#6ee7b7'],error:['⚠ Not saved','#fca5a5']}[t];e.textContent=m[0];e.style.color=m[1]}
 let saveT=null;
-function save(){try{localStorage.setItem('az_mod',String((+localStorage.getItem('az_mod')||0)+1))}catch(e){}S.savedAt=Date.now();setBadge('saving');clearTimeout(saveT);saveT=setTimeout(persist,250)}
+function save(){if(SHARE){shSave();return}try{localStorage.setItem('az_mod',String((+localStorage.getItem('az_mod')||0)+1))}catch(e){}S.savedAt=Date.now();setBadge('saving');clearTimeout(saveT);saveT=setTimeout(persist,250)}
 function countsOf(d){let l=0,m=0;d.projects.forEach(p=>p.locations.forEach(x=>{l+=x.subs.length;x.subs.forEach(s=>m+=s.machines.length)}));return{projects:d.projects.length,spots:l,machines:m}}
-async function persist(){clearTimeout(saveT);saveT=null;const json=JSON.stringify(S);let ok=false;
+async function persist(){if(SHARE)return;clearTimeout(saveT);saveT=null;const json=JSON.stringify(S);let ok=false;
  try{await IDB.set('main',json);ok=true}catch(e){}
  try{if(json.length<3e6){localStorage.setItem(KEY,json);ok=true}else localStorage.removeItem(KEY)}catch(e){}
  if(!ok){setBadge('error');toast('⚠ Could not save! Please download a backup now.');return}
@@ -181,7 +181,7 @@ function goUp(){const f=find(R.v,R.id);if(!f)return go('dash');if(R.v==='machine
 const subLbl=s=>s&&s.name!=='General'?s.name:'';
 const ctxOf=c=>[c.p.name,c.l.name,subLbl(c.s)].filter(Boolean).map(esc).join(' › ');
 window.addEventListener('popstate',e=>{if(!$('modal').classList.contains('hidden')){try{history.pushState({v:R.v,id:R.id},'')}catch(x){}tryClose();return}const st=e.state||{v:'dash'};go(st.v||'dash',st.id,true)});
-function render(){const hb=$('hb');if(hb)hb.classList.toggle('hidden',R.v==='dash');nav();$('main').innerHTML=({dash:vDash,project:vProject,location:vLocation,sub:vSub,machine:vMachine,stats:vStats,ot:vOT}[R.v]||vDash)();if(typeof drawAIScope==='function')drawAIScope();if(R.v==='ot')otFit();document.querySelectorAll('.crumbs').forEach(e=>{e.scrollLeft=e.scrollWidth})}
+function render(){const hb=$('hb');if(hb)hb.classList.toggle('hidden',R.v==='dash');nav();$('main').innerHTML=({dash:vDash,project:vProject,location:vLocation,sub:vSub,machine:vMachine,stats:vStats,ot:vOT}[R.v]||vDash)();document.body.classList.toggle('noot',!!SHARE&&!SHARE.cats.ot);if(SHARE)$('main').insertAdjacentHTML('afterbegin',shBanner());if(typeof drawAIScope==='function')drawAIScope();if(R.v==='ot')otFit();document.querySelectorAll('.crumbs').forEach(e=>{e.scrollLeft=e.scrollWidth})}
 try{['sitepro_open','az_locopen','az_fop','az_aiopen'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let OPEN={};try{OPEN=JSON.parse(sessionStorage.getItem('sitepro_open')||'{}')}catch(e){}
 function tg(id){OPEN[id]=!OPEN[id];try{sessionStorage.setItem('sitepro_open',JSON.stringify(OPEN))}catch(e){}nav()}
@@ -193,7 +193,7 @@ function nav(){const row=(id,o,pad,on,click,txt,cnt)=>`<div class="nv-r ${pad?'n
   if(po)p.locations.forEach(l=>{const lo=OPEN[l.id];h+=row(l.id,lo,14,R.v==='location'&&R.id===l.id,`go('location','${l.id}')`,'📍 '+esc(l.name),machinesIn('location',l.id).length);
    if(lo)l.subs.forEach(s=>s.machines.forEach(m=>{h+=`<div class="nv-m"><button class="navi ${R.v==='machine'&&R.id===m.id?'on':''}" style="font-size:13px;white-space:normal" onclick="go('machine','${m.id}')">${esc(m.name)}</button></div>`}))})});
  h+=`<button class="btn btn-a w-full mt-3" onclick="addProject()">＋ New Project</button>
- <div class="mt-6 pt-3 border-t border-slate-700 grid gap-2"><button class="btn w-full" onclick="openAI()"><svg style="vertical-align:-4px;margin-right:6px" width="18" height="18" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="azg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs><path d="M14 3c.9 6.6 3.4 9.1 10 10-6.6.9-9.1 3.4-10 10-.9-6.6-3.4-9.1-10-10 6.6-.9 9.1-3.4 10-10z" fill="url(#azg)"/><path d="M24.5 17c.5 3.3 1.7 4.5 5 5-3.3.5-4.5 1.7-5 5-.5-3.3-1.7-4.5-5-5 3.3-.5 4.5-1.7 5-5z" fill="url(#azg)" opacity=".85"/></svg>AZ Assistant</button><button class="btn w-full" onclick="openBackup()">💾 Backup &amp; Data</button><button class="btn w-full" onclick="openAbout()">ℹ️ About &amp; Privacy</button></div>`;
+ <div class="mt-6 pt-3 border-t border-slate-700 grid gap-2"><button class="btn w-full" onclick="openAI()"><svg style="vertical-align:-4px;margin-right:6px" width="18" height="18" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="azg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs><path d="M14 3c.9 6.6 3.4 9.1 10 10-6.6.9-9.1 3.4-10 10-.9-6.6-3.4-9.1-10-10 6.6-.9 9.1-3.4 10-10z" fill="url(#azg)"/><path d="M24.5 17c.5 3.3 1.7 4.5 5 5-3.3.5-4.5 1.7-5 5-.5-3.3-1.7-4.5-5-5 3.3-.5 4.5-1.7 5-5z" fill="url(#azg)" opacity=".85"/></svg>AZ Assistant</button><button class="btn w-full" onclick="openBackup()">💾 Backup &amp; Data</button><button class="btn w-full" onclick="openSharing()">👥 Sharing</button><button class="btn w-full" onclick="openAbout()">ℹ️ About &amp; Privacy</button></div>`;
  $('nav').innerHTML=h}
 function crumbs(p,l,s,m,xtra){const chev='<svg class="cr-sep" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.2 2.2 8 6l-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
  const link=(t,fn,ic)=>`<a class="cr cr-l" role="link" tabindex="0" title="${esc(t)}" onclick="${fn}" onkeydown="if(event.key==='Enter')${fn}">${ic||''}<span>${esc(t)}</span></a>`;
@@ -1027,7 +1027,7 @@ async function aiApply(id){const am=AIH.find(x=>x.id===id);if(!am||!am.res)retur
   m.upd=Date.now();n++});
  S.projects.forEach(p=>p.locations.forEach(l=>{l.subs=l.subs.filter(x=>x.machines.length);if(!l.subs.length)l.subs.push({id:uid(),name:'General',machines:[]})}));
  am.res.state='applied';am.res.done=n;aiHSave();save();render();drawAIMsgs();updAIBadge();toast(n+' change(s) applied (a backup copy was saved first)')}
-async function openBackup(){let snaps=[];try{snaps=(await IDB.snaps()).sort((a,b)=>b.at-a.at)}catch(e){}
+async function openBackup(){if(SHARE){toast('Go back to your own data first');return}let snaps=[];try{snaps=(await IDB.snaps()).sort((a,b)=>b.at-a.at)}catch(e){}
  let est='';try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();est=`${(e.usage/1048576).toFixed(1)} MB use / ${(e.quota/1048576).toFixed(0)} MB available`}}catch(e){}
  const c=countsOf(S);const lb=+localStorage.getItem('az_lastbackup')||0;
  modal('💾 Backup & Data',`<div class="grid gap-3 text-sm">
@@ -1185,7 +1185,7 @@ function openAbout(){modal('ℹ️ About AZ OpsBook',`<div class="grid gap-3 tex
  <div class="font-bold">Privacy &amp; security</div>
  <div class="text-slate-600">• Your data is saved on your device first. If you sign in, a private copy is kept in your own cloud account; nobody else can see it unless you share it.<br>• Photos stay on the device where you added them.<br>• The AI Assistant uses <b>your own</b> Gemini key, stored only on your device. It is never uploaded or shared.<br>• The Assistant can only propose changes; nothing changes until you press Apply, and it can never delete data.<br>• Sign out any time. Use Backup &amp; Data to keep your own backup file.</div>
  <div class="text-xs text-slate-500">© ${new Date().getFullYear()} Ali Raza Zafar. All rights reserved.</div></div>`,null)}
-const APPV='45';
+const APPV='46';
 /* ---------- Cloud account & sync (Firebase, free plan) ---------- */
 const FBC={"apiKey":"AIzaSyBH0B5lz8qoUXpmAq1UCG63vTs9pK60quU","authDomain":"alizafar-app.firebaseapp.com","projectId":"alizafar-app","storageBucket":"alizafar-app.firebasestorage.app","messagingSenderId":"331256548012","appId":"1:331256548012:web:3e300c318f418aec3ded09"};
 const FBB='https://www.gstatic.com/firebasejs/10.14.1/';
@@ -1219,7 +1219,7 @@ async function clFetch(st){const fb=CL.fb,u=CL.user,{doc,getDoc}=fb.fs;let out='
 function clKeepPhotos(n){const loc=new Map();S.projects.forEach(p=>p.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>loc.set(m.id,m)))));
  n.projects.forEach(p=>(p.locations||[]).forEach(l=>(l.subs||[]).forEach(s=>(s.machines||[]).forEach(m=>{const o=loc.get(m.id);m.photos=o?o.photos||[]:[];m.sp=o?o.sp||{}:{}}))))}
 async function clApply(cs,t){await autoSnap(JSON.stringify(S),true,'before cloud download');clKeepPhotos(cs);const n=migrateData(cs);n.savedAt=t;S=n;clSetBase(t);await persist();clMark(clMod());CL.last=Date.now();try{localStorage.setItem('az_cl_last',String(CL.last))}catch(e){};render()}
-async function clSync(manual){if(!CL.user||CL.busy)return;CL.busy=true;CL.err='';CL.msg='';clUI();
+async function clSync(manual){if(!CL.user||CL.busy||SHARE)return;CL.busy=true;CL.err='';CL.msg='';clUI();
  try{const fb=await clLoad(),{doc,getDoc}=fb.fs;const sd=await getDoc(doc(fb.db,'users',CL.user.uid,'data','state'));const base=clBase(),dirty=clMod()!==clClean();
   if(!sd.exists()){if(clHasData()&&!clPristine()){if(manual||CL.asked===false){CL.asked=true;clAskUpload()}}else CL.msg='Cloud is empty. Add data and it will upload automatically.'}
   else{const st=sd.data();
@@ -1228,10 +1228,11 @@ async function clSync(manual){if(!CL.user||CL.busy)return;CL.busy=true;CL.err=''
    else if(!dirty&&base>0||(base===0&&(!clHasData()||clPristine()))){const cs=await clFetch(st);await clApply(cs,st.t);CL.msg='Downloaded the latest data from your account'}
    else clAskConflict(st)}
  }catch(e){CL.err=(e&&e.message)||'Sync failed';if(!navigator.onLine)CL.err='You are offline. It will sync when you are back online.'}
+ if(!CL.err){try{await shOwnerSync()}catch(e){}}
  CL.busy=false;clUI()}
 function cloudKick(){if(!CL.user)return;clearTimeout(CL.t);CL.t=setTimeout(()=>clSync(),6000)}
 function clAskUpload(){modal('☁ Upload your data?',`<div class="grid gap-3 text-sm"><div>Your cloud account is empty. Upload the data on this device (${countsOf(S).machines} machines, ${otCount().rows} overtime entries) so it is safe and available on your other devices?</div><div class="text-xs text-slate-500">Photos stay on this device only. A safety copy is kept first.</div><div class="flex gap-2 justify-end"><button class="btn" onclick="closeModal()">Not now</button><button class="btn btn-p" onclick="clUploadNow()">Upload</button></div></div>`,null)}
-async function clUploadNow(){closeModal();CL.busy=true;clUI();try{await autoSnap(JSON.stringify(S),true,'before cloud upload');await clLoad();await clPush();CL.msg='Uploaded';toast('Uploaded to your cloud account')}catch(e){CL.err=(e&&e.message)||'Upload failed'}CL.busy=false;clUI()}
+async function clUploadNow(){if(SHARE)return;closeModal();CL.busy=true;clUI();try{await autoSnap(JSON.stringify(S),true,'before cloud upload');await clLoad();await clPush();CL.msg='Uploaded';toast('Uploaded to your cloud account')}catch(e){CL.err=(e&&e.message)||'Upload failed'}CL.busy=false;clUI()}
 function clAskConflict(st){window._clst=st;const w=st.at?fmtD(st.at):'';modal('☁ Data differs',`<div class="grid gap-3 text-sm"><div>This device and your cloud account both have changes${w?` (cloud updated ${w})`:''}. Nothing has been changed yet. Choose what to do:</div>
  <button class="btn btn-p" onclick="clResolve('merge')">Merge both (recommended)<span class="block text-xs font-normal opacity-80">Keeps everything from both; duplicates are skipped</span></button>
  <button class="btn" onclick="clResolve('cloud')">Use cloud data on this device<span class="block text-xs font-normal text-slate-500">This device’s changes are replaced (a safety copy is kept)</span></button>
@@ -1258,6 +1259,103 @@ function openCloud(redraw){const u=CL.user;const on=u?`<div class="card" style="
  const h=`<div id="clbox" class="grid gap-3 text-sm">${on}<div class="text-xs text-slate-500">• Works offline; it syncs when you are online.<br>• Photos stay on the device where you added them (they are not uploaded).<br>• Your Gemini AI key is never uploaded.<br>• Your data is private to your account.</div></div>`;
  if(redraw){const mb=$('mbody');if(mb)mb.innerHTML=h;return}
  modal('☁ Cloud account',h,null);if(!CL.initd)clInit()}
+
+/* ---------- Sharing (owner = Admin; recipients = Viewer / Editor) ---------- */
+let SHARE=null,OWNS=null;
+const SH2={mine:[],inv:[],loaded:false,tab:'mine',form:null,msg:''};
+const shHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h)};
+const shEmail=e=>String(e||'').trim().toLowerCase();
+async function shLoad(){const fb=await clLoad(),{collection,query,where,getDocs}=fb.fs,u=CL.user;
+ const a=await getDocs(query(collection(fb.db,'shares'),where('owner','==',u.uid)));SH2.mine=a.docs.map(d=>({id:d.id,...d.data()}));
+ const b=await getDocs(query(collection(fb.db,'shares'),where('toEmail','==',shEmail(u.email))));SH2.inv=b.docs.map(d=>({id:d.id,...d.data()}));SH2.loaded=true}
+function shBuild(sh){const it=sh.items||{};const out={projects:[],ot:null,cats:{ot:!!it.ot}};
+ (it.projects||[]).forEach(sp=>{const p=S.projects.find(x=>x.id===sp.id);if(!p||(!sp.dev&&!sp.stats))return;const q=clone(p);
+  q.locations.forEach(l=>l.subs.forEach(s=>{s.machines=s.machines.map(m=>{m.photos=[];m.sp={};
+   if(!sp.dev)m={id:m.id,name:m.name,brand:m.brand,model:m.model,serial:m.serial,cat:m.cat,placement:m.placement,status:m.status,stats:m.stats,statMode:m.statMode,stm:m.stm,photos:[],sp:{}};
+   if(!sp.stats){delete m.stats;delete m.statMode;delete m.stm}return m})}));
+  if(!sp.stats)delete q.nov26;q._sh={dev:!!sp.dev,stats:!!sp.stats};out.projects.push(q)});
+ if(it.ot)out.ot=clone(otEns(S));return out}
+async function shWrite(id,obj,by){const fb=CL.fb,{doc,writeBatch,getDoc}=fb.fs;const str=JSON.stringify(obj),t=Date.now();
+ const parts=[];for(let i=0;i<str.length;i+=300000)parts.push(str.slice(i,i+300000));const ref=k=>doc(fb.db,'shares',id,'data',k);
+ let old=0;try{const o=await getDoc(ref('state'));if(o.exists())old=o.data().n||0}catch(e){}
+ const b=writeBatch(fb.db);parts.forEach((s,i)=>b.set(ref('c'+i),{t,i,s}));for(let i=parts.length;i<old;i++)b.delete(ref('c'+i));
+ b.set(ref('state'),{t,dev:DEV,by,n:parts.length,at:Date.now()});await b.commit();return t}
+async function shFetch(id){const fb=await clLoad(),{doc,getDoc}=fb.fs;const sd=await getDoc(doc(fb.db,'shares',id,'data','state'));if(!sd.exists())return null;const st=sd.data();let out='';
+ for(let i=0;i<st.n;i++){const d=await getDoc(doc(fb.db,'shares',id,'data','c'+i));if(!d.exists()||d.data().t!==st.t)throw new Error('Shared data is being updated. Try again in a moment.');out+=d.data().s}
+ return {st,data:JSON.parse(out)}}
+/* owner: push my data to every share, and take in editors' changes */
+async function shOwnerSync(){if(!CL.user||SHARE||!CL.fb)return;try{if(!SH2.loaded)await shLoad();const {doc,getDoc}=CL.fb.fs;
+ for(const sh of SH2.mine){if(sh.status==='revoked')continue;const sd=await getDoc(doc(CL.fb.db,'shares',sh.id,'data','state'));
+  const ap=+(localStorage.getItem('az_sh_ap_'+sh.id)||0);
+  if(sd.exists()&&sd.data().by==='editor'&&sd.data().t>ap&&sh.role==='editor'){const r=await shFetch(sh.id);if(r){await autoSnap(JSON.stringify(S),true,'before applying edits from '+(sh.toEmail||'editor'));shApplyEditor(r.data,sh);S=migrateData(S);try{localStorage.setItem('az_sh_ap_'+sh.id,String(r.st.t))}catch(e){}S.savedAt=Date.now();await persist();render();toast('Changes from '+sh.toEmail+' were added')}}
+  const obj=shBuild(sh),h=shHash(JSON.stringify(obj));
+  if(!sd.exists()||h!==localStorage.getItem('az_sh_h_'+sh.id)){const t=await shWrite(sh.id,obj,'owner');try{localStorage.setItem('az_sh_h_'+sh.id,h);localStorage.setItem('az_sh_ap_'+sh.id,String(t))}catch(e){}}}
+ }catch(e){}}
+function shApplyEditor(pl,sh){const keep=(a,b)=>{b.photos=a?a.photos||[]:[];b.sp=a?a.sp||{}:{}};
+ (pl.projects||[]).forEach(pp=>{const meta=pp._sh||{dev:true,stats:true};const op=S.projects.find(x=>x.id===pp.id);if(!op)return;
+  if(pp.name&&meta.dev)op.name=pp.name;
+  const ownM=new Map();op.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>ownM.set(m.id,m))));const seen=new Set();
+  (pp.locations||[]).forEach(pl2=>{let ol=op.locations.find(x=>x.id===pl2.id);if(!ol){if(!meta.dev)return;ol={id:pl2.id,name:pl2.name,subs:[]};op.locations.push(ol)}else if(meta.dev)ol.name=pl2.name;
+   (pl2.subs||[]).forEach(ps=>{let os=ol.subs.find(x=>x.id===ps.id);if(!os){if(!meta.dev)return;os={id:ps.id,name:ps.name,machines:[]};ol.subs.push(os)}
+    (ps.machines||[]).forEach(pm=>{seen.add(pm.id);const om=ownM.get(pm.id);
+     if(!om){if(meta.dev){pm.photos=[];pm.sp={};os.machines.push(pm)}return}
+     if(meta.dev){const ph=om.photos,sp=om.sp,ks=meta.stats?null:{stats:om.stats,statMode:om.statMode,stm:om.stm};Object.keys(om).forEach(k=>delete om[k]);Object.assign(om,pm);om.photos=ph||[];om.sp=sp||{};if(ks)Object.assign(om,ks)}
+     else if(meta.stats){om.stats=pm.stats||[];om.statMode=pm.statMode;om.stm=pm.stm}
+     else return;
+     if(meta.dev&&!meta.stats){/* stats not shared: keep owner's */}})})});
+  if(meta.dev)op.locations.forEach(l=>l.subs.forEach(s=>{s.machines=s.machines.filter(m=>seen.has(m.id)||!ownM.has(m.id)?true:false)}));
+  if(meta.stats&&pp.nov26!==undefined)op.nov26=pp.nov26});
+ if(pl.ot&&sh.items&&sh.items.ot)S.ot=pl.ot}
+/* recipient: open a shared view (swaps the working data; own data is never touched) */
+async function shOpen(id){if(SHARE)shExit(true);const sh=SH2.inv.find(x=>x.id===id);if(!sh)return;closeModal();toast('Opening…');
+ try{const r=await shFetch(id);if(!r){toast('Nothing has been shared yet. Ask the owner to open the app once.');return}
+  if(sh.status!=='active'){try{const fb=CL.fb;await fb.fs.updateDoc(fb.fs.doc(fb.db,'shares',id),{toUid:CL.user.uid,status:'active'})}catch(e){}}
+  if(!OWNS)OWNS=S;const d={projects:r.data.projects||[],ot:r.data.ot||{},savedAt:Date.now()};S=migrateData(d);
+  SHARE={id,role:sh.role,owner:sh.ownerName||sh.ownerEmail||'owner',cats:r.data.cats||{ot:!!r.data.ot},orig:JSON.stringify(r.data),by:sh.ownerEmail};
+  go('dash')}catch(e){toast((e&&e.message)||'Could not open')}}
+function shExit(quiet){if(!SHARE)return;clearTimeout(SHARE.t);S=OWNS;OWNS=null;SHARE=null;if(!quiet){go('dash');setBadge('saved')}}
+function shReload(){if(!SHARE)return;const o=JSON.parse(SHARE.orig);S=migrateData({projects:o.projects||[],ot:o.ot||{},savedAt:Date.now()});render()}
+function shSave(){if(SHARE.role!=='editor'){toast('Read-only view — changes are not saved');shReload();return}
+ clearTimeout(SHARE.t);setBadge('saving');SHARE.t=setTimeout(shWriteView,1200)}
+async function shWriteView(){if(!SHARE)return;try{const obj={projects:S.projects.map(p=>{const q=clone(p);return q}),ot:SHARE.cats.ot?clone(S.ot):null,cats:SHARE.cats};
+ const t=await shWrite(SHARE.id,obj,'editor');SHARE.orig=JSON.stringify(obj);setBadge('saved')}catch(e){setBadge('error');toast('Could not save to the shared space')}}
+function shBanner(){return `<div class="noprint" style="background:linear-gradient(90deg,#14202e,#243b55);color:#fde68a;border:1px solid rgba(251,191,36,.45);border-radius:14px;padding:10px 12px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px"><span style="flex:1;min-width:180px">👁 Shared by <b>${esc(SHARE.owner)}</b> · you are a <b>${SHARE.role==='editor'?'Editor':'Viewer (read-only)'}</b></span><button class="btn btn-s" style="min-height:34px" onclick="shRefresh()">↻ Refresh</button><button class="btn btn-a btn-s" style="min-height:34px" onclick="shExit()">← My own data</button></div>`}
+async function shRefresh(){if(!SHARE)return;try{const r=await shFetch(SHARE.id);if(r){S=migrateData({projects:r.data.projects||[],ot:r.data.ot||{},savedAt:Date.now()});SHARE.orig=JSON.stringify(r.data);render();toast('Updated')}}catch(e){toast('Could not refresh')}}
+/* sharing dialog */
+async function openSharing(redraw){if(!CL.user){toast('Please sign in first (☁ Login)');openCloud();return}
+ if(SHARE){toast('Go back to your own data first');return}
+ if(!redraw){SH2.tab='mine';SH2.form=null;SH2.msg=''}
+ if(!SH2.loaded){try{await shLoad()}catch(e){toast('Could not load sharing (offline?)');return}}
+ const mine=SH2.mine.filter(x=>x.status!=='revoked'),inv=SH2.inv.filter(x=>x.status!=='revoked');
+ const cat=sh=>{const it=sh.items||{};const ps=(it.projects||[]).map(sp=>{const p=S.projects.find(x=>x.id===sp.id);return p?esc(p.name)+' ('+[sp.dev?'devices':'',sp.stats?'statistics':''].filter(Boolean).join(' + ')+')':''}).filter(Boolean);if(it.ot)ps.push('Overtime');return ps.join(' · ')||'Nothing selected'};
+ let body='';
+ const tabs=`<div class="flex gap-2 mb-3"><button class="btn ${SH2.tab==='mine'?'btn-p':''}" onclick="SH2.tab='mine';SH2.form=null;openSharing(true)">Share my data</button><button class="btn ${SH2.tab==='inv'?'btn-p':''}" onclick="SH2.tab='inv';openSharing(true)">Shared with me${inv.length?' ('+inv.length+')':''}</button></div>`;
+ if(SH2.tab==='inv'){body=inv.length?inv.map(x=>`<div class="card" style="box-shadow:none"><div class="font-bold">${esc(x.ownerName||x.ownerEmail||'Owner')}</div><div class="text-xs text-slate-500">${esc(x.ownerEmail||'')} · you are ${x.role==='editor'?'an Editor':'a Viewer'}</div><button class="btn btn-p mt-2 w-full" onclick="shOpen('${x.id}')">Open</button></div>`).join(''):`<div class="text-slate-500 text-sm">Nobody has shared anything with <b>${esc(CL.user.email)}</b> yet. Ask them to share using this Google email.</div>`}
+ else if(SH2.form){const f=SH2.form;body=`<div class="grid gap-3 text-sm"><label class="block"><span class="lb">Person’s Google email</span><input id="shEmail" class="in" type="email" value="${esc(f.email)}" ${f.id?'disabled':''} placeholder="name@gmail.com"></label>
+ <label class="block"><span class="lb">What can they do?</span><select id="shRole" class="in"><option value="viewer" ${f.role==='viewer'?'selected':''}>Viewer — can only look</option><option value="editor" ${f.role==='editor'?'selected':''}>Editor — can add and change</option></select></label>
+ <div class="font-bold">What do you want to share?</div>${S.projects.map(p=>{const sp=f.projects.find(x=>x.id===p.id)||{};return `<div class="border rounded-xl p-2"><div class="font-semibold">📁 ${esc(p.name)}</div><label class="flex items-center gap-2 mt-1"><input type="checkbox" id="shd_${p.id}" ${sp.dev?'checked':''}> Devices (machines and details)</label><label class="flex items-center gap-2"><input type="checkbox" id="shs_${p.id}" ${sp.stats?'checked':''}> Statistics (scan counts)</label></div>`}).join('')}
+ <label class="flex items-center gap-2 border rounded-xl p-2 font-semibold"><input type="checkbox" id="shOt" ${f.ot?'checked':''}> ⏱ Overtime sheets</label>
+ <div class="text-xs text-slate-500">If you tick nothing, they only see an empty app. Their own entries stay private to them. Photos are never shared.</div>
+ <div class="flex gap-2 justify-end"><button class="btn" onclick="SH2.form=null;openSharing(true)">Cancel</button><button class="btn btn-p" onclick="shSaveForm()">${f.id?'Save changes':'Share'}</button></div></div>`}
+ else{body=`${SH2.msg?`<div class="card text-sm" style="box-shadow:none;border-color:#6ee7b7">${esc(SH2.msg)}</div>`:''}<button class="btn btn-p w-full mb-3" onclick="SH2.form={id:'',email:'',role:'viewer',projects:[],ot:false};openSharing(true)">＋ Share with someone</button>`+(mine.length?mine.map(x=>`<div class="card" style="box-shadow:none"><div class="font-bold break-all">${esc(x.toEmail)}</div><div class="text-xs text-slate-500">${x.role==='editor'?'Editor':'Viewer'} · ${x.status==='active'?'joined':'invited (not opened yet)'}</div><div class="text-sm mt-1">${cat(x)}</div><div class="flex gap-2 mt-2"><button class="btn btn-s" onclick="shEditForm('${x.id}')">Change</button><button class="btn btn-d btn-s" onclick="shStop('${x.id}')">Stop sharing</button></div></div>`).join(''):'<div class="text-slate-500 text-sm">You have not shared anything yet. You are the Admin of your data; nobody else can see it.</div>')}
+ const h=`<div id="shbox">${tabs}${body}</div>`;
+ if(redraw&&$('shbox')){$('mbody').innerHTML=h;return}modal('👥 Sharing',h,null)}
+function shEditForm(id){const x=SH2.mine.find(y=>y.id===id);if(!x)return;const it=x.items||{};SH2.form={id,email:x.toEmail,role:x.role,projects:(it.projects||[]).map(p=>({...p})),ot:!!it.ot};openSharing(true)}
+async function shSaveForm(){const f=SH2.form;if(!f)return;const email=shEmail($('shEmail').value),role=$('shRole').value;
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('Please enter a valid email');return}
+ if(email===shEmail(CL.user.email)){toast('That is your own email');return}
+ const projects=S.projects.map(p=>({id:p.id,dev:$('shd_'+p.id).checked,stats:$('shs_'+p.id).checked})).filter(x=>x.dev||x.stats);const ot=$('shOt').checked;
+ try{const fb=await clLoad(),{doc,setDoc,updateDoc}=fb.fs;const items={projects,ot};let id=f.id;
+  if(id){await updateDoc(doc(fb.db,'shares',id),{role,items});const x=SH2.mine.find(y=>y.id===id);x.role=role;x.items=items}
+  else{if(SH2.mine.some(x=>x.toEmail===email&&x.status!=='revoked')){toast('Already shared with this email. Use Change.');return}
+   id=uid()+uid();const d={owner:CL.user.uid,ownerEmail:shEmail(CL.user.email),ownerName:CL.user.displayName||'',toEmail:email,toUid:'',role,items,status:'invited',created:Date.now()};await setDoc(doc(fb.db,'shares',id),d);SH2.mine.push({id,...d})}
+  const sh=SH2.mine.find(y=>y.id===id);const obj=shBuild(sh);const t=await shWrite(id,obj,'owner');try{localStorage.setItem('az_sh_h_'+id,shHash(JSON.stringify(obj)));localStorage.setItem('az_sh_ap_'+id,String(t))}catch(e){}
+  SH2.form=null;SH2.msg=`Shared with ${email}. Tell them to open the app, sign in with Google using this email, then open Sharing → Shared with me.`;openSharing(true)}
+ catch(e){toast('Could not share: '+((e&&e.message)||'error'))}}
+async function shStop(id){const x=SH2.mine.find(y=>y.id===id);if(!x||!confirm('Stop sharing with '+x.toEmail+'? They will no longer see your data.'))return;
+ try{const fb=await clLoad(),{doc,getDoc,writeBatch,deleteDoc}=fb.fs;const sd=await getDoc(doc(fb.db,'shares',id,'data','state'));const b=writeBatch(fb.db);
+  if(sd.exists()){for(let i=0;i<(sd.data().n||0);i++)b.delete(doc(fb.db,'shares',id,'data','c'+i));b.delete(doc(fb.db,'shares',id,'data','state'))}
+  b.delete(doc(fb.db,'shares',id));await b.commit();SH2.mine=SH2.mine.filter(y=>y.id!==id);SH2.msg='Sharing stopped.';openSharing(true)}catch(e){toast('Could not stop sharing')}}
 
 boot().then(()=>{initAIW();try{if(localStorage.getItem('az_cl')==='1')clInit()}catch(e){}window.addEventListener('resize',()=>{if($('aip'))drawAIW()})});
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
