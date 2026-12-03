@@ -55,6 +55,7 @@ main{min-width:0}
 @media print{#aiw{display:none!important}}
 .aiwarn{color:#b45309;font-size:12px;font-weight:700}
 .aiav{width:42px!important;height:42px!important;border-radius:14px!important;background:linear-gradient(145deg,#1e2d44,#0b1320)!important;border:1px solid rgba(251,191,36,.45);box-shadow:0 0 14px rgba(251,191,36,.25),inset 0 1px 0 rgba(255,255,255,.12);display:grid;place-items:center}.aitl em{font-style:normal;font-size:9px;font-weight:800;letter-spacing:1.2px;padding:2px 6px;border-radius:99px;background:linear-gradient(135deg,#fde68a,#d97706);color:#14202e;vertical-align:2px;margin-left:4px}.aif{background:radial-gradient(circle at 30% 25%,#26395a,#0b1320 70%)!important;border:1.5px solid rgba(251,191,36,.6)!important;font-size:0!important;box-shadow:0 10px 28px rgba(0,0,0,.45),0 0 22px rgba(251,191,36,.28)!important}.aif:hover{transform:scale(1.07)}.aibig{display:inline-grid;place-items:center;width:76px;height:76px;border-radius:22px;background:linear-gradient(145deg,#1e2d44,#0b1320);border:1px solid rgba(251,191,36,.45);box-shadow:0 8px 26px rgba(20,32,46,.3),0 0 24px rgba(251,191,36,.22);font-size:0}.aisend{background:linear-gradient(135deg,#fde68a,#d97706)!important}
+.crumbs{display:flex;align-items:center;gap:4px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 2px 6px;margin:0 -2px}.crumbs::-webkit-scrollbar{display:none}.cr{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;max-width:260px;height:32px;padding:0 12px;border-radius:99px;font-size:13px;font-weight:600;line-height:1}.cr>span{overflow:hidden;text-overflow:ellipsis}.cr-l{background:#fff;color:#475569;border:1px solid #e2e8f0;cursor:pointer;text-decoration:none;transition:background .15s,color .15s,border-color .15s}.cr-l:hover{background:#fff7e0;border-color:#fbbf24;color:#92400e}.cr-l:focus-visible{outline:2px solid #f59e0b;outline-offset:2px}.cr-m{color:#64748b;background:#f1f5f9}.cr-c{background:linear-gradient(135deg,#1e2d44,#0b1320);color:#fde68a;border:1px solid rgba(251,191,36,.4);box-shadow:0 2px 8px rgba(20,32,46,.18)}.cr-sep{color:#94a3b8;flex:0 0 auto}@media(max-width:640px){.cr{height:34px;max-width:200px;font-size:12.5px;padding:0 11px}.crumbs{mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);padding-left:10px;padding-right:10px}}
 </style>
 <link rel="stylesheet" href="app.css">
 </head>
@@ -144,7 +145,7 @@ function goUp(){const f=find(R.v,R.id);if(!f)return go('dash');if(R.v==='machine
 const subLbl=s=>s&&s.name!=='General'?s.name:'';
 const ctxOf=c=>[c.p.name,c.l.name,subLbl(c.s)].filter(Boolean).map(esc).join(' › ');
 window.addEventListener('popstate',e=>{if(!$('modal').classList.contains('hidden')){try{history.pushState({v:R.v,id:R.id},'')}catch(x){}tryClose();return}const st=e.state||{v:'dash'};go(st.v||'dash',st.id,true)});
-function render(){const hb=$('hb');if(hb)hb.classList.toggle('hidden',R.v==='dash');nav();$('main').innerHTML=({dash:vDash,project:vProject,location:vLocation,sub:vSub,machine:vMachine}[R.v]||vDash)();if(typeof drawAIScope==='function')drawAIScope()}
+function render(){const hb=$('hb');if(hb)hb.classList.toggle('hidden',R.v==='dash');nav();$('main').innerHTML=({dash:vDash,project:vProject,location:vLocation,sub:vSub,machine:vMachine}[R.v]||vDash)();if(typeof drawAIScope==='function')drawAIScope();document.querySelectorAll('.crumbs').forEach(e=>{e.scrollLeft=e.scrollWidth})}
 try{['sitepro_open','az_locopen','az_fop','az_aiopen'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let OPEN={};try{OPEN=JSON.parse(sessionStorage.getItem('sitepro_open')||'{}')}catch(e){}
 function tg(id){OPEN[id]=!OPEN[id];try{sessionStorage.setItem('sitepro_open',JSON.stringify(OPEN))}catch(e){}nav()}
@@ -158,11 +159,15 @@ function nav(){const row=(id,o,pad,on,click,txt,cnt)=>`<div class="flex items-ce
  h+=`<button class="btn btn-a w-full mt-3" onclick="addProject()">＋ New Project</button>
  <div class="mt-6 pt-3 border-t border-slate-700 grid gap-2"><button class="btn w-full" onclick="openAI()"><svg style="vertical-align:-4px;margin-right:6px" width="18" height="18" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="azg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs><path d="M14 3c.9 6.6 3.4 9.1 10 10-6.6.9-9.1 3.4-10 10-.9-6.6-3.4-9.1-10-10 6.6-.9 9.1-3.4 10-10z" fill="url(#azg)"/><path d="M24.5 17c.5 3.3 1.7 4.5 5 5-3.3.5-4.5 1.7-5 5-.5-3.3-1.7-4.5-5-5 3.3-.5 4.5-1.7 5-5z" fill="url(#azg)" opacity=".85"/></svg>AZ Assistant</button><button class="btn w-full" onclick="openBackup()">💾 Backup &amp; Data</button></div>`;
  $('nav').innerHTML=h}
-function crumbs(p,l,s,m){const a=[`<a class="underline cursor-pointer" onclick="go('dash')">Dashboard</a>`];
- if(p)a.push(`<a class="underline cursor-pointer" onclick="go('project','${p.id}')">${esc(p.name)}</a>`);
- if(l)a.push(`<a class="underline cursor-pointer" onclick="go('location','${l.id}')">${esc(l.name)}</a>`);
- if(s&&s.name!=='General')a.push(esc(s.name));
- if(m)a.push(esc(m.name));return `<div class="noprint mb-3"><button class="btn btn-s mb-2 pgback" onclick="goUp()">← Back</button><div class="text-sm text-slate-500 flex flex-wrap gap-1">${a.join(' <span>›</span> ')}</div></div>`}
+function crumbs(p,l,s,m){const chev='<svg class="cr-sep" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.2 2.2 8 6l-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const link=(t,fn,ic)=>`<a class="cr cr-l" role="link" tabindex="0" title="${esc(t)}" onclick="${fn}" onkeydown="if(event.key==='Enter')${fn}">${ic||''}<span>${esc(t)}</span></a>`;
+ const a=[link('Dashboard',"go('dash')",'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg>')];
+ if(p)a.push(link(p.name,`go('project','${p.id}')`));
+ if(l)a.push(link(l.name,`go('location','${l.id}')`));
+ let cur=null;if(s&&s.name!=='General')cur=s.name;if(m)cur=m.name;
+ if(m&&s&&s.name!=='General')a.push(`<span class="cr cr-m" title="${esc(s.name)}"><span>${esc(s.name)}</span></span>`);
+ if(cur)a.push(`<span class="cr cr-c" aria-current="page" title="${esc(cur)}"><span>${esc(cur)}</span></span>`);
+ return `<div class="noprint mb-3"><button class="btn btn-s mb-2 pgback" onclick="goUp()">← Back</button><nav class="crumbs" aria-label="Breadcrumb">${a.join(chev)}</nav></div>`}
 const shareBar=(lv,id)=>`<div class="noprint my-3"><button class="btn btn-p" onclick="shareOpts('${lv}','${id}')">📤 Share / Export</button></div>`;
 
 /* ---------- views ---------- */
