@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Ali Zafar — Machine & Asset Profiles",
-  "short_name": "Ali Zafar",
+  "name": "AZ OpsBook",
+  "short_name": "AZ OpsBook",
   "description": "Machine and asset profile manager",
   "start_url": "./",
   "scope": "./",

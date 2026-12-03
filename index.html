@@ -7,11 +7,11 @@
 <meta name="theme-color" content="#14202e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Ali Zafar">
+<meta name="apple-mobile-web-app-title" content="AZ OpsBook">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>Ali Zafar — Machine & Asset Profiles</title>
+<title>AZ OpsBook — by Ali Raza Zafar</title>
 <script src="html2pdf.min.js" defer></script>
 <style>
 html,body{overflow-x:hidden;max-width:100%}*{box-sizing:border-box}
@@ -75,6 +75,7 @@ main{min-width:0}
 .az-head{background:linear-gradient(90deg,#0b1520,#142536 60%,#1b3047);border-bottom:1px solid rgba(251,191,36,.35);box-shadow:0 6px 20px rgba(0,0,0,.28)}
 .az-brand{display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0}.az-bt{min-width:0}.az-head .az-name{font-size:17px}.az-head .az-sub{font-size:8.5px;white-space:nowrap}
 @media(max-width:560px){.az-head .az-sub{display:none}.az-head .az-name{white-space:nowrap;font-size:15px;letter-spacing:.14em}.az-head .az-sv{padding:8px 10px;font-size:11.5px}.az-head{gap:8px!important;padding-left:8px!important;padding-right:8px!important}}
+.az-brand{background:none;border:0;padding:0;color:inherit;text-align:left;font:inherit}.az-chev{color:#fbbf24;opacity:.85;flex:none}
 .az-ib{display:grid;place-items:center;height:42px;width:42px;border-radius:12px;color:#fde68a;background:rgba(255,255,255,.06);border:1px solid rgba(251,191,36,.28);cursor:pointer;flex:none}.az-ib:active{background:rgba(251,191,36,.18)}
 .az-sv{font-size:12px;font-weight:700;white-space:nowrap;padding:9px 13px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(110,231,183,.35);color:#6ee7b7;cursor:pointer;letter-spacing:.2px}
 .nv-d{display:flex!important;align-items:center;padding:11px 12px!important;border-radius:12px!important;font-weight:600;font-size:14.5px!important}
@@ -97,14 +98,13 @@ main{min-width:0}
 <body>
 <div id="ovl" class="noprint fixed inset-0 bg-black/50 z-30 hidden" onclick="toggleNav(false)"></div>
 <aside id="side" class="noprint fixed top-0 left-0 bottom-0 w-72 z-40 overflow-y-auto p-3 -translate-x-full lg:translate-x-0 transition-transform">
-  <div class="sb-brand" onclick="go('dash')"><span class="az-mark">AZ</span><span><span class="az-name">ALI ZAFAR</span><span class="az-sub">Machine &amp; Asset Profiles</span></span></div>
+  <div class="sb-brand" onclick="go('dash')"><span class="az-mark">AZ</span><span><span class="az-name">OPSBOOK</span><span class="az-sub">by Ali Raza Zafar</span></span></div>
   <div id="nav"></div>
 </aside>
 <div class="lg:ml-72">
   <header class="noprint sticky top-0 z-20 text-white px-3 h-16 flex items-center gap-3 az-head">
-    <button class="lg:hidden az-ib" onclick="toggleNav(true)" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
-    <button id="hb" class="az-ib hidden" style="width:auto;padding:0 12px;font-size:14px;font-weight:600" onclick="goUp()" aria-label="Back">← Back</button>
-    <div class="az-brand lg:hidden" onclick="go('dash')"><span class="az-mark sm">AZ</span><span class="az-bt"><span class="az-name">ALI ZAFAR</span><span class="az-sub">Machine &amp; Asset Profiles</span></span></div>
+        <button id="hb" class="az-ib hidden" style="width:auto;padding:0 12px;font-size:14px;font-weight:600" onclick="goUp()" aria-label="Back">← Back</button>
+    <button class="az-brand lg:hidden" onclick="toggleNav(true)" aria-label="Open menu"><span class="az-mark sm">AZ</span><span class="az-bt"><span class="az-name">OPSBOOK</span></span><svg class="az-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <button id="cl" class="ml-auto az-sv" onclick="openCloud()">☁ Login</button>
     <button id="sv" class="az-sv" onclick="openBackup()">✓ Saved</button>
   </header>
@@ -193,7 +193,7 @@ function nav(){const row=(id,o,pad,on,click,txt,cnt)=>`<div class="nv-r ${pad?'n
   if(po)p.locations.forEach(l=>{const lo=OPEN[l.id];h+=row(l.id,lo,14,R.v==='location'&&R.id===l.id,`go('location','${l.id}')`,'📍 '+esc(l.name),machinesIn('location',l.id).length);
    if(lo)l.subs.forEach(s=>s.machines.forEach(m=>{h+=`<div class="nv-m"><button class="navi ${R.v==='machine'&&R.id===m.id?'on':''}" style="font-size:13px;white-space:normal" onclick="go('machine','${m.id}')">${esc(m.name)}</button></div>`}))})});
  h+=`<button class="btn btn-a w-full mt-3" onclick="addProject()">＋ New Project</button>
- <div class="mt-6 pt-3 border-t border-slate-700 grid gap-2"><button class="btn w-full" onclick="openAI()"><svg style="vertical-align:-4px;margin-right:6px" width="18" height="18" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="azg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs><path d="M14 3c.9 6.6 3.4 9.1 10 10-6.6.9-9.1 3.4-10 10-.9-6.6-3.4-9.1-10-10 6.6-.9 9.1-3.4 10-10z" fill="url(#azg)"/><path d="M24.5 17c.5 3.3 1.7 4.5 5 5-3.3.5-4.5 1.7-5 5-.5-3.3-1.7-4.5-5-5 3.3-.5 4.5-1.7 5-5z" fill="url(#azg)" opacity=".85"/></svg>AZ Assistant</button><button class="btn w-full" onclick="openBackup()">💾 Backup &amp; Data</button></div>`;
+ <div class="mt-6 pt-3 border-t border-slate-700 grid gap-2"><button class="btn w-full" onclick="openAI()"><svg style="vertical-align:-4px;margin-right:6px" width="18" height="18" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="azg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs><path d="M14 3c.9 6.6 3.4 9.1 10 10-6.6.9-9.1 3.4-10 10-.9-6.6-3.4-9.1-10-10 6.6-.9 9.1-3.4 10-10z" fill="url(#azg)"/><path d="M24.5 17c.5 3.3 1.7 4.5 5 5-3.3.5-4.5 1.7-5 5-.5-3.3-1.7-4.5-5-5 3.3-.5 4.5-1.7 5-5z" fill="url(#azg)" opacity=".85"/></svg>AZ Assistant</button><button class="btn w-full" onclick="openBackup()">💾 Backup &amp; Data</button><button class="btn w-full" onclick="openAbout()">ℹ️ About &amp; Privacy</button></div>`;
  $('nav').innerHTML=h}
 function crumbs(p,l,s,m,xtra){const chev='<svg class="cr-sep" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.2 2.2 8 6l-3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
  const link=(t,fn,ic)=>`<a class="cr cr-l" role="link" tabindex="0" title="${esc(t)}" onclick="${fn}" onkeydown="if(event.key==='Enter')${fn}">${ic||''}<span>${esc(t)}</span></a>`;
@@ -1180,6 +1180,12 @@ async function runImport(){if(!IMP)return;const {inc,out}=impBuild();if(!out.len
  await autoSnap(JSON.stringify(S),true,'before import');const st=mergeInto(S,inc);S=migrateData(S);save();IMP=null;closeModal();go('dash');toast(`Imported: ${st.added} new, ${st.skipped} already existed`)}
 async function resetSample(){if(!confirm('Remove all data and restore the sample data? (A copy is saved first.)'))return;await autoSnap(JSON.stringify(S),true,'before reset');S=sample();save();closeModal();go('dash')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')tryClose()});
+function openAbout(){modal('ℹ️ About AZ OpsBook',`<div class="grid gap-3 text-sm"><div class="flex items-center gap-3"><span class="az-mark">AZ</span><div><div class="font-bold text-lg">AZ OpsBook</div><div class="text-slate-500">Devices · Statistics · Overtime — one place for your site work</div></div></div>
+ <div class="card" style="box-shadow:none"><div class="grid grid-cols-2 gap-y-1"><span class="text-slate-500">Designed &amp; built for</span><b>Ali Raza Zafar</b><span class="text-slate-500">Version</span><b>${APPV}</b></div></div>
+ <div class="font-bold">Privacy &amp; security</div>
+ <div class="text-slate-600">• Your data is saved on your device first. If you sign in, a private copy is kept in your own cloud account; nobody else can see it unless you share it.<br>• Photos stay on the device where you added them.<br>• The AI Assistant uses <b>your own</b> Gemini key, stored only on your device. It is never uploaded or shared.<br>• The Assistant can only propose changes; nothing changes until you press Apply, and it can never delete data.<br>• Sign out any time. Use Backup &amp; Data to keep your own backup file.</div>
+ <div class="text-xs text-slate-500">© ${new Date().getFullYear()} Ali Raza Zafar. All rights reserved.</div></div>`,null)}
+const APPV='45';
 /* ---------- Cloud account & sync (Firebase, free plan) ---------- */
 const FBC={"apiKey":"AIzaSyBH0B5lz8qoUXpmAq1UCG63vTs9pK60quU","authDomain":"alizafar-app.firebaseapp.com","projectId":"alizafar-app","storageBucket":"alizafar-app.firebasestorage.app","messagingSenderId":"331256548012","appId":"1:331256548012:web:3e300c318f418aec3ded09"};
 const FBB='https://www.gstatic.com/firebasejs/10.14.1/';
