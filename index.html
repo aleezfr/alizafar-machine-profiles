@@ -33,6 +33,8 @@ main{min-width:0}
 .sb2 .btn{width:100%}@media(min-width:640px){.sb2 .btn{width:auto}}
 .navi:hover{background:#1e3147}.navi.on{background:#f59e0b;color:#14202e;font-weight:700}
 @media print{.noprint{display:none!important}aside{display:none!important}main{margin:0!important;padding:0!important}body{background:#fff}}
+.seg{display:flex;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#fff}.seg button{flex:1;border:0;background:transparent;padding:8px 6px;font-weight:600;font-size:13px;color:#475569;cursor:pointer;min-height:36px}.seg button+button{border-left:1px solid #e2e8f0}.seg button.on{background:#14202e;color:#fff}.lmi{display:block;width:100%;text-align:left;padding:12px 14px;border:0;background:#fff;font-weight:600;font-size:14px;cursor:pointer;min-height:44px}.lmi+.lmi{border-top:1px solid #e2e8f0}.lmi:hover{background:#f8fafc}
+.sb2{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0}.sb2>*:nth-child(-n+3){grid-column:span 2}.sb2>*:nth-child(n+4){grid-column:span 3}@media(min-width:768px){.sb2{display:flex;flex-wrap:wrap}}
 </style>
 <link rel="stylesheet" href="app.css">
 </head>
@@ -140,7 +142,7 @@ function crumbs(p,l,s,m){const a=[`<a class="underline cursor-pointer" onclick="
  if(l)a.push(`<a class="underline cursor-pointer" onclick="go('location','${l.id}')">${esc(l.name)}</a>`);
  if(s&&s.name!=='General')a.push(esc(s.name));
  if(m)a.push(esc(m.name));return `<div class="noprint mb-3"><button class="btn btn-s mb-2 pgback" onclick="goUp()">← Back</button><div class="text-sm text-slate-500 flex flex-wrap gap-1">${a.join(' <span>›</span> ')}</div></div>`}
-const shareBar=(lv,id)=>`<div class="noprint grid grid-cols-2 sm:flex sm:flex-wrap gap-2 my-3 sb2">
+const shareBar=(lv,id)=>`<div class="noprint sb2">
  <button class="btn btn-s" style="background:#fee2e2;border-color:#fca5a5" onclick="shareOpts('${lv}','${id}','pdf')">📄 PDF</button>
  <button class="btn btn-s" style="background:#dbeafe;border-color:#93c5fd" onclick="shareOpts('${lv}','${id}','docx')">📝 Word</button>
  <button class="btn btn-s" style="background:#dcfce7;border-color:#86efac" onclick="shareOpts('${lv}','${id}','xlsx')">📊 Excel</button>
@@ -156,6 +158,7 @@ function vDash(){const P=S.projects.length;let L=0,M=0,F=0,A=0;S.projects.forEac
 let LOCO={};try{LOCO=JSON.parse(localStorage.getItem('az_locopen')||'{}')}catch(e){}
 function toggleLoc(id){LOCO[id]=!LOCO[id];try{localStorage.setItem('az_locopen',JSON.stringify(LOCO))}catch(e){}render()}
 function openLoc(id){LOCO[id]=true;try{localStorage.setItem('az_locopen',JSON.stringify(LOCO))}catch(e){}}
+let LMENU=null;const toggleLM=id=>{LMENU=LMENU===id?null:id;render()};
 let VIEWMODE='cat';try{VIEWMODE=localStorage.getItem('az_view')||'cat'}catch(e){}
 let FOP={};try{FOP=JSON.parse(localStorage.getItem('az_fop')||'{}')}catch(e){}
 function setView(v){VIEWMODE=v;try{localStorage.setItem('az_view',v)}catch(e){}render()}
@@ -164,12 +167,12 @@ const mRow=({s,m})=>`<div class="border-t py-3 flex flex-wrap items-center gap-2
 function locBody(l,ms){if(!ms.length)return '<div class="border-t pt-3 text-slate-500 text-sm">No machines yet. Tap “Add Machine”.</div>';
  if(VIEWMODE==='flat')return ms.map(mRow).join('');
  const gs=[];
- if(VIEWMODE==='loc'){ms.forEach(x=>{const k=subLbl(x.s)||'No exact location';let g=gs.find(y=>y.t===k);if(!g){g={k:l.id+'L'+k,t:'🚪 '+k,its:[]};gs.push(g)}g.its.push(x)})}
+ if(VIEWMODE==='loc'){ms.forEach(x=>{const k=(subLbl(x.s)||'No exact location').trim();let g=gs.find(y=>nrm(y.t)===nrm('🚪 '+k));if(!g){g={k:l.id+'L'+nrm(k),t:'🚪 '+k,its:[]};gs.push(g)}g.its.push(x)})}
  else GROUPS.forEach(g=>{const its=ms.filter(x=>grpOf(x.m)===g).sort(sortLoc);if(its.length)gs.push({k:l.id+g.k,t:g.ic+' '+g.n,its})});
  return gs.map(g=>{const op=FOP[g.k];return `<div class="border-t"><button class="w-full flex items-center justify-between text-left" style="padding:12px 4px;border:0;background:transparent;cursor:pointer" data-k="${esc(g.k)}" onclick="toggleFolder(this.dataset.k)"><span class="font-bold">${esc(g.t)} <span class="text-slate-500 font-normal text-sm">(${g.its.length})</span></span><span class="text-amber-600">${op?'▾':'▸'}</span></button>${op?g.its.map(mRow).join(''):''}</div>`}).join('')}
 function locCard(p,l,always){const open=always||LOCO[l.id];const ms=[];l.subs.forEach(s=>s.machines.forEach(m=>ms.push({s,m})));
- const vt=ms.length>1?`<div class="noprint flex gap-1 flex-wrap mb-2">${[['cat','📁 Folders'],['loc','📍 By location'],['flat','☰ List']].map(([v,t])=>`<button class="btn btn-s" style="min-height:34px;${VIEWMODE===v?'background:#14202e;color:#fff;border-color:#14202e':''}" onclick="setView('${v}')">${t}</button>`).join('')}</div>`:'';
- return `<div class="card" style="padding:0;overflow:hidden"><button class="w-full flex items-center justify-between gap-3 text-left" style="padding:14px 16px;background:${open?'#fff7e6':'#fff'};border:0;cursor:pointer;min-height:56px" onclick="${always?'':`toggleLoc('${l.id}')`}"><span class="min-w-0" style="text-align:left"><span class="block font-bold text-lg">📍 ${esc(l.name)}</span><span class="block text-sm text-slate-500">${ms.length} machines</span></span>${always?'':`<span class="text-xl text-amber-600">${open?'▾':'▸'}</span>`}</button>${open?`<div style="padding:0 16px 12px"><div class="noprint flex gap-2 flex-wrap mb-2" style="padding-top:10px"><button class="btn btn-s btn-a" onclick="addMachine('${l.id}')">＋ Add Machine</button><button class="btn btn-s" onclick="shareOpts('location','${l.id}','pdf')">📄 Share</button>${ms.length?`<button class="btn btn-s" onclick="bulkCat('${l.id}')">↻ Change category</button><button class="btn btn-s" onclick="moveLoc('${l.id}')">⇄ Sort / Move</button>`:''}<button class="btn btn-s" onclick="editLoc('${l.id}')">Rename</button><button class="btn btn-s btn-d" onclick="delLoc('${l.id}')">Delete</button></div>${vt}${locBody(l,ms)}</div>`:''}</div>`}
+ const vt=ms.length>1?`<div class="noprint seg mb-2">${[['cat','Folders'],['loc','Location'],['flat','List']].map(([v,t])=>`<button class="${VIEWMODE===v?'on':''}" onclick="setView('${v}')">${t}</button>`).join('')}</div>`:'';
+ return `<div class="card" style="padding:0;overflow:hidden"><button class="w-full flex items-center justify-between gap-3 text-left" style="padding:14px 16px;background:${open?'#fff7e6':'#fff'};border:0;cursor:pointer;min-height:56px" onclick="${always?'':`toggleLoc('${l.id}')`}"><span class="min-w-0" style="text-align:left"><span class="block font-bold text-lg">📍 ${esc(l.name)}</span><span class="block text-sm text-slate-500">${ms.length} machines</span></span>${always?'':`<span class="text-xl text-amber-600">${open?'▾':'▸'}</span>`}</button>${open?`<div style="padding:0 16px 12px"><div class="noprint flex gap-2 items-center mb-2" style="padding-top:10px"><button class="btn btn-s btn-a" style="flex:1" onclick="addMachine('${l.id}')">＋ Add Machine</button><button class="btn btn-s" style="flex:1" onclick="shareOpts('location','${l.id}','pdf')">📄 Share</button><button class="btn btn-s" aria-label="More actions" onclick="toggleLM('${l.id}')" style="min-width:44px">${LMENU===l.id?'✕':'⋯'}</button></div>${LMENU===l.id?`<div class="noprint border rounded-xl mb-2 overflow-hidden">${ms.length?`<button class="lmi" onclick="LMENU=null;bulkCat('${l.id}')">↻ Change category</button><button class="lmi" onclick="LMENU=null;moveLoc('${l.id}')">⇄ Sort / Move to another main location</button>`:''}<button class="lmi" onclick="LMENU=null;editLoc('${l.id}')">✎ Rename</button><button class="lmi" style="color:#b91c1c" onclick="LMENU=null;delLoc('${l.id}')">🗑 Delete this location</button></div>`:''}${vt}${locBody(l,ms)}</div>`:''}</div>`}
 function bulkCat(lid){const f=find('location',lid);const ms=[];f.l.subs.forEach(s=>s.machines.forEach(m=>ms.push(m)));BC={lid,ids:new Set(),cat:'Other / General'};
  modal('Change category','',applyBulk,'Apply');drawBulk(ms)}
 let BC=null,MV=null;
@@ -272,7 +275,7 @@ const sortLoc=(a,b)=>nrm(subLbl(a.s)).localeCompare(nrm(subLbl(b.s)))||nrm(a.m.n
 function groupItems(it,arr){const locs=[];it.forEach(x=>{let L=locs.find(y=>y.l===x.l);if(!L){L={p:x.p,l:x.l,items:[]};locs.push(L)}L.items.push(x)});
  locs.forEach(L=>{let gs=[];
   if(arr==='cat'){GROUPS.forEach(g=>{const its=L.items.filter(x=>grpOf(x.m)===g).sort(sortLoc);if(its.length)gs.push({title:g.ic+' '+g.n,name:g.n,items:its})})}
-  else if(arr==='loc'){L.items.forEach(x=>{const k=subLbl(x.s)||'';let g=gs.find(y=>y.key===k);if(!g){g={key:k,title:k?'🚪 '+k:'',name:k||'No exact location',items:[]};gs.push(g)}g.items.push(x)})}
+  else if(arr==='loc'){L.items.forEach(x=>{const k=(subLbl(x.s)||'').trim();let g=gs.find(y=>nrm(y.key)===nrm(k));if(!g){g={key:k,title:k?'🚪 '+k:'',name:k||'No exact location',items:[]};gs.push(g)}g.items.push(x)})}
   else gs=[{title:'',name:'All',items:L.items}];
   L.groups=gs});return locs}
 const catOf=m=>CATS[m.cat]||CATS['Other / General'];
