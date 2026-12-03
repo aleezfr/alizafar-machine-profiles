@@ -105,7 +105,8 @@ main{min-width:0}
     <button class="lg:hidden az-ib" onclick="toggleNav(true)" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
     <button id="hb" class="az-ib hidden" style="width:auto;padding:0 12px;font-size:14px;font-weight:600" onclick="goUp()" aria-label="Back">← Back</button>
     <div class="az-brand" onclick="go('dash')"><span class="az-mark sm">AZ</span><span class="az-bt"><span class="az-name">ALI ZAFAR</span><span class="az-sub">Machine &amp; Asset Profiles</span></span></div>
-    <button id="sv" class="ml-auto az-sv" onclick="openBackup()">✓ Saved</button>
+    <button id="cl" class="ml-auto az-sv" onclick="openCloud()">☁ Login</button>
+    <button id="sv" class="az-sv" onclick="openBackup()">✓ Saved</button>
   </header>
   <main id="main" class="p-3 pb-10 sm:p-6 max-w-6xl mx-auto"></main>
 </div>
@@ -145,13 +146,13 @@ const IDB={db:null,open(){return new Promise(res=>{try{const r=indexedDB.open('a
  snaps:()=>IDB.tx('snaps','readonly',s=>s.getAll()),snapPut:o=>IDB.tx('snaps','readwrite',s=>s.put(o,o.at)),snapDel:k=>IDB.tx('snaps','readwrite',s=>s.delete(k))};
 function setBadge(t){const e=$('sv');if(!e)return;const m={saving:['● Saving…','#fcd34d'],saved:['✓ Saved','#6ee7b7'],error:['⚠ Not saved','#fca5a5']}[t];e.textContent=m[0];e.style.color=m[1]}
 let saveT=null;
-function save(){S.savedAt=Date.now();setBadge('saving');clearTimeout(saveT);saveT=setTimeout(persist,250)}
+function save(){try{localStorage.setItem('az_mod',String((+localStorage.getItem('az_mod')||0)+1))}catch(e){}S.savedAt=Date.now();setBadge('saving');clearTimeout(saveT);saveT=setTimeout(persist,250)}
 function countsOf(d){let l=0,m=0;d.projects.forEach(p=>p.locations.forEach(x=>{l+=x.subs.length;x.subs.forEach(s=>m+=s.machines.length)}));return{projects:d.projects.length,spots:l,machines:m}}
 async function persist(){clearTimeout(saveT);saveT=null;const json=JSON.stringify(S);let ok=false;
  try{await IDB.set('main',json);ok=true}catch(e){}
  try{if(json.length<3e6){localStorage.setItem(KEY,json);ok=true}else localStorage.removeItem(KEY)}catch(e){}
  if(!ok){setBadge('error');toast('⚠ Could not save! Please download a backup now.');return}
- setBadge('saved');autoSnap(json)}
+ setBadge('saved');autoSnap(json);cloudKick()}
 async function autoSnap(json,force,label){try{const last=+localStorage.getItem('az_lastsnap')||0;if(!force&&Date.now()-last<6*3600e3)return;const at=Date.now();await IDB.snapPut({at,label:label||'auto',counts:countsOf(S),data:json});localStorage.setItem('az_lastsnap',String(at));
  const all=await IDB.snaps();all.sort((a,b)=>b.at-a.at);for(const x of all.slice(10))await IDB.snapDel(x.at)}catch(e){}}
 async function boot(){IDB_OK=await IDB.open();let a=null,b=null;
@@ -161,7 +162,7 @@ async function boot(){IDB_OK=await IDB.open();let a=null,b=null;
  S=d?migrateData(d):sample();
  try{if(navigator.storage&&navigator.storage.persist)PERSISTED=await navigator.storage.persist()}catch(e){}
  try{history.replaceState({v:'dash'},'')}catch(e){}
- render();setBadge('saved');if(!d)save()}
+ render();setBadge('saved');if(!d){save();try{localStorage.setItem('az_fresh',String(S.savedAt))}catch(e){}}}
 window.addEventListener('pagehide',()=>{if(saveT)persist()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&saveT)persist()});
 let R={v:'dash'};
@@ -1179,7 +1180,80 @@ async function runImport(){if(!IMP)return;const {inc,out}=impBuild();if(!out.len
  await autoSnap(JSON.stringify(S),true,'before import');const st=mergeInto(S,inc);S=migrateData(S);save();IMP=null;closeModal();go('dash');toast(`Imported: ${st.added} new, ${st.skipped} already existed`)}
 async function resetSample(){if(!confirm('Remove all data and restore the sample data? (A copy is saved first.)'))return;await autoSnap(JSON.stringify(S),true,'before reset');S=sample();save();closeModal();go('dash')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')tryClose()});
-boot().then(()=>{initAIW();window.addEventListener('resize',()=>{if($('aip'))drawAIW()})});
+/* ---------- Cloud account & sync (Firebase, free plan) ---------- */
+const FBC={"apiKey":"AIzaSyBH0B5lz8qoUXpmAq1UCG63vTs9pK60quU","authDomain":"alizafar-app.firebaseapp.com","projectId":"alizafar-app","storageBucket":"alizafar-app.firebasestorage.app","messagingSenderId":"331256548012","appId":"1:331256548012:web:3e300c318f418aec3ded09"};
+const FBB='https://www.gstatic.com/firebasejs/10.14.1/';
+const DEV=(()=>{let d='';try{d=localStorage.getItem('az_dev')||''}catch(e){}if(!d){d=uid();try{localStorage.setItem('az_dev',d)}catch(e){}}return d})();
+const CL={user:null,fb:null,busy:false,msg:'',err:'',last:+(localStorage.getItem('az_cl_last')||0),unsub:null,t:null,asked:false,loading:false};
+const clBase=()=>CL.user?+(localStorage.getItem('az_cl_base_'+CL.user.uid)||0):0;
+const clSetBase=t=>{try{localStorage.setItem('az_cl_base_'+CL.user.uid,String(t))}catch(e){}};
+const clMod=()=>+(localStorage.getItem('az_mod')||0);
+const clClean=()=>CL.user?+(localStorage.getItem('az_cl_clean_'+CL.user.uid)||0):-1;
+const clMark=m=>{try{localStorage.setItem('az_cl_clean_'+CL.user.uid,String(m))}catch(e){}};
+const clHasData=()=>countsOf(S).machines>0||otCount().rows>0;
+const clPristine=()=>{try{return String(S.savedAt||0)===localStorage.getItem('az_fresh')}catch(e){return false}};
+async function clLoad(){if(CL.fb)return CL.fb;
+ const [a,au,fs]=await Promise.all([import(FBB+'firebase-app.js'),import(FBB+'firebase-auth.js'),import(FBB+'firebase-firestore.js')]);
+ const app=a.initializeApp(FBC);CL.fb={a,au,fs,app,auth:au.getAuth(app),db:fs.getFirestore(app)};return CL.fb}
+function clUI(){const b=$('cl');if(b){let t='☁ Login',c='#cbd5e1';
+  if(CL.user){if(CL.busy){t='☁ Syncing…';c='#fcd34d'}else if(CL.err){t='☁ ⚠';c='#fca5a5'}else{t='☁ ✓';c='#6ee7b7'}}
+  else if(localStorage.getItem('az_cl')==='1'&&!navigator.onLine){t='☁ Offline'}
+  b.textContent=t;b.style.color=c}
+ if($('clbox')&&$('modal')&&!$('modal').classList.contains('hidden'))openCloud(true)}
+function clPayload(){const d=clone(S);d.projects.forEach(p=>p.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>{m.photos=[];m.sp={}}))));return JSON.stringify(d)}
+async function clPush(){const fb=CL.fb,u=CL.user,{doc,writeBatch,getDoc}=fb.fs;const m0=clMod(),str=clPayload(),t=S.savedAt||Date.now();
+ const parts=[];for(let i=0;i<str.length;i+=300000)parts.push(str.slice(i,i+300000));
+ const ref=k=>doc(fb.db,'users',u.uid,'data',k);let old=0;try{const o=await getDoc(ref('state'));if(o.exists())old=o.data().n||0}catch(e){}
+ const b=writeBatch(fb.db);parts.forEach((s,i)=>b.set(ref('c'+i),{t,i,s}));for(let i=parts.length;i<old;i++)b.delete(ref('c'+i));
+ b.set(ref('state'),{t,dev:DEV,n:parts.length,at:Date.now(),email:u.email||''});await b.commit();
+ clSetBase(t);clMark(m0);CL.last=Date.now();try{localStorage.setItem('az_cl_last',String(CL.last))}catch(e){}}
+async function clFetch(st){const fb=CL.fb,u=CL.user,{doc,getDoc}=fb.fs;let out='';
+ for(let i=0;i<st.n;i++){const d=await getDoc(doc(fb.db,'users',u.uid,'data','c'+i));if(!d.exists()||d.data().t!==st.t)throw new Error('Cloud data is being updated. Try again in a moment.');out+=d.data().s}
+ return JSON.parse(out)}
+function clKeepPhotos(n){const loc=new Map();S.projects.forEach(p=>p.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>loc.set(m.id,m)))));
+ n.projects.forEach(p=>(p.locations||[]).forEach(l=>(l.subs||[]).forEach(s=>(s.machines||[]).forEach(m=>{const o=loc.get(m.id);m.photos=o?o.photos||[]:[];m.sp=o?o.sp||{}:{}}))))}
+async function clApply(cs,t){await autoSnap(JSON.stringify(S),true,'before cloud download');clKeepPhotos(cs);const n=migrateData(cs);n.savedAt=t;S=n;clSetBase(t);await persist();clMark(clMod());CL.last=Date.now();try{localStorage.setItem('az_cl_last',String(CL.last))}catch(e){};render()}
+async function clSync(manual){if(!CL.user||CL.busy)return;CL.busy=true;CL.err='';CL.msg='';clUI();
+ try{const fb=await clLoad(),{doc,getDoc}=fb.fs;const sd=await getDoc(doc(fb.db,'users',CL.user.uid,'data','state'));const base=clBase(),dirty=clMod()!==clClean();
+  if(!sd.exists()){if(clHasData()&&!clPristine()){if(manual||CL.asked===false){CL.asked=true;clAskUpload()}}else CL.msg='Cloud is empty. Add data and it will upload automatically.'}
+  else{const st=sd.data();
+   if(st.t===base){if(dirty){await clPush();CL.msg='Uploaded'}else CL.msg='Everything is up to date'}
+   else if(st.t<base){await clPush();CL.msg='Uploaded'}
+   else if(!dirty&&base>0||(base===0&&(!clHasData()||clPristine()))){const cs=await clFetch(st);await clApply(cs,st.t);CL.msg='Downloaded the latest data from your account'}
+   else clAskConflict(st)}
+ }catch(e){CL.err=(e&&e.message)||'Sync failed';if(!navigator.onLine)CL.err='You are offline. It will sync when you are back online.'}
+ CL.busy=false;clUI()}
+function cloudKick(){if(!CL.user)return;clearTimeout(CL.t);CL.t=setTimeout(()=>clSync(),6000)}
+function clAskUpload(){modal('☁ Upload your data?',`<div class="grid gap-3 text-sm"><div>Your cloud account is empty. Upload the data on this device (${countsOf(S).machines} machines, ${otCount().rows} overtime entries) so it is safe and available on your other devices?</div><div class="text-xs text-slate-500">Photos stay on this device only. A safety copy is kept first.</div><div class="flex gap-2 justify-end"><button class="btn" onclick="closeModal()">Not now</button><button class="btn btn-p" onclick="clUploadNow()">Upload</button></div></div>`,null)}
+async function clUploadNow(){closeModal();CL.busy=true;clUI();try{await autoSnap(JSON.stringify(S),true,'before cloud upload');await clLoad();await clPush();CL.msg='Uploaded';toast('Uploaded to your cloud account')}catch(e){CL.err=(e&&e.message)||'Upload failed'}CL.busy=false;clUI()}
+function clAskConflict(st){window._clst=st;const w=st.at?fmtD(st.at):'';modal('☁ Data differs',`<div class="grid gap-3 text-sm"><div>This device and your cloud account both have changes${w?` (cloud updated ${w})`:''}. Nothing has been changed yet. Choose what to do:</div>
+ <button class="btn btn-p" onclick="clResolve('merge')">Merge both (recommended)<span class="block text-xs font-normal opacity-80">Keeps everything from both; duplicates are skipped</span></button>
+ <button class="btn" onclick="clResolve('cloud')">Use cloud data on this device<span class="block text-xs font-normal text-slate-500">This device’s changes are replaced (a safety copy is kept)</span></button>
+ <button class="btn" onclick="clResolve('local')">Use this device’s data<span class="block text-xs font-normal text-slate-500">Cloud data is replaced by this device</span></button>
+ <button class="btn btn-s" onclick="closeModal()">Decide later</button></div>`,null)}
+async function clResolve(mode){const st=window._clst;if(!st)return;closeModal();CL.busy=true;clUI();
+ try{await autoSnap(JSON.stringify(S),true,'before cloud '+mode);const cs=await clFetch(st);
+  if(mode==='cloud'){await clApply(cs,st.t)}
+  else if(mode==='local'){clSetBase(st.t);S.savedAt=Date.now();await clPush();await persist()}
+  else{clKeepPhotos(cs);mergeInto(S,migrateData(clone(cs)));try{otMergeInto(S,cs)}catch(e){}S=migrateData(S);clSetBase(st.t);S.savedAt=Date.now();await persist();await clPush();render()}
+  CL.msg='Done';toast('Cloud sync complete')}catch(e){CL.err=(e&&e.message)||'Sync failed'}CL.busy=false;clUI()}
+async function clLogin(){try{const fb=await clLoad();const pv=new fb.au.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});try{await fb.au.signInWithPopup(fb.auth,pv)}catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))await fb.au.signInWithRedirect(fb.auth,pv);else if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')throw e}}
+ catch(e){CL.err='Login failed: '+((e&&(e.code||e.message))||'unknown');clUI()}}
+async function clLogout(sw){if(!sw&&!confirm('Sign out? Your data stays on this device and in your cloud account.'))return;try{const fb=await clLoad();await fb.au.signOut(fb.auth)}catch(e){}if(sw)setTimeout(clLogin,300)}
+async function clInit(){if(CL.loading||CL.initd)return;CL.loading=true;try{const fb=await clLoad();CL.initd=true;
+  fb.au.onAuthStateChanged(fb.auth,u=>{CL.user=u||null;try{localStorage.setItem('az_cl',u?'1':'0')}catch(e){}
+   if(CL.unsub){CL.unsub();CL.unsub=null}
+   if(u){CL.asked=false;CL.unsub=fb.fs.onSnapshot(fb.fs.doc(fb.db,'users',u.uid,'data','state'),s=>{if(CL.busy||!s.exists())return;const d=s.data();if(d.dev!==DEV&&d.t!==clBase()){clearTimeout(CL.t);CL.t=setTimeout(()=>clSync(),1500)}},()=>{});clSync()}
+   clUI()});
+  fb.au.getRedirectResult(fb.auth).catch(()=>{})}catch(e){CL.err='Could not load cloud service (offline?)'}CL.loading=false;clUI()}
+function openCloud(redraw){const u=CL.user;const on=u?`<div class="card" style="box-shadow:none"><div class="grid grid-cols-2 gap-y-1"><span class="text-slate-500">Account</span><b class="break-all">${esc(u.email||u.displayName||'')}</b><span class="text-slate-500">Status</span><b>${CL.busy?'Syncing…':CL.err?'⚠ '+esc(CL.err):'✓ Connected'}</b><span class="text-slate-500">Last sync</span><b>${CL.last?fmtD(CL.last):'Not yet'}</b></div>${CL.msg&&!CL.err?`<div class="text-xs text-slate-500 mt-2">${esc(CL.msg)}</div>`:''}</div>
+ <button class="btn btn-p" onclick="clSync(true)" ${CL.busy?'disabled':''}>🔄 Sync now</button><button class="btn btn-s" onclick="clLogout(true)">Switch account</button><button class="btn btn-d btn-s" onclick="clLogout()">Sign out</button>`
+ :`<div>Sign in with Google to keep your data safe in the cloud and use the same account on your phone and laptop.</div><button class="btn btn-p" onclick="clLogin()" ${CL.loading?'disabled':''}>Sign in with Google</button>${CL.err?`<div class="text-xs" style="color:#b91c1c">${esc(CL.err)}</div>`:''}`;
+ const h=`<div id="clbox" class="grid gap-3 text-sm">${on}<div class="text-xs text-slate-500">• Works offline; it syncs when you are online.<br>• Photos stay on the device where you added them (they are not uploaded).<br>• Your Gemini AI key is never uploaded.<br>• Your data is private to your account.</div></div>`;
+ if(redraw){const mb=$('mbody');if(mb)mb.innerHTML=h;return}
+ modal('☁ Cloud account',h,null);if(!CL.initd)clInit()}
+
+boot().then(()=>{initAIW();try{if(localStorage.getItem('az_cl')==='1')clInit()}catch(e){}window.addEventListener('resize',()=>{if($('aip'))drawAIW()})});
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 </script>
 </body>
