@@ -568,7 +568,8 @@ const AIUNDO={};
 const AIMEM={};/* attachment data kept in memory only: msgId -> files */
 const AIF=['name','brand','model','serial','status','placement','notes','notes_append','cat','location','eth.avail','eth.net','ups.present','ups.brand','ups.model','ups.serial','ups.condition','hdd.has','hdd.total','hdd.free','belt.has','belt.length','belt.width','belt.unit'];
 const AISEC=['machine','eth','ups','hdd','belt','parts','spec','notes'];
-function initAIW(){if($('aiw'))return;document.body.insertAdjacentHTML('beforeend',`<div id="aiw" class="noprint"><button class="aif" aria-label="Open AI Assistant" onclick="openAI()">🤖<span id="aibadge" class="aibadge" style="display:none"></span></button><div class="aip" id="aip" role="dialog" aria-label="AI Assistant"></div></div>`);drawAIW()}
+function initAIW(){if($('aiw'))return;document.body.insertAdjacentHTML('beforeend',`<div id="aiw" class="noprint"><button class="aif" aria-label="Open AI Assistant" onclick="openAI()">🤖<span id="aibadge" class="aibadge" style="display:none"></span></button><div class="aip" id="aip" role="dialog" aria-label="AI Assistant"></div></div>`);drawAIW();document.addEventListener('click',aiOutside,true)}
+function aiOutside(e){if(!AIW.open||AIW.rec)return;const t=e.target;if(!t||!t.isConnected)return;if(t.closest('#aip,.aif,#modal,#toast,.lmenu,.lmi'))return;minAI()}
 function openAI(){AIW.open=true;AIW.cfg=!AIS.key;try{localStorage.setItem('az_aiopen','1')}catch(e){}drawAIW();setTimeout(()=>{const t=$('aiin');if(t&&!AIW.cfg&&window.innerWidth>640)t.focus()},200)}
 function minAI(){AIW.open=false;try{localStorage.setItem('az_aiopen','0')}catch(e){}drawAIW()}
 function aiScope(){if(AIW.scope!=='auto')return AIW.scope;if(R.v==='location')return 'l:'+R.id;if(R.v==='project')return 'p:'+R.id;if(R.v==='sub'||R.v==='machine'){const f=find(R.v,R.id);if(f&&f.l)return 'l:'+f.l.id}return 'all'}
