@@ -65,7 +65,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const clone=o=>JSON.parse(JSON.stringify(o));
 const $=id=>document.getElementById(id);
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),2800)}
-function blank(){return {id:uid(),name:'',brand:'',model:'',serial:'',placement:'',status:'Active',photos:[],
+function blank(){return {id:uid(),name:'',brand:'',model:'',serial:'',placement:'',status:'Active',photos:[],sp:{},
  eth:{avail:'No',net:'Not connected',type:'Static IP',ip:'',sub:'',gw:'',dns:'',port:'',mac:'',note:''},ups:{present:'No',brand:'',model:'',serial:'',condition:'Good',notes:''},
  boards:[],custom:[],cat:'Other / General',sec:{eth:true,ups:true,hdd:true,belt:true,parts:true},spec:{},specOn:{},notes:'',hdd:{has:'No',total:'',free:'',parts:[]},belt:{has:'No',length:'',width:'',tw:'',th:'',unit:'mm'}}}
 function mk(o){return Object.assign(blank(),o)}
@@ -82,7 +82,7 @@ function sample(){return {projects:[{id:uid(),name:'Sample Project',locations:[
  {id:uid(),name:'Dry Port',subs:[{id:uid(),name:'Warehouse 1',machines:[
    mk({name:'Under Vehicle Inspection System',brand:'Sample Brand',model:'UVIS-200',serial:'UV-200-0456',placement:'Main Gate Lane 1',status:'Faulty',eth:{avail:'Yes',ip:'192.168.1.50',port:'8080',mac:''}})]}]}]}]}}
 let S={projects:[]},PERSISTED=false,IDB_OK=false;
-function migrateData(d){d.projects.forEach(p=>(p.locations=p.locations||[]).forEach(l=>(l.subs=l.subs||[]).forEach(s=>(s.machines=s.machines||[]).forEach(m=>{delete m.gen;delete m.gens;m.boards=(m.boards||[]).map(b=>Object.assign({type:'Other'},b));m.photos=m.photos||[];m.custom=m.custom||[];m.notes=m.notes||'';m.cat=m.cat||'Other / General';m.sec=m.sec||{eth:true,ups:true,hdd:true,belt:true,parts:true};m.spec=m.spec||{};m.specOn=m.specOn||{};m.hdd=Object.assign({has:'No',total:'',free:'',parts:[]},m.hdd||{});m.hdd.parts=m.hdd.parts||[];m.belt=Object.assign({has:'No',length:'',width:'',tw:'',th:'',unit:'mm'},m.belt||{});m.eth=Object.assign({avail:'No',net:'Not connected',type:'Static IP',ip:'',sub:'',gw:'',dns:'',port:'',mac:'',note:''},m.eth||{});m.ups=m.ups||{present:'No',brand:'',model:'',serial:'',condition:'Good',notes:''}}))));return d}
+function migrateData(d){d.projects.forEach(p=>(p.locations=p.locations||[]).forEach(l=>(l.subs=l.subs||[]).forEach(s=>(s.machines=s.machines||[]).forEach(m=>{delete m.gen;delete m.gens;m.boards=(m.boards||[]).map(b=>Object.assign({type:'Other'},b));m.photos=m.photos||[];m.sp=m.sp||{};m.custom=m.custom||[];m.notes=m.notes||'';m.cat=m.cat||'Other / General';m.sec=m.sec||{eth:true,ups:true,hdd:true,belt:true,parts:true};m.spec=m.spec||{};m.specOn=m.specOn||{};m.hdd=Object.assign({has:'No',total:'',free:'',parts:[]},m.hdd||{});m.hdd.parts=m.hdd.parts||[];m.belt=Object.assign({has:'No',length:'',width:'',tw:'',th:'',unit:'mm'},m.belt||{});m.eth=Object.assign({avail:'No',net:'Not connected',type:'Static IP',ip:'',sub:'',gw:'',dns:'',port:'',mac:'',note:''},m.eth||{});m.ups=m.ups||{present:'No',brand:'',model:'',serial:'',condition:'Good',notes:''}}))));return d}
 const IDB={db:null,open(){return new Promise(res=>{try{const r=indexedDB.open('alizafar_db',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('snaps')};r.onsuccess=()=>{IDB.db=r.result;res(true)};r.onerror=()=>res(false);r.onblocked=()=>res(false)}catch(e){res(false)}})},
  tx(store,mode,fn){return new Promise((res,rej)=>{if(!IDB.db)return rej(new Error('nodb'));const t=IDB.db.transaction(store,mode);let r;try{r=fn(t.objectStore(store))}catch(e){return rej(e)}t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
  get:k=>IDB.tx('kv','readonly',s=>s.get(k)),set:(k,v)=>IDB.tx('kv','readwrite',s=>s.put(v,k)),
@@ -295,6 +295,9 @@ const fI=(lb,p,ph,t)=>`<label class="block"><span class="lb">${lb}</span><input 
 const fS=(lb,p,o)=>`<label class="block"><span class="lb">${lb}</span><select class="in" onchange="setD('${p}',this.value);refreshForm()">${o.map(x=>`<option ${getD(p)===x?'selected':''}>${x}</option>`).join('')}</select></label>`;
 const fT=(lb,p)=>`<label class="block sm:col-span-2"><span class="lb">${lb}</span><textarea class="in" rows="2" oninput="setD('${p}',this.value)">${esc(getD(p))}</textarea></label>`;
 const up=(id,multi,fn)=>`<label class="flex items-center justify-center gap-2 border-2 border-dashed border-slate-300 rounded-xl p-4 text-slate-500 cursor-pointer hover:bg-slate-50 min-h-[64px] text-center">📷 Tap to ${multi?'add photos':'add photo'} (camera / gallery)<input type="file" accept="image/*" ${multi?'multiple':''} class="hidden" onchange="${fn}(event${id!==''?",'"+id+"'":''})"></label>`;
+const SECLBL={eth:'Internet / Ethernet',ups:'UPS',hdd:'Hard disk',belt:'Conveyor belt',parts:'Spare parts',spec:'Category details',notes:'Notes'};
+const secPh=k=>{const a=(D.sp&&D.sp[k])||[];return `<div class="sm:col-span-2"><div class="lb">📷 Photos for ${SECLBL[k]} (optional)</div>${up(k,true,'pickSp')}<div class="flex flex-wrap gap-2 mt-2">${a.map((x,i)=>`<div class="relative"><img src="${x}" class="h-16 w-24 object-cover rounded-lg border"><button class="absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-6 h-6 text-xs" onclick="D.sp['${k}'].splice(${i},1);refreshForm()">✕</button></div>`).join('')}</div></div>`};
+async function pickSp(e,k){D.sp=D.sp||{};D.sp[k]=D.sp[k]||[];for(const f of e.target.files){try{D.sp[k].push(await compress(f))}catch(x){toast('Could not load the photo')}}refreshForm()}
 const secH=t=>`<div class="sm:col-span-2 mt-3 pt-3 border-t text-amber-700 font-bold uppercase text-xs tracking-widest">${t}</div>`;
 function refreshForm(){const b=$('mbody');if(!b)return;DIRTY=true;const sc=b.scrollTop;
  let _k=null,_s=0;const _cut=()=>{if(_k&&!secOn(D,_k))h=h.slice(0,_s)};
@@ -304,23 +307,23 @@ function refreshForm(){const b=$('mbody');if(!b)return;DIRTY=true;const sc=b.scr
  const CF=catOf(D).fields;if(CF.length){h+=secH(esc(D.cat)+' — details')+`<div class="sm:col-span-2 text-xs text-slate-500">Tick the details you want to record for this machine. A box appears for each ticked item.</div>`;
   CF.forEach(f=>{const on=!!D.specOn[f.k];h+=`<div class="sm:col-span-2 border rounded-lg px-2 py-2"><label class="flex items-center gap-2 font-semibold"><input type="checkbox" ${on?'checked':''} onchange="D.specOn['${f.k}']=this.checked;refreshForm()"> ${esc(f.l)}</label>`;
    if(on){const v=esc(D.spec[f.k]||'');h+=Array.isArray(f.t)?`<select class="in mt-2" onchange="D.spec['${f.k}']=this.value;DIRTY=true"><option value="">— choose —</option>${f.t.map(o=>`<option ${D.spec[f.k]===o?'selected':''}>${o}</option>`).join('')}</select>`:`<input class="in mt-2" type="${f.t==='d'?'date':f.t==='n'?'number':'text'}" value="${v}" oninput="D.spec['${f.k}']=this.value;DIRTY=true">`}
-   h+=`</div>`})}
+   h+=`</div>`});h+=secPh('spec')}
  h+=secH('Machine Photos')+`<div class="sm:col-span-2">${up('',true,'pickPhotos')}<div class="flex flex-wrap gap-2 mt-2">${D.photos.map((x,i)=>`<div class="relative"><img src="${x}" class="h-20 w-28 object-cover rounded-lg border"><button class="absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-6 h-6 text-xs" onclick="D.photos.splice(${i},1);refreshForm()">✕</button></div>`).join('')}</div></div>`;
  _cut();_k='eth';_s=h.length;h+=secH('Internet / Ethernet')+fS('Ethernet port available on machine','eth.avail',['No','Yes']);
  if(D.eth.avail==='Yes')h+=fS('Internet on this port','eth.net',ETH_NET);
  if(D.eth.avail==='Yes'&&D.eth.net!=='Not connected')h+=fS('Connection type','eth.type',['Static IP','DHCP (automatic)'])+fI('IP address','eth.ip','192.168.1.10')+fI('Subnet mask','eth.sub','255.255.255.0')+fI('Gateway','eth.gw','192.168.1.1')+fI('DNS','eth.dns','8.8.8.8')+fI('MAC address','eth.mac','AA:BB:CC:DD:EE:FF')+fI('Software / remote port','eth.port','e.g. 8080')+fT('Network notes (switch, cable, VLAN…)','eth.note');
-  _cut();_k='ups';_s=h.length;h+=secH('UPS Details')+fS('UPS present','ups.present',['No','Yes']);
+  h+=secPh('eth');_cut();_k='ups';_s=h.length;h+=secH('UPS Details')+fS('UPS present','ups.present',['No','Yes']);
  if(D.ups.present==='Yes')h+=fI('UPS brand','ups.brand')+fI('UPS model','ups.model')+fI('UPS serial','ups.serial')+fS('UPS condition','ups.condition',['Good','Weak Battery','Faulty'])+fT('UPS notes','ups.notes');
- _cut();_k='parts';_s=h.length;h+=secH('Spare Parts &amp; Internal Components')+`<div class="sm:col-span-2 grid gap-3"><div class="text-xs text-slate-500">Add the X-Ray generator, X-Ray tube, boards, power supply etc. here, each with its own serial number. If there is more than one, add a separate entry for each.</div>${D.boards.map((b,i)=>`<div class="border rounded-xl p-3 bg-slate-50 grid sm:grid-cols-2 gap-2">${fS('Type','boards.'+i+'.type',PART_TYPES)}${fI('Name','boards.'+i+'.name','e.g. X-Ray Generator 1')}${fI('Model','boards.'+i+'.model')}${fI('Serial','boards.'+i+'.serial')}
+ h+=secPh('ups');_cut();_k='parts';_s=h.length;h+=secH('Spare Parts &amp; Internal Components')+`<div class="sm:col-span-2 grid gap-3"><div class="text-xs text-slate-500">Add the X-Ray generator, X-Ray tube, boards, power supply etc. here, each with its own serial number. If there is more than one, add a separate entry for each.</div>${D.boards.map((b,i)=>`<div class="border rounded-xl p-3 bg-slate-50 grid sm:grid-cols-2 gap-2">${fS('Type','boards.'+i+'.type',PART_TYPES)}${fI('Name','boards.'+i+'.name','e.g. X-Ray Generator 1')}${fI('Model','boards.'+i+'.model')}${fI('Serial','boards.'+i+'.serial')}
   <div class="sm:col-span-2 flex flex-wrap items-center gap-2">${up('boards.'+i+'.photo',false,'pickPhoto')}${b.photo?`<img src="${b.photo}" class="h-16 w-24 object-cover rounded-lg border">`:''}<button class="btn btn-s btn-d" onclick="D.boards.splice(${i},1);refreshForm()">Remove part</button></div></div>`).join('')}
   <button class="btn" onclick="D.boards.push({id:uid(),type:'X-Ray Generator',name:'',model:'',serial:'',photo:''});refreshForm()">＋ Add spare part / component</button></div>`;
- _cut();_k='hdd';_s=h.length;h+=secH('Hard Disk / Storage')+fS('Hard disk / PC storage','hdd.has',['No','Yes']);
+ h+=secPh('parts');_cut();_k='hdd';_s=h.length;h+=secH('Hard Disk / Storage')+fS('Hard disk / PC storage','hdd.has',['No','Yes']);
  if(D.hdd.has==='Yes'){h+=fI('Total disk size (GB)','hdd.total','e.g. 500','number')+fI('Total free space (GB)','hdd.free','e.g. 120','number')+`<div class="sm:col-span-2 grid gap-2"><div class="text-xs text-slate-500">Add each partition (C:, D:, E: ...) with its size and free space.</div>${D.hdd.parts.map((x,i)=>`<div class="border rounded-xl p-3 bg-slate-50 grid grid-cols-3 gap-2 items-end">${fI('Partition','hdd.parts.'+i+'.name','C:')}${fI('Size (GB)','hdd.parts.'+i+'.size','','number')}${fI('Free (GB)','hdd.parts.'+i+'.free','','number')}<button class="btn btn-s btn-d col-span-3" onclick="D.hdd.parts.splice(${i},1);refreshForm()">Remove partition</button></div>`).join('')}<button class="btn" onclick="D.hdd.parts.push({name:'',size:'',free:''});refreshForm()">＋ Add partition</button></div>`}
- _cut();_k='belt';_s=h.length;h+=secH('Conveyor Belt Size')+fS('Conveyor belt','belt.has',['No','Yes']);
+ h+=secPh('hdd');_cut();_k='belt';_s=h.length;h+=secH('Conveyor Belt Size')+fS('Conveyor belt','belt.has',['No','Yes']);
  if(D.belt.has==='Yes')h+=fS('Unit','belt.unit',['mm','cm','inch'])+`<span></span>`+fI('Belt length','belt.length','','number')+fI('Belt width','belt.width','','number')+fI('Tunnel width','belt.tw','','number')+fI('Tunnel height','belt.th','','number');
- _cut();_k=null;h+=secH('Custom Fields')+`<div class="sm:col-span-2 grid gap-2">${D.custom.map((c,i)=>`<div class="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">${fI('Label','custom.'+i+'.label','e.g. Firmware')}${fI('Value','custom.'+i+'.value')}<button class="btn btn-s btn-d" onclick="D.custom.splice(${i},1);refreshForm()">✕</button></div>`).join('')}
+ h+=secPh('belt');_cut();_k=null;h+=secH('Custom Fields')+`<div class="sm:col-span-2 grid gap-2">${D.custom.map((c,i)=>`<div class="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">${fI('Label','custom.'+i+'.label','e.g. Firmware')}${fI('Value','custom.'+i+'.value')}<button class="btn btn-s btn-d" onclick="D.custom.splice(${i},1);refreshForm()">✕</button></div>`).join('')}
   <button class="btn" onclick="D.custom.push({label:'',value:''});refreshForm()">＋ Add custom field</button></div></div>`;
- h+=secH('Notes')+`<label class="block sm:col-span-2"><textarea class="in" rows="4" placeholder="Any extra notes about this machine…" oninput="setD('notes',this.value)">${esc(D.notes)}</textarea></label>`;
+ h+=secH('Notes')+`<label class="block sm:col-span-2"><textarea class="in" rows="4" placeholder="Any extra notes about this machine…" oninput="setD('notes',this.value)">${esc(D.notes)}</textarea></label>`+secPh('notes');
  b.innerHTML=h;b.scrollTop=sc}
 function compress(file,max=900,q=.72){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{let w=im.width,h=im.height,k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);res(c.toDataURL('image/jpeg',q))};im.src=r.result};r.readAsDataURL(file)})}
 async function pickPhotos(e){for(const f of e.target.files){try{D.photos.push(await compress(f))}catch(x){toast('Could not load the photo')}}refreshForm()}
@@ -355,22 +358,29 @@ function hddLine(m){const h=m.hdd;if(!secOn(m,'hdd')||!h||h.has!=='Yes')return '
 function partLine(m){if(!secOn(m,'hdd'))return '';return ((m.hdd&&m.hdd.parts)||[]).map(x=>`${x.name||'?'}: ${nz(x.size)!=null?nz(x.size):'?'} GB (free ${nz(x.free)!=null?nz(x.free):'?'} GB)`).join('; ')}
 function beltLine(m){const b=m.belt;if(!secOn(m,'belt')||!b||b.has!=='Yes')return '—';const u=' '+b.unit,p=[];if(b.length)p.push('Length '+b.length+u);if(b.width)p.push('Width '+b.width+u);if(b.tw||b.th)p.push('Tunnel '+(b.tw||'?')+' × '+(b.th||'?')+u);return p.join(', ')||'Yes'}
 function partsTable(m){const P=(m.hdd&&m.hdd.parts)||[];return P.length?`<div class="tw"><table><tr><th>Partition</th><th>Size</th><th>Free</th><th>Used</th></tr>${P.map(x=>`<tr><td>${esc(x.name||'—')}</td><td>${gb(x.size)}</td><td>${gb(x.free)}</td><td>${usedGB(x.size,x.free)}</td></tr>`).join('')}</table></div>`:''}
-function machineBlock(m,c,app,o){const NP=o&&o.photos===false,NS=o&&o.parts===false;const z=app?' onclick="zoom(this.src)" style="cursor:zoom-in"':'';
+const spPh=(m,k,z)=>{const a=(m.sp&&m.sp[k])||[];return a.length?`<div class="ph" style="padding:6px 0">${a.map(x=>`<img src="${x}"${z||''}>`).join('')}</div>`:''};
+function photoBlockM(m){const parts=[];if(m.photos&&m.photos.length)parts.push(['Machine photos',m.photos]);Object.keys(SECLBL).forEach(k=>{const a=(m.sp&&m.sp[k])||[];if(a.length)parts.push([SECLBL[k],a])});
+ return parts.map(([t,a])=>`<div class="tt">📷 ${esc(m.name)} — ${esc(t)}</div><div class="ph" style="padding:6px 0">${a.map(x=>`<img src="${x}">`).join('')}</div>`).join('')}
+function machineBlock(m,c,app,o){const NP=o&&o.pp===false,NS=o&&o.parts===false;const z=app?' onclick="zoom(this.src)" style="cursor:zoom-in"':'';
  let h=`<div class="m"><div class="mh"><div><h3>${esc(m.name)}</h3><div class="ctx">${ctxOf(c)}</div></div>${badge(m.status)}</div><div class="cols">`;
- if(m.photos.length&&!NP)h+=`<div class="sc full"><div class="st">Photos</div><div class="ph">${m.photos.map(x=>`<img src="${x}"${z}>`).join('')}</div></div>`;
+ if(m.photos.length)h+=`<div class="sc full"><div class="st">Photos</div><div class="ph">${m.photos.map(x=>`<img src="${x}"${z}>`).join('')}</div></div>`;
  h+=sc('Basic Info',kv('Category',m.cat)+kv('Brand',m.brand)+kv('Model',m.model)+kv('Serial No',m.serial)+kv('Exact placement',m.placement)+kv('Status',m.status));
- {const sr=specRows(m);if(sr.length)h+=sc(esc(m.cat)+' — Details',sr.map(x=>kv(x[0],x[1])).join(''))}
- if(secOn(m,'eth'))h+=sc('Internet / Ethernet',kv('Ethernet port available',m.eth.avail)+(m.eth.avail==='Yes'?kv('Internet',m.eth.net)+(ethOn(m)?kv('Connection type',m.eth.type)+kv('IP address',m.eth.ip)+kv('Subnet mask',m.eth.sub)+kv('Gateway',m.eth.gw)+kv('DNS',m.eth.dns)+kv('MAC address',m.eth.mac)+kv('Port',m.eth.port)+kv('Network notes',m.eth.note):''):''));
- if(secOn(m,'ups'))h+=sc('UPS',kv('UPS present',m.ups.present)+(m.ups.present==='Yes'?kv('Brand',m.ups.brand)+kv('Model',m.ups.model)+kv('Serial',m.ups.serial)+kv('Condition',m.ups.condition)+kv('Notes',m.ups.notes):''));
- if(secOn(m,'hdd')&&m.hdd.has==='Yes')h+=sc('Hard Disk / Storage',kv('Total size',gb(m.hdd.total))+kv('Free space',gb(m.hdd.free))+kv('Used',usedGB(m.hdd.total,m.hdd.free))+partsTable(m),m.hdd.parts.length>0);
- if(secOn(m,'belt')&&m.belt.has==='Yes')h+=sc('Conveyor Belt Size',kv('Belt length',m.belt.length?m.belt.length+' '+m.belt.unit:'')+kv('Belt width',m.belt.width?m.belt.width+' '+m.belt.unit:'')+kv('Tunnel width',m.belt.tw?m.belt.tw+' '+m.belt.unit:'')+kv('Tunnel height',m.belt.th?m.belt.th+' '+m.belt.unit:''));
+ {const sr=specRows(m);if(sr.length)h+=sc(esc(m.cat)+' — Details',sr.map(x=>kv(x[0],x[1])).join('')+spPh(m,'spec',z))}
+ if(secOn(m,'eth'))h+=sc('Internet / Ethernet',kv('Ethernet port available',m.eth.avail)+(m.eth.avail==='Yes'?kv('Internet',m.eth.net)+(ethOn(m)?kv('Connection type',m.eth.type)+kv('IP address',m.eth.ip)+kv('Subnet mask',m.eth.sub)+kv('Gateway',m.eth.gw)+kv('DNS',m.eth.dns)+kv('MAC address',m.eth.mac)+kv('Port',m.eth.port)+kv('Network notes',m.eth.note):''):'')+spPh(m,'eth',z));
+ if(secOn(m,'ups'))h+=sc('UPS',kv('UPS present',m.ups.present)+(m.ups.present==='Yes'?kv('Brand',m.ups.brand)+kv('Model',m.ups.model)+kv('Serial',m.ups.serial)+kv('Condition',m.ups.condition)+kv('Notes',m.ups.notes):'')+spPh(m,'ups',z));
+ if(secOn(m,'hdd')&&m.hdd.has==='Yes')h+=sc('Hard Disk / Storage',kv('Total size',gb(m.hdd.total))+kv('Free space',gb(m.hdd.free))+kv('Used',usedGB(m.hdd.total,m.hdd.free))+partsTable(m)+spPh(m,'hdd',z),m.hdd.parts.length>0);
+ if(secOn(m,'belt')&&m.belt.has==='Yes')h+=sc('Conveyor Belt Size',kv('Belt length',m.belt.length?m.belt.length+' '+m.belt.unit:'')+kv('Belt width',m.belt.width?m.belt.width+' '+m.belt.unit:'')+kv('Tunnel width',m.belt.tw?m.belt.tw+' '+m.belt.unit:'')+kv('Tunnel height',m.belt.th?m.belt.th+' '+m.belt.unit:'')+spPh(m,'belt',z));
  if(m.custom.length)h+=sc('Custom Fields',m.custom.map(x=>kv(x.label,x.value)).join(''));
- if(m.boards.length&&!NS&&secOn(m,'parts'))h+=sc(`Spare Parts &amp; Components (${m.boards.length})`,`<div class="tw"><table><tr><th>Type</th><th>Name</th><th>Model</th><th>Serial</th><th>Photo</th></tr>${m.boards.map(b=>`<tr><td>${esc(b.type)}</td><td>${esc(b.name)}</td><td>${esc(b.model)}</td><td>${esc(b.serial)}</td><td>${b.photo&&!NP?`<img src="${b.photo}" style="height:46px;border-radius:4px"${z}>`:'—'}</td></tr>`).join('')}</table></div>`,true);
- if(m.notes)h+=sc('Notes',`<div style="padding:8px 0;white-space:pre-wrap;font-size:14px">${esc(m.notes)}</div>`,true);
+ if(m.boards.length&&!NS&&secOn(m,'parts'))h+=sc(`Spare Parts &amp; Components (${m.boards.length})`,`<div class="tw"><table><tr><th>Type</th><th>Name</th><th>Model</th><th>Serial</th><th>Photo</th></tr>${m.boards.map(b=>`<tr><td>${esc(b.type)}</td><td>${esc(b.name)}</td><td>${esc(b.model)}</td><td>${esc(b.serial)}</td><td>${b.photo&&!NP?`<img src="${b.photo}" style="height:46px;border-radius:4px"${z}>`:'—'}</td></tr>`).join('')}</table></div>`+spPh(m,'parts',z),true);
+ if(m.notes||spPh(m,'notes'))h+=sc('Notes',`<div style="padding:8px 0;white-space:pre-wrap;font-size:14px">${esc(m.notes)}</div>`+spPh(m,'notes',z),true);
  return h+`</div></div>`}
-function scopeInfo(lv,id,o){let it=machinesIn(lv,id);if(o&&o.ids)it=it.filter(x=>o.ids.includes(x.m.id));const f=find(lv,id)||{};const title=lv==='machine'?f.m.name:lv==='sub'?f.s.name:lv==='location'?f.l.name:f.p.name;
+function trimM(m,o){if(!o||!o.inc)return m;const I=o.inc,c=Object.assign({},m);c.sec=Object.assign({},m.sec);const sp={};
+ ['eth','ups','hdd','belt','parts'].forEach(k=>{if(!I[k].i)c.sec[k]=false});
+ if(!I.spec.i){c.spec={};c.specOn={};c.custom=[]}if(!I.notes.i)c.notes='';c.photos=I.mphotos?m.photos:[];
+ Object.keys(SECLBL).forEach(k=>{if(I[k].i&&I[k].p&&m.sp&&m.sp[k])sp[k]=m.sp[k]});c.sp=sp;return c}
+function scopeInfo(lv,id,o){let it=machinesIn(lv,id);if(o&&o.ids)it=it.filter(x=>o.ids.includes(x.m.id));if(o&&o.inc)it=it.map(x=>Object.assign({},x,{m:trimM(x.m,o)}));const f=find(lv,id)||{};const title=lv==='machine'?f.m.name:lv==='sub'?f.s.name:lv==='location'?f.l.name:f.p.name;
  const label={project:'Project',location:'Location',sub:'Building / Spot',machine:'Machine Profile'}[lv];return{it,title,label,f}}
-function machineTable(m,c,o){const NP=o&&o.photos===false,NS=o&&o.parts===false;
+function machineTable(m,c,o){const NP=o&&o.pp===false,NS=o&&o.parts===false;
  const row=(a,b)=>`<tr><td style="width:34%;color:#475569;font-weight:600">${esc(a)}</td><td>${esc(b||'—')}</td></tr>`,sec=t=>`<tr><td colspan="2" class="sec">${t}</td></tr>`;
  let r=sec('Basic Info')+row('Category',m.cat)+row('Brand',m.brand)+row('Model',m.model)+row('Serial No',m.serial)+row('Exact placement',m.placement)+row('Status',m.status);
  {const sr=specRows(m);if(sr.length)r+=sec(esc(m.cat)+' — Details')+sr.map(x=>row(x[0],x[1])).join('')}
@@ -384,7 +394,7 @@ function machineTable(m,c,o){const NP=o&&o.photos===false,NS=o&&o.parts===false;
  let h=`<div class="m"><div class="mh"><div><h3>${esc(m.name)}</h3><div class="ctx">${ctxOf(c)}</div></div>${badge(m.status)}</div><table class="dt"><tr><th>Field</th><th>Details</th></tr>${r}</table>`;
  if(m.hdd.has==='Yes'&&m.hdd.parts.length)h+=`<div class="tt">Partitions</div>${partsTable(m)}`;
  if(m.boards.length&&!NS&&secOn(m,'parts'))h+=`<div class="tt">Spare Parts &amp; Components (${m.boards.length})</div><div class="tw"><table class="dt"><tr><th>Type</th><th>Name</th><th>Model</th><th>Serial</th>${NP?'':'<th>Photo</th>'}</tr>${m.boards.map(b=>`<tr><td>${esc(b.type)}</td><td>${esc(b.name)}</td><td>${esc(b.model)}</td><td>${esc(b.serial)}</td>${NP?'':`<td>${b.photo?`<img src="${b.photo}" style="height:40px;border-radius:4px">`:'—'}</td>`}</tr>`).join('')}</table></div>`;
- if(m.photos.length&&!NP)h+=`<div class="tt">Photos</div><div class="ph" style="padding:6px 0">${m.photos.map(x=>`<img src="${x}">`).join('')}</div>`;
+ h+=photoBlockM(m);
  return h+`</div>`}
 function detailBits(m){const o=[];if(secOn(m,'eth'))o.push('Ethernet port: '+m.eth.avail+(m.eth.avail==='Yes'&&m.eth.net?' — '+m.eth.net:''));if(secOn(m,'eth')&&ethOn(m)){const n=[m.eth.ip&&'IP '+m.eth.ip,m.eth.sub&&'Mask '+m.eth.sub,m.eth.gw&&'GW '+m.eth.gw,m.eth.dns&&'DNS '+m.eth.dns,m.eth.mac&&'MAC '+m.eth.mac].filter(Boolean);if(n.length)o.push(n.join(' · '))}
  if(secOn(m,'ups'))o.push('UPS: '+(m.ups.present==='Yes'?[m.ups.brand,m.ups.model].filter(Boolean).join(' ')||'Yes':'No'));
@@ -398,7 +408,7 @@ function partsTbl(items){const pr=[];items.forEach(x=>secOn(x.m,'parts')&&x.m.bo
 function scopeBody(lv,id,o){const {it}=scopeInfo(lv,id,o);const T=o&&o.fmt==='table';if(lv==='machine')return T?machineTable(it[0].m,it[0],o):machineBlock(it[0].m,it[0],false,o);
  const NS=o&&o.parts===false;const LG=groupItems(it,(o&&o.arr)||'loc');let h='';
  LG.forEach(L=>{h+=`<h2 class="loc">📍 ${esc(L.l.name)}</h2>`;L.groups.forEach(g=>{if(g.title)h+=`<h3 class="sub">${esc(g.title)} <small>(${g.items.length})</small></h3>`;
-  h+=T?tableFor(g.items,o)+(NS?'':partsTbl(g.items)):g.items.map(x=>machineBlock(x.m,x,false,o)).join('')})});
+  h+=T?tableFor(g.items,o)+(NS?'':partsTbl(g.items))+g.items.map(x=>photoBlockM(x.m)).join(''):g.items.map(x=>machineBlock(x.m,x,false,o)).join('')})});
  return h||'<p>No machines.</p>'}
 function heroHTML(lv,id,o){const {it,title,label}=scopeInfo(lv,id,o);const d=new Date().toLocaleString();return `<div class="hero"><div class="t">ALI ZAFAR — MACHINE &amp; ASSET PROFILE</div><h1>${esc(label)}: ${esc(title)}</h1><p>${it.length} machine(s) · ${esc(d)}</p></div>`}
 function buildPage(lv,id,o){const {title}=scopeInfo(lv,id,o);
@@ -445,7 +455,8 @@ function exportCSV(lv,id){const {it,title}=scopeInfo(lv,id);const H=['Project','
  download(`AliZafar_${slug(title)}.csv`,'﻿'+[H,...rows].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8');toast('CSV downloaded — opens in Excel')}
 
 /* ---------- share options dialog ---------- */
-const SH={fmt:'card',photos:true,parts:true,arr:'cat',ids:new Set()};
+const mkInc=v=>{const I={mphotos:v};Object.keys(SECLBL).forEach(k=>I[k]={i:v,p:v});return I};
+const SH={fmt:'card',arr:'cat',ids:new Set(),inc:mkInc(true)};
 const SHK={pdf:['Share as PDF','Create PDF'],docx:['Share as Word file','Create Word file'],xlsx:['Share as Excel file','Create Excel file'],html:['Download HTML file','Download'],wa:['WhatsApp text','Copy text']};
 function shareOpts(lv,id,kind){const all=machinesIn(lv,id);if(!all.length){toast('No machines to share');return}
  kind=kind||SH.kind||'pdf';SH.lv=lv;SH.id=id;SH.kind=kind;SH.ids=new Set(all.map(x=>x.m.id));SH.arr=VIEWMODE==='flat'?'none':VIEWMODE;
@@ -456,9 +467,11 @@ function drawShare(){const b=$('mbody');if(!b)return;const all=machinesIn(SH.lv,
  let h=`<div class="grid gap-4"><div><div class="lb">Format</div><div class="seg">${[['pdf','PDF'],['docx','Word'],['xlsx','Excel'],['html','HTML'],['wa','Text']].map(([v,t])=>`<button class="${k===v?'on':''}" onclick="shKind('${v}')">${t}</button>`).join('')}</div><div class="text-xs text-slate-500 mt-1">${({pdf:'A PDF file to send or print',docx:'A Word file, arranged in tables',xlsx:'An Excel file (one sheet per folder)',html:'A web page file that opens in any browser',wa:'Plain text to paste into WhatsApp'})[k]}</div></div>`;
  if(all.length>1||SH.lv!=='machine')h+=`<div><div class="lb">Arrange by</div>${radio('sha',SH.arr,[['cat','📁 Category folders','Baggage, Body scanners, Supporting devices…'],['loc','🚪 Exact location','Terminal, K9, Warehouse…'],['none','☰ One list','No grouping']],'shSet')}</div>`;
  if(k==='pdf'||k==='html')h+=`<div><div class="lb">Layout</div>${radio('shf',SH.fmt,[['card','🗂 Profile cards','Photos and sections, like the app'],['table','📋 Data table','Compact rows and columns']],'shFmt')}</div>`;
- h+=`<div class="grid gap-2"><label class="flex items-start gap-2"><input class="mt-1" type="checkbox" ${SH.parts?'checked':''} onchange="SH.parts=this.checked"> <span><b>Include spare parts details</b><div class="text-xs text-slate-500">Which part is fitted in which machine, with model and serial number. Untick to share only the machine details.</div></span></label>`;
- if(k==='pdf'||k==='html')h+=`<label class="flex items-center gap-2"><input type="checkbox" ${SH.photos?'checked':''} onchange="SH.photos=this.checked"> Include photos</label>`;
- h+=`</div>`;
+ const PH=(k==='pdf'||k==='html');
+ h+=`<div><div class="flex items-center justify-between mb-1"><div class="lb" style="margin:0">Additional information — tick what to include</div><div class="flex gap-2"><button class="btn btn-s" style="min-height:32px" onclick="SH.inc=mkInc(true);drawShare()">All</button><button class="btn btn-s" style="min-height:32px" onclick="SH.inc=mkInc(false);drawShare()">Basic only</button></div></div><div class="text-xs text-slate-500 mb-2">Basic info (name, category, brand, model, serial, exact location, status) is always included.</div><div class="grid gap-1">`;
+ Object.keys(SECLBL).forEach(q=>{const x=SH.inc[q];h+=`<div class="flex items-center justify-between gap-2 border rounded-lg px-3 py-2"><label class="flex items-center gap-2 font-semibold"><input type="checkbox" ${x.i?'checked':''} onchange="SH.inc['${q}'].i=this.checked;drawShare()"> ${SECLBL[q]}</label>${PH?`<label class="flex items-center gap-1 text-xs ${x.i?'':'text-slate-400'}"><input type="checkbox" ${x.p&&x.i?'checked':''} ${x.i?'':'disabled'} onchange="SH.inc['${q}'].p=this.checked"> 📷 photos</label>`:''}</div>`});
+ if(PH)h+=`<div class="flex items-center justify-between gap-2 border rounded-lg px-3 py-2"><label class="flex items-center gap-2 font-semibold"><input type="checkbox" ${SH.inc.mphotos?'checked':''} onchange="SH.inc.mphotos=this.checked"> Machine photos</label></div>`;
+ h+=`</div></div>`;
  if(all.length>1){h+=`<div><div class="flex items-center justify-between mb-1"><div class="lb">Machines to include (${SH.ids.size} of ${all.length})</div><div class="flex gap-2"><button class="btn btn-s" onclick="shAll(true)">All</button><button class="btn btn-s" onclick="shAll(false)">None</button></div></div><div class="border rounded-xl p-2 max-h-64 overflow-y-auto">`;
   GROUPS.forEach(g=>{const its=all.filter(x=>grpOf(x.m)===g);if(!its.length)return;const allOn=its.every(x=>SH.ids.has(x.m.id));
    h+=`<label class="flex items-center gap-2 mt-2 font-bold text-amber-700 uppercase text-xs"><input type="checkbox" ${allOn?'checked':''} onchange="shGrp('${g.k}',this.checked)"> ${g.ic} ${g.n} (${its.length})</label>`;
@@ -470,7 +483,7 @@ function shAll(v){SH.ids=new Set(v?machinesIn(SH.lv,SH.id).map(x=>x.m.id):[]);dr
 function shTog(id,v){v?SH.ids.add(id):SH.ids.delete(id);drawShare()}
 function shGrp(k,v){machinesIn(SH.lv,SH.id).filter(x=>grpOf(x.m).k===k).forEach(x=>v?SH.ids.add(x.m.id):SH.ids.delete(x.m.id));drawShare()}
 function runShare(){if(!SH.ids.size){toast('Select at least one machine');return}
- const {lv,id,kind}=SH,o={fmt:SH.fmt,photos:SH.photos,parts:SH.parts,arr:SH.arr,ids:[...SH.ids]};closeModal();
+ const {lv,id,kind}=SH,o={fmt:SH.fmt,inc:SH.inc,parts:SH.inc.parts.i,pp:SH.inc.parts.p&&SH.inc.parts.i,arr:SH.arr,ids:[...SH.ids]};closeModal();
  ({pdf:pdfIt,html:exportHTML,docx:exportDOCX,xlsx:exportXLSX,wa:copyText})[kind](lv,id,o)}
 
 /* ---------- Word / Excel export ---------- */
