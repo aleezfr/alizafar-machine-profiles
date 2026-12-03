@@ -35,6 +35,24 @@ main{min-width:0}
 @media print{.noprint{display:none!important}aside{display:none!important}main{margin:0!important;padding:0!important}body{background:#fff}}
 .seg{display:flex;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#fff}.seg button{flex:1;border:0;background:transparent;padding:8px 6px;font-weight:600;font-size:13px;color:#475569;cursor:pointer;min-height:36px}.seg button+button{border-left:1px solid #e2e8f0}.seg button.on{background:#14202e;color:#fff}.lmi{display:block;width:100%;text-align:left;padding:12px 14px;border:0;background:#fff;font-weight:600;font-size:14px;cursor:pointer;min-height:44px}.lmi+.lmi{border-top:1px solid #e2e8f0}.lmi:hover{background:#f8fafc}
 .sb2{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0}.sb2>*:nth-child(-n+3){grid-column:span 2}.sb2>*:nth-child(n+4){grid-column:span 3}@media(min-width:768px){.sb2{display:flex;flex-wrap:wrap}}
+.aif{position:fixed;right:16px;bottom:16px;z-index:40;width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#fbbf24,#d97706);color:#fff;font-size:28px;box-shadow:0 10px 28px rgba(0,0,0,.4);border:0;cursor:pointer;display:grid;place-items:center;transition:transform .15s}.aif:hover{transform:scale(1.06)}
+.aibadge{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;border-radius:10px;background:#dc2626;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 5px}
+.aip{position:fixed;z-index:45;right:16px;bottom:16px;width:430px;max-width:calc(100vw - 32px);height:min(700px,calc(100vh - 32px));background:#fff;border-radius:20px;box-shadow:0 24px 70px rgba(15,23,42,.5);display:flex;flex-direction:column;overflow:hidden;transform:translateY(24px) scale(.97);opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}.aip.on{transform:none;opacity:1;pointer-events:auto}
+.aih{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:linear-gradient(135deg,#14202e,#243b55);color:#fff}.aitt{display:flex;align-items:center;gap:10px}.aiav{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#fbbf24,#d97706);display:grid;place-items:center;font-size:20px}.aitl{font-weight:800;font-size:16px;color:#fbbf24;letter-spacing:.3px}.aist{font-size:11px;color:#94a3b8}
+.aihb{display:flex;gap:4px}.aihb button{width:36px;height:36px;border-radius:10px;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:16px;cursor:pointer}.aihb button:hover{background:rgba(255,255,255,.2)}
+.aimsgs{flex:1;overflow-y:auto;padding:14px;background:#f1f5f9;display:flex;flex-direction:column;gap:10px}
+.aim{display:flex}.aim.me{justify-content:flex-end}.aib{max-width:88%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}.aim.me .aib{background:#14202e;color:#fff;border-bottom-right-radius:4px}.aim.ai .aib{background:#fff;color:#0f172a;border-bottom-left-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.aifl{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}.aifl span{background:rgba(255,255,255,.15);border-radius:8px;padding:2px 8px;font-size:12px}
+.aidots{display:inline-flex;gap:4px;padding:4px 2px}.aidots i{width:7px;height:7px;border-radius:50%;background:#94a3b8;animation:aid 1.2s infinite}.aidots i:nth-child(2){animation-delay:.2s}.aidots i:nth-child(3){animation-delay:.4s}@keyframes aid{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.aiprop{margin-top:10px;border-top:1px solid #e2e8f0;padding-top:8px}.aipt{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#b45309;margin-bottom:4px}.aipi{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:13px}.aipi input{margin-top:3px}.aisub{color:#64748b;font-size:12px}.aith{height:56px;width:76px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;float:left;margin-right:8px}
+.aiact{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.aiok{margin-top:8px;font-weight:700;color:#15803d;font-size:13px}
+.aicomp{padding:8px 10px 10px;background:#fff;border-top:1px solid #e2e8f0}.aiscope{display:flex;align-items:center;gap:8px;margin-bottom:6px}.aiscope select{flex:1;min-width:0;border:1px solid #e2e8f0;border-radius:10px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#334155}.aisn{font-size:11px;color:#64748b;white-space:nowrap}
+.aiatt{display:flex;gap:6px;flex-wrap:wrap}.aichipf{display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;border-radius:10px;padding:3px 6px;margin-bottom:6px;font-size:12px}.aichipf img{height:26px;width:26px;object-fit:cover;border-radius:6px}.aichipf button{border:0;background:transparent;color:#64748b;cursor:pointer}
+.aibox{display:flex;align-items:flex-end;gap:6px;background:#f1f5f9;border-radius:22px;padding:6px}.aibox textarea{flex:1;border:0;background:transparent;resize:none;outline:none;padding:8px 6px;font-size:15px;max-height:120px;line-height:1.35}.aiclip{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font-size:19px}.aiclip:hover{background:#e2e8f0}.aisend{width:40px;height:40px;border-radius:50%;border:0;background:linear-gradient(135deg,#fbbf24,#d97706);color:#fff;font-size:17px;cursor:pointer}.aisend:disabled{opacity:.5}
+.aiempty{margin:auto;text-align:center;padding:10px}.aibig{font-size:44px}.aihello{font-weight:800;font-size:18px;margin-top:4px}.aihint{color:#64748b;font-size:13px;margin:6px 0 12px}.aichip{display:block;width:100%;text-align:left;border:1px solid #e2e8f0;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:13px;cursor:pointer}.aichip:hover{border-color:#f59e0b;background:#fffbeb}
+.aicfg{display:grid;gap:12px;font-size:13px}.aicard{background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;padding:12px}.aicard ol{list-style:decimal;padding-left:18px;margin-top:6px;display:grid;gap:3px}
+@media(max-width:640px){.aip{right:0;left:0;bottom:0;width:100%;max-width:none;height:90vh;border-radius:20px 20px 0 0}.aif{right:14px;bottom:14px}}
+@media print{#aiw{display:none!important}}
 </style>
 <link rel="stylesheet" href="app.css">
 </head>
@@ -124,7 +142,7 @@ function goUp(){const f=find(R.v,R.id);if(!f)return go('dash');if(R.v==='machine
 const subLbl=s=>s&&s.name!=='General'?s.name:'';
 const ctxOf=c=>[c.p.name,c.l.name,subLbl(c.s)].filter(Boolean).map(esc).join(' › ');
 window.addEventListener('popstate',e=>{if(!$('modal').classList.contains('hidden')){try{history.pushState({v:R.v,id:R.id},'')}catch(x){}tryClose();return}const st=e.state||{v:'dash'};go(st.v||'dash',st.id,true)});
-function render(){const hb=$('hb');if(hb)hb.classList.toggle('hidden',R.v==='dash');nav();$('main').innerHTML=({dash:vDash,project:vProject,location:vLocation,sub:vSub,machine:vMachine}[R.v]||vDash)()}
+function render(){const hb=$('hb');if(hb)hb.classList.toggle('hidden',R.v==='dash');nav();$('main').innerHTML=({dash:vDash,project:vProject,location:vLocation,sub:vSub,machine:vMachine}[R.v]||vDash)();if(typeof drawAIScope==='function')drawAIScope()}
 let OPEN={};try{OPEN=JSON.parse(localStorage.getItem('sitepro_open')||'{}')}catch(e){}
 function tg(id){OPEN[id]=!OPEN[id];try{localStorage.setItem('sitepro_open',JSON.stringify(OPEN))}catch(e){}nav()}
 function openPath(){if(R.v==='dash')return;const f=find(R.v,R.id);if(!f)return;if(f.p)OPEN[f.p.id]=1;if(f.l)OPEN[f.l.id]=1;try{localStorage.setItem('sitepro_open',JSON.stringify(OPEN))}catch(e){}}
@@ -539,60 +557,125 @@ function backupFile(){const d=new Date(),pad=n=>String(n).padStart(2,'0');return
 async function downloadBackup(){const {name,text}=backupFile();const file=new File([text],name,{type:'application/json'});
  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});localStorage.setItem('az_lastbackup',String(Date.now()));toast('Backup shared');render();return}}catch(e){if(e.name==='AbortError')return}
  download(name,text,'application/json');localStorage.setItem('az_lastbackup',String(Date.now()));toast('Backup file downloaded');render()}
-/* ---------- AI assistant (Gemini, user's own free key) ---------- */
-let AIS={key:'',model:'gemini-3.5-flash-lite',serials:false};const AIM=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3.8-flash','gemini-3.6-flash','gemini-2.5-flash-lite'];try{Object.assign(AIS,JSON.parse(localStorage.getItem('az_ai')||'{}'))}catch(e){}
+/* ---------- AI assistant: floating chat (Gemini, user's own free key) ---------- */
+let AIS={key:'',model:'gemini-3.5-flash-lite',serials:false};const AIM=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3.8-flash','gemini-3.6-flash','gemini-2.5-flash-lite'];
+try{Object.assign(AIS,JSON.parse(localStorage.getItem('az_ai')||'{}'))}catch(e){}
 const aiSave=()=>{try{localStorage.setItem('az_ai',JSON.stringify(AIS))}catch(e){}};
-let AIQ={scope:'all',cmd:'',busy:false,res:null,err:'',pick:new Set(),cfg:false};
+let AIH=[];try{AIH=JSON.parse(localStorage.getItem('az_aih')||'[]')}catch(e){}
+const aiHSave=()=>{try{localStorage.setItem('az_aih',JSON.stringify(AIH.slice(-40)))}catch(e){}};
+let AIW={open:false,cfg:false,scope:'auto',busy:false,files:[]};try{AIW.open=localStorage.getItem('az_aiopen')==='1'}catch(e){}
+const AIMEM={};/* attachment data kept in memory only: msgId -> files */
 const AIF=['name','brand','model','serial','status','placement','notes','notes_append','cat','location','eth.avail','eth.net','ups.present','ups.brand','ups.model','ups.serial','ups.condition','hdd.has','hdd.total','hdd.free','belt.has','belt.length','belt.width','belt.unit'];
-function openAI(){AIQ.res=null;AIQ.err='';AIQ.cfg=!AIS.key;modal('🤖 AI Assistant','',null);drawAI()}
-function aiScopeList(){const L=[['all','Everything']];S.projects.forEach(p=>{L.push(['p:'+p.id,'Project: '+p.name]);p.locations.forEach(l=>L.push(['l:'+l.id,'   Location: '+p.name+' › '+l.name]))});return L}
-function aiMachines(){const out=[];S.projects.forEach(p=>p.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>{const q=AIQ.scope;if(q==='all'||q==='p:'+p.id||q==='l:'+l.id)out.push({p,l,s,m})}))));return out}
+const AISEC=['machine','eth','ups','hdd','belt','parts','spec','notes'];
+function initAIW(){if($('aiw'))return;document.body.insertAdjacentHTML('beforeend',`<div id="aiw" class="noprint"><button class="aif" aria-label="Open AI Assistant" onclick="openAI()">🤖<span id="aibadge" class="aibadge" style="display:none"></span></button><div class="aip" id="aip" role="dialog" aria-label="AI Assistant"></div></div>`);drawAIW()}
+function openAI(){AIW.open=true;AIW.cfg=!AIS.key;try{localStorage.setItem('az_aiopen','1')}catch(e){}drawAIW();setTimeout(()=>{const t=$('aiin');if(t&&!AIW.cfg&&window.innerWidth>640)t.focus()},200)}
+function minAI(){AIW.open=false;try{localStorage.setItem('az_aiopen','0')}catch(e){}drawAIW()}
+function aiScope(){if(AIW.scope!=='auto')return AIW.scope;if(R.v==='location')return 'l:'+R.id;if(R.v==='project')return 'p:'+R.id;if(R.v==='sub'||R.v==='machine'){const f=find(R.v,R.id);if(f&&f.l)return 'l:'+f.l.id}return 'all'}
+function aiScopeList(){const L=[['auto','Current page'],['all','Everything']];S.projects.forEach(p=>{L.push(['p:'+p.id,'Project: '+p.name]);p.locations.forEach(l=>L.push(['l:'+l.id,'Location: '+p.name+' › '+l.name]))});return L}
+function aiMachines(){const out=[],q=aiScope();S.projects.forEach(p=>p.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>{if(q==='all'||q==='p:'+p.id||q==='l:'+l.id)out.push({p,l,s,m})}))));return out}
 function aiCompact({l,s,m}){const o={id:m.id,name:m.name,category:m.cat,brand:m.brand,model:m.model,main_location:l.name,exact_location:subLbl(s),exact_spot:m.placement,status:m.status,notes:m.notes};if(AIS.serials)o.serial=m.serial;
  o.ethernet_port=m.eth.avail;o.ethernet_internet=m.eth.net;o.ups=m.ups.present==='Yes'?[m.ups.brand,m.ups.model].filter(Boolean).join(' ')||'Yes':'No';return o}
-function drawAI(){const b=$('mbody');if(!b)return;const n=aiMachines().length;
- let h=`<div class="grid gap-3 text-sm">`;
- if(AIQ.cfg){h+=`<div class="card" style="box-shadow:none;background:#fffbeb;border-color:#fcd34d"><div class="font-bold mb-1">One-time setup (free)</div><ol class="list-decimal pl-5 text-slate-700 grid gap-1"><li>Open <b>aistudio.google.com/apikey</b> and sign in with your Google account.</li><li>Tap <b>Create API key</b> and copy it. <b>Do not</b> turn on billing — then it stays free.</li><li>Paste it below. It stays only on this device (never in backups).</li></ol></div>
-  <label class="block"><span class="lb">Gemini API key</span><input class="in" type="password" autocomplete="off" value="${esc(AIS.key)}" oninput="AIS.key=this.value.trim()"></label>
-  <label class="block"><span class="lb">Model name</span><input class="in" value="${esc(AIS.model)}" oninput="AIS.model=this.value.trim()"><span class="text-xs text-slate-500">If it stops working, open AI Studio and use the name of a current free Flash model.</span></label>
-  <label class="flex items-start gap-2"><input class="mt-1" type="checkbox" ${AIS.serials?'checked':''} onchange="AIS.serials=this.checked"><span>Also send serial numbers to Gemini <span class="text-xs text-slate-500">(off is safer — the free tier may use what you send to improve Google products)</span></span></label>
-  <div class="flex gap-2"><button class="btn btn-a" onclick="if(!AIS.key){toast('Paste the key first');return}aiSave();AIQ.cfg=false;drawAI()">Save</button>${AIS.key?'<button class="btn" onclick="AIQ.cfg=false;drawAI()">Cancel</button>':''}</div></div>`;b.innerHTML=h;return}
- h+=`<div class="text-slate-600">Tell the assistant what to change, in your own words (Roman Urdu or English). It shows you the changes first — nothing changes until you press Apply.</div>
- <label class="block"><span class="lb">Which machines?</span><select class="in" onchange="AIQ.scope=this.value;drawAI()">${aiScopeList().map(([v,t])=>`<option value="${v}" ${AIQ.scope===v?'selected':''}>${esc(t)}</option>`).join('')}</select><span class="text-xs text-slate-500">${n} machines in this selection</span></label>
- <label class="block"><span class="lb">Your instruction</span><textarea class="in" rows="3" placeholder="e.g. K9 ki sab machines ke notes mein likho: belt roller change hona hai" oninput="AIQ.cmd=this.value">${esc(AIQ.cmd)}</textarea></label>
- <div class="flex gap-2 flex-wrap"><button class="btn btn-a" ${AIQ.busy?'disabled':''} onclick="aiAsk()">${AIQ.busy?'Thinking…':'Ask'}</button><button class="btn" onclick="AIQ.cfg=true;drawAI()">⚙ Key / settings</button></div>`;
- if(AIQ.err)h+=`<div class="card" style="box-shadow:none;background:#fef2f2;border-color:#fca5a5">${esc(AIQ.err)}</div>`;
- if(AIQ.res){const R=AIQ.res;h+=`<div class="card" style="box-shadow:none;background:#f0fdf4;border-color:#86efac;white-space:pre-wrap;max-height:50vh;overflow-y:auto">${esc(R.summary||'')}</div>`;
-  if(!R.items.length)h+=`<div class="text-slate-500">No changes proposed.</div>`;else{h+=`<div class="flex gap-2"><button class="btn btn-s" onclick="AIQ.pick=new Set(AIQ.res.items.map((_,i)=>i));drawAI()">Select all</button><button class="btn btn-s" onclick="AIQ.pick=new Set();drawAI()">Deselect all</button></div><div class="border rounded-xl p-2 max-h-80 overflow-y-auto">${R.items.map((c,i)=>`<label class="flex items-start gap-2 py-2 border-b last:border-0"><input class="mt-1" type="checkbox" ${AIQ.pick.has(i)?'checked':''} onchange="this.checked?AIQ.pick.add(${i}):AIQ.pick.delete(${i});drawAI()"><span><b>${esc(c.name)}</b> <span class="text-xs text-slate-500">${esc(c.where)}</span><br><span class="text-xs text-slate-500">${esc(c.field)}:</span> <span style="text-decoration:line-through;color:#94a3b8">${esc(c.old||'—')}</span> → <b>${esc(c.val)}</b></span></label>`).join('')}</div>
-   <button class="btn btn-p" onclick="aiApply()">Apply ${AIQ.pick.size} change(s)</button>`}}
- b.innerHTML=h+`</div>`}
-async function aiAsk(){if(AIQ.busy)return;const cmd=AIQ.cmd.trim();if(!cmd){toast('Write an instruction first');return}
- const ms=aiMachines();if(!ms.length){toast('No machines in this selection');return}if(ms.length>250){AIQ.err='Too many machines ('+ms.length+'). Choose one project or location.';drawAI();return}
- AIQ.busy=true;AIQ.err='';AIQ.res=null;drawAI();
- const sys=`You help edit a machine asset database for a security-screening technician. You receive a JSON list of machines and an instruction. Return ONLY JSON: {"summary":"a short answer in the user's language (if the user asks a question about the data, answer it here fully and return no changes)","changes":[{"id":"machine id","field":"<one of: ${AIF.join(', ')}>","value":"new value as text"}]}. Rules: if the user asks you to check, show, list, count or find something, the summary MUST contain the real findings as a plain-text list (one line per machine: name, exact location, then what you found, e.g. its notes text), never just say you checked; the summary may be long; say clearly when a field is empty. Change only what the instruction asks; only machines from the list; never invent data; use field notes_append to ADD text to existing notes, field notes to REPLACE them; status must be Active, Maintenance or Faulty; cat must be one of the given categories; location means the exact location name; if the instruction is unclear or nothing matches, return an empty changes list and explain in summary. Write note text in the same language the user used.`;
- const body={systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:'Categories: '+Object.keys(CATS).join(' | ')+'\n\nMachines:\n'+JSON.stringify(ms.map(aiCompact))+'\n\nInstruction: '+cmd}]}],generationConfig:{responseMimeType:'application/json',temperature:0.1}};
+const aiEsc=t=>esc(t).replace(/\n/g,'<br>');
+function drawAIW(){const w=$('aip'),f=document.querySelector('.aif');if(!w)return;w.classList.toggle('on',AIW.open);if(f)f.style.display=AIW.open&&window.innerWidth<=640?'none':'grid';
+ if(!AIW.open){w.innerHTML='';updAIBadge();return}
+ const pend=AIH.some(m=>m.res&&m.res.state==='pending');
+ w.innerHTML=`<div class="aih"><div class="aitt"><span class="aiav">🤖</span><div><div class="aitl">AI Assistant</div><div class="aist">${AIS.key?esc(AIS.model):'Not set up'}</div></div></div><div class="aihb"><button title="Settings" onclick="AIW.cfg=!AIW.cfg;drawAIW()">⚙</button><button title="Clear history" onclick="aiClear()">🗑</button><button title="Minimize" onclick="minAI()">▾</button></div></div>
+ <div class="aimsgs" id="aimsgs"></div>
+ <div class="aicomp" id="aicomp"><div class="aiscope"><select id="aisc" onchange="AIW.scope=this.value;drawAIScope()">${aiScopeList().map(([v,t])=>`<option value="${v}" ${AIW.scope===v?'selected':''}>${esc(t)}</option>`).join('')}</select><span id="aisn" class="aisn"></span></div><div id="aiatt" class="aiatt"></div>
+ <div class="aibox"><label class="aiclip" title="Attach photo / PDF / file">📎<input type="file" id="aifile" multiple accept="image/*,application/pdf,.csv,.txt,.docx,.xlsx" style="display:none" onchange="aiPick(event)"></label><textarea id="aiin" rows="1" placeholder="Write what you want… (Roman Urdu or English)" oninput="aiGrow(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&window.innerWidth>640){event.preventDefault();aiSend()}"></textarea><button class="aisend" id="aisendb" onclick="aiSend()" aria-label="Send">➤</button></div></div>`;
+ drawAIMsgs();drawAIAtt();drawAIScope();updAIBadge()}
+function aiGrow(t){t.style.height='auto';t.style.height=Math.min(120,t.scrollHeight)+'px'}
+function drawAIScope(){const n=$('aisn');if(n)n.textContent=aiMachines().length+' machines'}
+function updAIBadge(){const b=$('aibadge');if(!b)return;const n=AIH.filter(m=>m.res&&m.res.state==='pending').length;b.style.display=n&&!AIW.open?'block':'none';b.textContent=n||''}
+function aiClear(){if(!AIH.length||confirm('Clear the chat history? (Applied changes stay.)')){AIH=[];aiHSave();drawAIMsgs()}}
+function drawAIMsgs(){const box=$('aimsgs');if(!box)return;
+ if(AIW.cfg){box.innerHTML=`<div class="aicfg"><div class="aicard"><b>One-time setup (free)</b><ol><li>Open <b>aistudio.google.com/apikey</b> and sign in with your Google account.</li><li>Tap <b>Create API key</b> and copy it. <b>Do not</b> turn on billing — then it stays free.</li><li>Paste it below and press Save. It stays only on this device (never in backups). Every device needs its own paste.</li><li>Never share your key with other people — each person should create their own.</li></ol></div>
+ <label class="block"><span class="lb">Gemini API key</span><input class="in" type="password" autocomplete="off" value="${esc(AIS.key)}" oninput="AIS.key=this.value.trim()"></label>
+ <label class="block"><span class="lb">Model name</span><input class="in" value="${esc(AIS.model)}" oninput="AIS.model=this.value.trim()"><span class="text-xs text-slate-500">It switches to a working model by itself if this one is not found.</span></label>
+ <label class="flex items-start gap-2"><input class="mt-1" type="checkbox" ${AIS.serials?'checked':''} onchange="AIS.serials=this.checked"><span>Also send serial numbers to Gemini <span class="text-xs text-slate-500">(off is safer — the free tier may use what you send to improve Google products)</span></span></label>
+ <div class="flex gap-2"><button class="btn btn-a" onclick="if(!AIS.key){toast('Paste the key first');return}aiSave();AIW.cfg=false;drawAIW()">Save</button>${AIS.key?'<button class="btn" onclick="AIW.cfg=false;drawAIW()">Cancel</button>':''}</div></div>`;return}
+ if(!AIH.length){box.innerHTML=`<div class="aiempty"><div class="aibig">🤖</div><div class="aihello">How can I help?</div><div class="aihint">Ask about your machines, change notes or status, add machines from a PDF or list, or attach photos and I will place them.</div>${['Is location ke sab notes dikhao','Attach a PDF and say: iski machines add karo','Attach photos: ye K9 ke scanner ki hain'].map(t=>`<button class="aichip" onclick="aiUse(this.textContent)">${esc(t)}</button>`).join('')}</div>`;return}
+ box.innerHTML=AIH.map(m=>aiMsgHTML(m)).join('')+(AIW.busy?`<div class="aim ai"><div class="aib"><span class="aidots"><i></i><i></i><i></i></span></div></div>`:'');box.scrollTop=box.scrollHeight}
+function aiUse(t){const i=$('aiin');if(i){i.value=t.replace(/^Attach [a-z]+ ?(and say: |: )?/,'');i.focus();aiGrow(i)}}
+function aiMsgHTML(m){if(m.role==='user')return `<div class="aim me"><div class="aib">${aiEsc(m.text)}${(m.files||[]).length?`<div class="aifl">${m.files.map(n=>`<span>📎 ${esc(n)}</span>`).join('')}</div>`:''}</div></div>`;
+ let h=`<div class="aim ai"><div class="aib">${aiEsc(m.text||'')}`;const r=m.res;
+ if(r&&r.items&&r.items.length){const mem=AIMEM[m.id]||[];
+  if(r.state==='applied')h+=`<div class="aiok">✅ ${r.done||r.items.length} change(s) applied</div>`;
+  else if(r.state==='dismissed')h+=`<div class="aiok" style="color:#64748b">Dismissed</div>`;
+  else{h+=`<div class="aiprop"><div class="aipt">Proposed changes</div>${r.items.map((c,i)=>`<label class="aipi"><input type="checkbox" ${r.pick.includes(i)?'checked':''} onchange="aiTog('${m.id}',${i},this.checked)"><span>${aiItemHTML(c,mem)}</span></label>`).join('')}<div class="aiact"><button class="btn btn-s btn-p" onclick="aiApply('${m.id}')">Apply ${r.pick.length}</button><button class="btn btn-s" onclick="aiAll('${m.id}',true)">Select all</button><button class="btn btn-s" onclick="aiAll('${m.id}',false)">Deselect all</button><button class="btn btn-s" onclick="aiDismiss('${m.id}')">Dismiss</button></div></div>`}}
+ return h+`</div></div>`}
+function aiItemHTML(c,mem){if(c.a==='add')return `<b>➕ New machine: ${esc(c.name)}</b><br><span class="aisub">${esc([c.cat,[c.brand,c.model].filter(Boolean).join(' '),c.serial&&'S/N '+c.serial].filter(Boolean).join(' · '))}<br>📍 ${esc(c.where)}</span>`;
+ if(c.a==='photo'){const f=mem[c.att-1];return `${f&&f.url?`<img class="aith" src="${f.url}">`:'<span class="aisub">(photo no longer in memory — send it again)</span>'}<b>📷 ${esc(c.name)}</b><br><span class="aisub">→ ${esc(c.secL)} photos · ${esc(c.where)}</span>`}
+ return `<b>${esc(c.name)}</b> <span class="aisub">${esc(c.where)}</span><br><span class="aisub">${esc(({notes_append:'Add to notes',notes:'Notes',placement:'Exact spot',location:'Exact location',cat:'Category','eth.avail':'Ethernet port','eth.net':'Internet','ups.present':'UPS','ups.brand':'UPS brand','ups.model':'UPS model','ups.serial':'UPS serial','ups.condition':'UPS condition','hdd.has':'Hard disk','hdd.total':'Disk total (GB)','hdd.free':'Disk free (GB)','belt.has':'Conveyor belt','belt.length':'Belt length','belt.width':'Belt width','belt.unit':'Belt unit'})[c.field]||c.field)}:</span> <s style="color:#94a3b8">${esc(c.old||'—')}</s> → <b>${esc(c.val)}</b>`}
+function aiTog(id,i,v){const m=AIH.find(x=>x.id===id);if(!m)return;const s=new Set(m.res.pick);v?s.add(i):s.delete(i);m.res.pick=[...s];aiHSave();drawAIMsgs()}
+function aiAll(id,v){const m=AIH.find(x=>x.id===id);if(!m)return;m.res.pick=v?m.res.items.map((_,i)=>i):[];aiHSave();drawAIMsgs()}
+function aiDismiss(id){const m=AIH.find(x=>x.id===id);if(m){m.res.state='dismissed';aiHSave();drawAIMsgs();updAIBadge()}}
+/* ---- attachments ---- */
+function drawAIAtt(){const b=$('aiatt');if(!b)return;b.innerHTML=AIW.files.map((f,i)=>`<span class="aichipf">${f.url?`<img src="${f.url}">`:'📄'}<span>${esc(f.name.length>18?f.name.slice(0,16)+'…':f.name)}</span><button onclick="AIW.files.splice(${i},1);drawAIAtt()" aria-label="Remove">✕</button></span>`).join('')}
+async function aiPick(e){const fs=[...e.target.files];e.target.value='';for(const f of fs){if(AIW.files.length>=8){toast('Up to 8 attachments');break}
+  try{const n=f.name.toLowerCase();
+   if(f.type.startsWith('image/')){const url=await compress(f,1100,.75);AIW.files.push({name:f.name,kind:'image',mime:'image/jpeg',data:url.split(',')[1],url})}
+   else if(f.type==='application/pdf'||n.endsWith('.pdf')){if(f.size>12e6){toast('PDF is too big (max 12 MB)');continue}const buf=new Uint8Array(await f.arrayBuffer());let bin='';for(let i=0;i<buf.length;i+=8192)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+8192));AIW.files.push({name:f.name,kind:'pdf',mime:'application/pdf',data:btoa(bin)})}
+   else if(/\.(csv|txt)$/.test(n)){AIW.files.push({name:f.name,kind:'text',text:(await f.text()).slice(0,80000)})}
+   else if(/\.(docx|xlsx)$/.test(n)){const T=await readTables(f);const t=T.map(tb=>(tb.title?'['+tb.title+']\n':'')+tb.map(r=>r.join(' | ')).join('\n')).join('\n\n').slice(0,80000);AIW.files.push({name:f.name,kind:'text',text:t})}
+   else toast('This file type is not supported')}catch(x){toast('Could not read '+f.name)}}
+ drawAIAtt()}
+/* ---- ask ---- */
+async function aiSend(){if(AIW.busy)return;const inp=$('aiin');const cmd=(inp?inp.value:'').trim();if(!AIS.key){AIW.cfg=true;drawAIW();toast('Add your Gemini key first');return}
+ if(!cmd&&!AIW.files.length)return;const ms=aiMachines();if(ms.length>250){toast('Too many machines ('+ms.length+'). Choose one project or location.');return}
+ const files=AIW.files.slice();const um={id:uid(),role:'user',text:cmd||'(see attachment)',files:files.map(f=>f.name)};AIH.push(um);aiHSave();AIW.files=[];if(inp){inp.value='';aiGrow(inp)}
+ AIW.busy=true;drawAIMsgs();drawAIAtt();const sb=$('aisendb');if(sb)sb.disabled=true;
+ const sys=`You help edit a machine asset database for a security-screening technician. You receive a JSON list of machines (with ids), optional attachments (photos, PDFs, text) and an instruction. Return ONLY JSON: {"summary":"answer in the user's language","changes":[...]}.
+Each change is one of:
+1) {"a":"set","id":"<machine id>","field":"<one of: ${AIF.join(', ')}>","value":"text"}
+2) {"a":"add","location":"<existing main location name>","exact_location":"","spot":"","name":"","brand":"","model":"","serial":"","category":"<one of the categories>","status":"Active|Maintenance|Faulty","notes":""} — to add a NEW machine found in an attachment or described by the user
+3) {"a":"photo","id":"<machine id>","section":"<one of: ${AISEC.join(', ')}>","attachment":<attachment number starting at 1>} — to put an attached photo on a machine (section "machine" = general machine photos; ups = UPS photo, hdd = hard disk, belt = conveyor belt, eth = Ethernet, parts = spare parts, notes = notes)
+Rules: if the user asks to check, show, list, count or find something, put the real findings in the summary as a plain-text list (one line per machine: name, exact location, what you found) and never just say you checked; say clearly when a field is empty. Change only what is asked. Use only machine ids from the list. Never invent data; leave unknown fields empty; copy serial numbers exactly as written. Use notes_append to ADD to notes, notes to REPLACE. status must be Active, Maintenance or Faulty. For photos, decide the machine from the user's words, a visible name plate or serial number, or the file name; if unsure, do not propose that photo and say so in the summary. For add: skip a machine whose serial already exists in the list. If nothing matches or the instruction is unclear, return no changes and explain.`;
+ const ctx='Categories: '+Object.keys(CATS).join(' | ')+'\nCurrent page/selection main locations: '+[...new Set(ms.map(x=>x.l.name))].join(', ')+'\n\nMachines:\n'+JSON.stringify(ms.map(aiCompact));
+ const parts=[{text:ctx+'\n\nInstruction: '+(cmd||'Use the attachment(s).')}];
+ files.forEach((f,i)=>{parts.push({text:'Attachment '+(i+1)+': '+f.name});if(f.kind==='text')parts.push({text:f.text});else parts.push({inlineData:{mimeType:f.mime,data:f.data}})});
+ const hist=AIH.slice(0,-1).filter(m=>m.text).slice(-6).map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.text.slice(0,1500)}]}));
+ while(hist.length&&hist[0].role!=='user')hist.shift();
+ const body={systemInstruction:{parts:[{text:sys}]},contents:[...hist,{role:'user',parts}],generationConfig:{responseMimeType:'application/json',temperature:0.1,maxOutputTokens:8192}};
+ let am={id:uid(),role:'ai',text:''};
  try{let r=null,used='';const cand=[AIS.model,...AIM.filter(x=>x!==AIS.model)];
   for(const mdl of cand){r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':AIS.key},body:JSON.stringify(body)});used=mdl;if(r.ok||r.status===400||r.status===401)break}
   if(r.ok&&used!==AIS.model){AIS.model=used;aiSave()}
-  if(!r.ok){const t=await r.text();throw new Error(r.status===429?'Free limit reached for now. Wait a few minutes (or until tomorrow) and try again.':r.status===400||r.status===401||r.status===403?'The key was not accepted. Check ⚙ Key / settings.':r.status===404?'No Gemini model was found for this key. Open ⚙ Key / settings and enter a current model name from AI Studio.':'Gemini error '+r.status+': '+t.slice(0,150))}
+  if(!r.ok){const t=await r.text();throw new Error(r.status===429?'Free limit reached for now. Wait a few minutes (or until tomorrow) and try again.':r.status===400?'Gemini could not process this request ('+t.slice(0,140)+'). Try a smaller file or check the key.':r.status===401||r.status===403?'The key was not accepted. Open ⚙ and check it.':r.status===404?'No Gemini model was found for this key. Open ⚙ and enter a current model name from AI Studio.':'Gemini error '+r.status+': '+t.slice(0,150))}
   const j=await r.json();const txt=(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(x=>x.text||'').join('');let o;try{o=JSON.parse(txt.replace(/^```json|```$/g,'').trim())}catch(e){throw new Error('Could not read the answer. Try again with a simpler instruction.')}
-  const items=[];(o.changes||[]).forEach(c=>{const f=ms.find(x=>x.m.id===c.id);if(!f||!AIF.includes(c.field)||c.value==null)return;let v=String(c.value);
+  const items=[];(o.changes||[]).forEach(c=>{const a=c.a||(c.field?'set':'');
+   if(a==='add'){if(!c.name)return;const loc=aiFindLoc(c.location,ms);if(!loc)return;let cat=c.category&&CATS[c.category]?c.category:catGuess(c.category||c.name);
+    const sn=nsn(c.serial);if(sn&&allMachines().some(x=>nsn(x.m.serial)===sn))return;
+    items.push({a:'add',lid:loc.l.id,name:String(c.name),brand:c.brand||'',model:c.model||'',serial:c.serial||'',cat,status:['Active','Maintenance','Faulty'].includes(c.status)?c.status:'Active',notes:c.notes||'',sub:c.exact_location||'',spot:c.spot||'',where:loc.l.name+(c.exact_location?' › '+c.exact_location:'')});return}
+   const f=ms.find(x=>x.m.id===c.id);if(!f)return;
+   if(a==='photo'){const at=+c.attachment;if(!files[at-1]||files[at-1].kind!=='image'||!AISEC.includes(c.section))return;items.push({a:'photo',id:c.id,att:at,section:c.section,secL:c.section==='machine'?'Machine':SECLBL[c.section],name:f.m.name,where:f.l.name+(subLbl(f.s)?' › '+subLbl(f.s):'')});return}
+   if(!AIF.includes(c.field)||c.value==null)return;const v=String(c.value);
    if(c.field==='status'&&!['Active','Maintenance','Faulty'].includes(v))return;if(c.field==='cat'&&!CATS[v])return;
-   const get=(k)=>k==='notes_append'?f.m.notes:k==='location'?subLbl(f.s):k.includes('.')?(getP(f.m,k)):f.m[k];
-   items.push({id:c.id,field:c.field,val:v,old:String(get(c.field)||''),name:f.m.name,where:f.l.name+(subLbl(f.s)?' › '+subLbl(f.s):'')})});
-  AIQ.res={summary:o.summary||'',items};AIQ.pick=new Set(items.map((_,i)=>i))}catch(e){AIQ.err=e.message||'Something went wrong'}
- AIQ.busy=false;drawAI()}
+   const get=k=>k==='notes_append'?f.m.notes:k==='location'?subLbl(f.s):k.includes('.')?getP(f.m,k):f.m[k];
+   items.push({a:'set',id:c.id,field:c.field,val:v,old:String(get(c.field)||''),name:f.m.name,where:f.l.name+(subLbl(f.s)?' › '+subLbl(f.s):'')})});
+  am.text=o.summary||(items.length?'Here is what I found:':'Done.');
+  if(items.length){am.res={items,state:'pending',pick:items.map((_,i)=>i)};AIMEM[am.id]=files.map(f=>({url:f.url||''}))}
+ }catch(e){am.text='⚠ '+(e.message||'Something went wrong')}
+ AIH.push(am);aiHSave();AIW.busy=false;const sb2=$('aisendb');if(sb2)sb2.disabled=false;drawAIMsgs();updAIBadge()}
+const allMachines=()=>{const o=[];S.projects.forEach(p=>p.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>o.push({p,l,s,m})))));return o};
+function aiFindLoc(name,ms){const n=nrm(name);let f=null;S.projects.forEach(p=>p.locations.forEach(l=>{if(!f&&nrm(l.name)===n)f={p,l}}));if(f)return f;
+ const q=aiScope();if(q.startsWith('l:')){S.projects.forEach(p=>p.locations.forEach(l=>{if(l.id===q.slice(2))f={p,l}}))}else if(ms.length){const x=ms[0];f={p:x.p,l:x.l}}return f}
 const getP=(o,k)=>k.split('.').reduce((a,x)=>a&&a[x],o);
 const setP=(o,k,v)=>{const a=k.split('.');const l=a.pop();const t=a.reduce((x,y)=>x[y],o);t[l]=v};
-async function aiApply(){const its=AIQ.res.items.filter((_,i)=>AIQ.pick.has(i));if(!its.length){toast('Nothing selected');return}
- await autoSnap(JSON.stringify(S),true,'before AI changes');let n=0;
- its.forEach(c=>{const f=find('machine',c.id);if(!f)return;const m=f.m;
+async function aiApply(id){const am=AIH.find(x=>x.id===id);if(!am||!am.res)return;const its=am.res.items.filter((_,i)=>am.res.pick.includes(i));if(!its.length){toast('Nothing selected');return}
+ const mem=AIMEM[id]||[];await autoSnap(JSON.stringify(S),true,'before AI changes');let n=0;
+ its.forEach(c=>{
+  if(c.a==='add'){const f=find('location',c.lid);if(!f)return;const m=blank();m.name=c.name;m.brand=c.brand;m.model=c.model;m.serial=c.serial;m.status=c.status;m.notes=c.notes;m.placement=c.spot;m.cat=c.cat;m.sec=clone(CATS[c.cat].sec);m.upd=Date.now();
+   const nm=c.sub.trim()||'General';let d=f.l.subs.find(x=>nrm(x.name)===nrm(nm));if(!d){d={id:uid(),name:nm,machines:[]};f.l.subs.push(d)}d.machines.push(m);n++;return}
+  if(c.a==='photo'){const f=find('machine',c.id),im=mem[c.att-1];if(!f||!im||!im.url)return;const m=f.m;if(c.section==='machine'){m.photos=m.photos||[];m.photos.push(im.url)}else{m.sp=m.sp||{};(m.sp[c.section]=m.sp[c.section]||[]).push(im.url)}m.upd=Date.now();n++;return}
+  const f=find('machine',c.id);if(!f)return;const m=f.m;
   if(c.field==='notes_append')m.notes=(m.notes?m.notes+'\n':'')+c.val;
   else if(c.field==='location'){const nm=c.val.trim()||'General';let d=f.l.subs.find(x=>nrm(x.name)===nrm(nm));if(!d){d={id:uid(),name:nm,machines:[]};f.l.subs.push(d)}if(d!==f.s){f.s.machines=f.s.machines.filter(x=>x!==m);d.machines.push(m)}}
   else if(c.field==='cat'){m.cat=c.val;const ns=CATS[c.val].sec;m.sec=m.sec||{};Object.keys(ns).forEach(k=>m.sec[k]=m.sec[k]===true||ns[k])}
   else if(c.field.includes('.'))setP(m,c.field,c.val);else m[c.field]=c.val;
   m.upd=Date.now();n++});
  S.projects.forEach(p=>p.locations.forEach(l=>{l.subs=l.subs.filter(x=>x.machines.length);if(!l.subs.length)l.subs.push({id:uid(),name:'General',machines:[]})}));
- save();closeModal();render();toast(n+' change(s) applied (a backup copy was saved first)')}
+ am.res.state='applied';am.res.done=n;aiHSave();save();render();drawAIMsgs();updAIBadge();toast(n+' change(s) applied (a backup copy was saved first)')}
 async function openBackup(){let snaps=[];try{snaps=(await IDB.snaps()).sort((a,b)=>b.at-a.at)}catch(e){}
  let est='';try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();est=`${(e.usage/1048576).toFixed(1)} MB use / ${(e.quota/1048576).toFixed(0)} MB available`}}catch(e){}
  const c=countsOf(S);const lb=+localStorage.getItem('az_lastbackup')||0;
@@ -735,7 +818,7 @@ async function runImport(){if(!IMP)return;const {inc,out}=impBuild();if(!out.len
  await autoSnap(JSON.stringify(S),true,'before import');const st=mergeInto(S,inc);S=migrateData(S);save();IMP=null;closeModal();go('dash');toast(`Imported: ${st.added} new, ${st.skipped} already existed`)}
 async function resetSample(){if(!confirm('Remove all data and restore the sample data? (A copy is saved first.)'))return;await autoSnap(JSON.stringify(S),true,'before reset');S=sample();save();closeModal();go('dash')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')tryClose()});
-boot();
+boot().then(()=>{initAIW();window.addEventListener('resize',()=>{if($('aip'))drawAIW()})});
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 </script>
 </body>
