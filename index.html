@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>AZ OpsBook — by Ali Raza Zafar</title>
+<title>AZ OpsBook — by Ali Zafar</title>
 <script src="html2pdf.min.js" defer></script>
 <style>
 html,body{overflow-x:hidden;max-width:100%}*{box-sizing:border-box}
@@ -123,7 +123,7 @@ if(ios)addEventListener('load',()=>setTimeout(show,800));
 </script>
 <div id="ovl" class="noprint fixed inset-0 bg-black/50 z-30 hidden" onclick="toggleNav(false)"></div>
 <aside id="side" class="noprint fixed top-0 left-0 bottom-0 w-72 z-40 overflow-y-auto p-3 -translate-x-full lg:translate-x-0 transition-transform">
-  <div class="sb-brand" onclick="go('dash')"><span class="az-mark">AZ</span><span><span class="az-name">OPSBOOK</span><span class="az-sub">by Ali Raza Zafar</span></span></div>
+  <div class="sb-brand" onclick="go('dash')"><span class="az-mark">AZ</span><span><span class="az-name">OPSBOOK</span><span class="az-sub">by Ali Zafar</span></span></div>
   <div id="nav"></div>
 </aside>
 <div class="lg:ml-72">
@@ -141,7 +141,7 @@ if(ios)addEventListener('load',()=>setTimeout(show,800));
 
 <script>
 /* ---------- helpers ---------- */
-const KEY='sitepro_v1', BY='Ali Raza Zafar';
+const KEY='sitepro_v1', BY='Ali Zafar';
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -1225,10 +1225,10 @@ async function runImport(){if(!IMP)return;const {inc,out}=impBuild();if(!out.len
 async function resetSample(){if(!confirm('Remove all data and restore the sample data? (A copy is saved first.)'))return;await autoSnap(JSON.stringify(S),true,'before reset');S=sample();save();closeModal();go('dash')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')tryClose()});
 function openAbout(){modal('ℹ️ About AZ OpsBook',`<div class="grid gap-3 text-sm"><div class="flex items-center gap-3"><span class="az-mark">AZ</span><div><div class="font-bold text-lg">AZ OpsBook</div><div class="text-slate-500">Devices · Statistics · Overtime — one place for your site work</div></div></div>
- <div class="card" style="box-shadow:none"><div class="grid grid-cols-2 gap-y-1"><span class="text-slate-500">Designed &amp; built for</span><b>Ali Raza Zafar</b><span class="text-slate-500">Version</span><b>${APPV}</b></div></div>
+ <div class="card" style="box-shadow:none"><div class="grid grid-cols-2 gap-y-1"><span class="text-slate-500">Designed &amp; built for</span><b>Ali Zafar</b><span class="text-slate-500">Version</span><b>${APPV}</b></div></div>
  <div class="font-bold">Privacy &amp; security</div>
  <div class="text-slate-600">• Your data is saved on your device first. If you sign in, a private copy is kept in your own cloud account; nobody else can see it unless you share it.<br>• Photos stay on the device where you added them.<br>• The AI Assistant uses <b>your own</b> Gemini key, stored only on your device. It is never uploaded or shared.<br>• The Assistant can only propose changes; nothing changes until you press Apply, and it can never delete data.<br>• Sign out any time. Use Backup &amp; Data to keep your own backup file.</div>
- <div class="text-xs text-slate-500">© ${new Date().getFullYear()} Ali Raza Zafar. All rights reserved.</div></div>`,null)}
+ <div class="text-xs text-slate-500">© ${new Date().getFullYear()} Ali Zafar. All rights reserved.</div></div>`,null)}
 const APPV='47';
 /* ---------- Cloud account & sync (Firebase, free plan) ---------- */
 const FBC={"apiKey":"AIzaSyBH0B5lz8qoUXpmAq1UCG63vTs9pK60quU","authDomain":"alizafar-app.firebaseapp.com","projectId":"alizafar-app","storageBucket":"alizafar-app.firebasestorage.app","messagingSenderId":"331256548012","appId":"1:331256548012:web:3e300c318f418aec3ded09"};
