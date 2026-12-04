@@ -1532,7 +1532,7 @@ async function shStop(id){const x=SH2.mine.find(y=>y.id===id);if(!x||!confirm('S
   if(sd.exists()){for(let i=0;i<(sd.data().n||0);i++)b.delete(doc(fb.db,'shares',id,'data','c'+i));b.delete(doc(fb.db,'shares',id,'data','state'))}
   b.delete(doc(fb.db,'shares',id));await b.commit();SH2.mine=SH2.mine.filter(y=>y.id!==id);SH2.msg='Sharing stopped.';openSharing(true)}catch(e){toast('Could not stop sharing')}}
 
-boot().then(()=>{initAIW();try{if(localStorage.getItem('az_cl')==='1')clInit()}catch(e){}window.addEventListener('resize',()=>{if($('aip'))drawAIW()})});
+boot().then(()=>{initAIW();try{if(localStorage.getItem('az_cl')==='1')clInit()}catch(e){}let lw=innerWidth<=640;window.addEventListener('resize',()=>{const n=innerWidth<=640;if(n===lw)return;lw=n;const e=document.activeElement;if($('aip')&&!(e&&(e.tagName==='INPUT'||e.tagName==='TEXTAREA'||e.tagName==='SELECT')))drawAIW()})});
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const hadCtl=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl||rl)return;rl=true;if(document.querySelector('.fixed.inset-0'))toast('New version ready — close and reopen the app');else location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{})}).catch(()=>{}))}
 </script>
 </body>
