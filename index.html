@@ -934,7 +934,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const APPV='v70';
+const AZV='v70';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -955,7 +955,7 @@ function kxHTML(){if(!CL.user)return `<div class="aicard"><b>Use this key on my 
  <label class="block"><span class="lb">Repeat passphrase (only when saving)</span><input class="in" type="${KX.show?'text':'password'}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(KX.b)}" oninput="KX.b=this.value"></label>
  <label class="flex items-center gap-2 text-sm" style="margin-top:4px"><input type="checkbox" ${KX.show?'checked':''} onchange="KX.show=this.checked;drawAIW()"> Show passphrase (to check what you typed)</label>
  <div style="display:grid;gap:8px;margin-top:10px"><button class="btn btn-a" style="width:100%;min-height:46px;font-weight:800;font-size:15px;box-shadow:0 4px 14px rgba(245,158,11,.35)" ${KX.busy?'disabled':''} onclick="kxPut()">🔒 Lock &amp; save to my account</button><div style="display:grid;grid-template-columns:${KX.has?'1fr 1fr':'1fr'};gap:8px"><button class="btn" style="width:100%;min-height:44px;font-weight:700" ${KX.busy?'disabled':''} onclick="kxGet()">🔓 Get key from my account</button>${KX.has?`<button class="btn btn-d" style="width:100%;min-height:44px" onclick="kxDel()">Remove from account</button>`:''}</div></div>
- ${KX.msg?`<div class="text-sm" style="margin-top:6px;font-weight:700">${esc(KX.msg)}</div>`:''}<div class="text-xs text-slate-500" style="margin-top:8px">App version ${APPV} · signed in as ${esc(CL.user.email||'?')}</div></div>`}
+ ${KX.msg?`<div class="text-sm" style="margin-top:6px;font-weight:700">${esc(KX.msg)}</div>`:''}<div class="text-xs text-slate-500" style="margin-top:8px">App version ${AZV} · signed in as ${esc(CL.user.email||'?')}</div></div>`}
 let AIH=[];try{AIH=JSON.parse(localStorage.getItem('az_aih')||'[]')}catch(e){}
 const aiHSave=()=>{try{localStorage.setItem('az_aih',JSON.stringify(AIH.slice(-40)))}catch(e){}};
 let AIW={open:false,cfg:false,scope:'auto',busy:false,files:[],speak:false,rec:null,ac:null,last:null};try{AIW.open=sessionStorage.getItem('az_aiopen')==='1';AIW.speak=localStorage.getItem('az_aispeak')==='1'}catch(e){}
