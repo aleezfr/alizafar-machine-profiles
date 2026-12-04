@@ -934,25 +934,25 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const KX={a:'',b:'',has:null,busy:false,msg:''};
+const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function kxEnc(pp,text){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const k=await kxDerive(pp,salt);const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(text));return {v:1,salt:kxB(salt),iv:kxB(iv),ct:kxB(ct),t:Date.now()}}
 async function kxDec(pp,o){const k=await kxDerive(pp,kxU(o.salt));const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:kxU(o.iv)},k,kxU(o.ct));return new TextDecoder().decode(pt)}
 const kxRef=fb=>fb.fs.doc(fb.db,'users',CL.user.uid,'data','aikey');
-async function kxCheck(){if(!CL.user){KX.has=null;return}try{const fb=await clLoad();const d=await fb.fs.getDoc(kxRef(fb));KX.has=d.exists()}catch(e){KX.has=null}if(AIW.cfg)drawAIW()}
+async function kxCheck(){if(!CL.user){KX.has=null;return}const was=KX.has;try{const fb=await clLoad();const d=await fb.fs.getDoc(kxRef(fb));KX.has=d.exists()}catch(e){KX.has=null}const a=document.activeElement;if(AIW.cfg&&KX.has!==was&&!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')))drawAIW()}
 async function kxPut(){if(KX.busy)return;if(!CL.user){toast('Sign in with Google first');return}if(!AIS.key){toast('Paste and save the key first');return}if(KX.a.length<6){toast('Passphrase must be at least 6 characters');return}if(KX.a!==KX.b){toast('The two passphrases are not the same');return}
  KX.busy=true;KX.msg='Locking…';drawAIW();try{const fb=await clLoad();const o=await kxEnc(KX.a,AIS.key);await fb.fs.setDoc(kxRef(fb),o);KX.has=true;KX.msg='✔ Key locked and saved to your account. Remember your passphrase — it cannot be recovered.';KX.a=KX.b=''}catch(e){KX.msg='✖ Could not save: '+(e&&e.message||e)}KX.busy=false;drawAIW()}
 async function kxGet(){if(KX.busy)return;if(!CL.user){toast('Sign in with Google first');return}if(!KX.a){toast('Type your passphrase');return}
  KX.busy=true;KX.msg='Unlocking…';drawAIW();try{const fb=await clLoad();const d=await fb.fs.getDoc(kxRef(fb));if(!d.exists()){KX.has=false;throw new Error('No locked key in your account yet')}let k;try{k=await kxDec(KX.a,d.data())}catch(e){throw new Error('Wrong passphrase')}if(!/^AIza[\w-]{20,}$/.test(k))throw new Error('Wrong passphrase');AIS.key=k;aiSave();KX.a=KX.b='';KX.msg='✔ Key loaded on this device.';AIW.cfg=false}catch(e){KX.msg='✖ '+(e&&e.message||e)}KX.busy=false;drawAIW()}
 async function kxDel(){if(KX.busy||!CL.user)return;if(!confirm('Remove the locked key from your account? Your devices keep their own copy.'))return;KX.busy=true;try{const fb=await clLoad();await fb.fs.deleteDoc(kxRef(fb));KX.has=false;KX.msg='Removed from your account.'}catch(e){KX.msg='✖ '+(e&&e.message||e)}KX.busy=false;drawAIW()}
 function kxHTML(){if(!CL.user)return `<div class="aicard"><b>Use this key on my other devices</b><div class="text-sm">Sign in with Google first (Backup &amp; Data → Cloud). Then you can lock the key with a passphrase and fetch it on any device where you sign in.</div></div>`;
- if(KX.has===null&&!KX.busy)setTimeout(kxCheck,50);
+ if(!KX.chk){KX.chk=1;setTimeout(kxCheck,50)}
  return `<div class="aicard"><b>Use this key on my other devices</b><div class="text-sm" style="margin:4px 0 8px">The key is locked with your passphrase <b>on this device</b> and only the locked copy goes to your own account. Nobody else — including people you share with — can see it or open it. Forget the passphrase and it cannot be recovered; then just paste a new key.</div>
  ${KX.has&&!AIS.key?'<div class="text-sm" style="margin-bottom:6px">🔒 A locked key is waiting in your account. Type the passphrase to use it here:</div>':''}
  <label class="block"><span class="lb">Passphrase</span><input class="in" type="password" autocomplete="off" value="${esc(KX.a)}" oninput="KX.a=this.value"></label>
  <label class="block"><span class="lb">Repeat passphrase (only when saving)</span><input class="in" type="password" autocomplete="off" value="${esc(KX.b)}" oninput="KX.b=this.value"></label>
- <div class="flex gap-2 flex-wrap" style="margin-top:6px"><button class="btn btn-s btn-a" ${KX.busy?'disabled':''} onclick="kxPut()">🔒 Lock &amp; save to my account</button>${KX.has?`<button class="btn btn-s" ${KX.busy?'disabled':''} onclick="kxGet()">🔓 Get key from my account</button><button class="btn btn-s btn-d" onclick="kxDel()">Remove from account</button>`:''}</div>
+ <div class="flex gap-2 flex-wrap" style="margin-top:6px"><button class="btn btn-s btn-a" ${KX.busy?'disabled':''} onclick="kxPut()">🔒 Lock &amp; save to my account</button><button class="btn btn-s" ${KX.busy?'disabled':''} onclick="kxGet()">🔓 Get key from my account</button>${KX.has?`<button class="btn btn-s btn-d" onclick="kxDel()">Remove from account</button>`:''}</div>
  ${KX.msg?`<div class="text-sm" style="margin-top:6px">${esc(KX.msg)}</div>`:''}</div>`}
 let AIH=[];try{AIH=JSON.parse(localStorage.getItem('az_aih')||'[]')}catch(e){}
 const aiHSave=()=>{try{localStorage.setItem('az_aih',JSON.stringify(AIH.slice(-40)))}catch(e){}};
