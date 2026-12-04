@@ -938,7 +938,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v77';
+const AZV='v78';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -1508,8 +1508,8 @@ function shBanner(){return `<div class="noprint" style="background:linear-gradie
 async function shRefresh(){if(!SHARE)return;try{const r=await shFetch(SHARE.id);if(r){S=migrateData({projects:r.data.projects||[],ot:r.data.ot||{},savedAt:Date.now()});SHARE.orig=JSON.stringify(r.data);render();toast('Updated')}}catch(e){toast('Could not refresh')}}
 /* sharing dialog */
 async function openSharing(redraw){if(!CL.user){toast('Please sign in first (☁ Login)');openCloud();return}
- if(SHARE){toast('Go back to your own data first');return}
- if(!redraw){SH2.tab='mine';SH2.form=null;SH2.msg=''}
+ if(!redraw){SH2.tab=SHARE?'inv':'mine';SH2.form=null;SH2.msg=''}
+ if(SHARE&&SH2.tab==='mine'){SH2.tab='inv';toast('To share your own data, first tap Back to my data')}
  if(!SH2.loaded){try{await shLoad()}catch(e){toast('Could not load sharing (offline?)');return}}
  const mine=SH2.mine.filter(x=>x.status!=='revoked'),inv=SH2.inv.filter(x=>x.status!=='revoked');
  const cat=sh=>{const it=sh.items||{};const ps=(it.projects||[]).map(sp=>{const p=S.projects.find(x=>x.id===sp.id);return p?esc(p.name)+' ('+[sp.dev?'devices':'',sp.stats?'statistics':''].filter(Boolean).join(' + ')+')':''}).filter(Boolean);if(it.ot)ps.push('Overtime');return ps.join(' · ')||'Nothing selected'};
