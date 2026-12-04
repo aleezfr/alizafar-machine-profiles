@@ -983,7 +983,7 @@ Rules: if the user asks to check, show, list, count or find something, put the r
    if(!pe)return 'overtime: person not found ("'+(c.person||'?')+'")';const d=String(c.date||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||isNaN(new Date(d+'T12:00:00')))return 'overtime: invalid date';
    const tm=x=>/^\d{1,2}:\d{2}$/.test(String(x||''))?String(x).padStart(5,'0'):'';let h=(c.hours===''||c.hours==null)?'':+c.hours;if(h!==''&&(!isFinite(h)||h<0||h>24))return 'overtime: invalid hours';const fr=tm(c.from),to=tm(c.to);if(h===''&&fr&&to)h=otAuto(fr,to);
    const row={d,proj:String(c.project||'').slice(0,80),f:fr,t:to,h,hol:!!c.holiday,tf:String(c.travel_from||'').slice(0,60),tt:String(c.travel_to||'').slice(0,60),dist:String(c.distance||'').slice(0,40),m:String(c.maintenance||'').slice(0,60),n:String(c.notes||'').slice(0,200)};
-   if(pe.rows.some(r=>r.d===d&&(r.proj||'')===row.proj&&String(r.h)===String(h)&&r.f===fr&&r.t===to))return 'overtime: same entry already exists ('+pe.name+' '+d+')';
+   if(pe.rows.some(r=>r.d===d&&(r.proj||'')===row.proj&&String(r.h)===String(h)&&r.f===fr&&r.t===to)){otEns(S).month=d.slice(0,7);render();return '✔ Overtime already in the sheet (added earlier): '+pe.name+' · '+d+' · '+(h===''?'':h+' h')+' — the sheet now shows '+d.slice(0,7)+', open Overtime to see it'}
    if(acc.items.some(x=>x.a==='ot'&&x.pid===pe.id&&x.row.d===d&&x.row.proj===row.proj&&String(x.row.h)===String(h)))return 'overtime: duplicate in this list';
    return {a:'ot',pid:pe.id,pname:pe.name,row,ev,conf}}
   const f=ms.find(x=>x.m.id===c.id);if(!f)return 'unknown machine id';
