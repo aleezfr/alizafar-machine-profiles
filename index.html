@@ -1312,6 +1312,14 @@ function openCloud(redraw){const u=CL.user;const ini=((u&&(u.displayName||u.emai
 
 /* ---------- Sharing (owner = Admin; recipients = Viewer / Editor) ---------- */
 let SHARE=null,OWNS=null;
+const RO_EDIT=/^\s*(MSAVE|addLoc|addMachine|addProject|addReadingInline|delOv|doMerge\w*|doReplace|editMachine|editProject|editReading|editSub|otAddPeople|otEntry|resetSample|restoreSnap|saveOv|weeklyEntry|loadNov|aiApply|aiUse|aiUndo|aiAll|aiDismiss|openAI|otSet|otSetM|setSMode|setD|setCat|pickFile|otAutoH|aiPick)\(/,RO_DEL=/^\s*(delMachine|delProject|delSub|delReading|otDelP|otDelRow)\(/;
+function shBlocked(el){if(!SHARE)return false;for(let e=el;e&&e!==document;e=e.parentElement){for(const a of['onclick','onchange','oninput']){const v=e.getAttribute&&e.getAttribute(a);if(!v)continue;if(SHARE.role!=='editor'&&(RO_EDIT.test(v)||RO_DEL.test(v)))return 'Read-only — you can only view this';if(SHARE.role==='editor'&&RO_DEL.test(v))return 'Editors cannot delete — ask the owner'}}return false}
+['click','change','input'].forEach(ev=>document.addEventListener(ev,e=>{const m=shBlocked(e.target);if(m){e.stopImmediatePropagation();e.preventDefault();if(ev==='click')toast(m);else if(e.target.value!==undefined)setTimeout(shReload,0)}},true));
+function shRoCss(){let st=document.getElementById('shro');if(!st){st=document.createElement('style');st.id='shro';document.head.appendChild(st)}
+ const sel=(re)=>re.source.replace(/^\^\\s\*\(/,'').replace(/\)\\\(\$/,'').split('|').map(n=>'[onclick^="'+n.replace('\\w*','')+'("]').join(',');
+ st.textContent=(SHARE&&SHARE.role!=='editor'?sel(RO_EDIT)+','+sel(RO_DEL)+',#aiw{display:none!important}':SHARE?sel(RO_DEL)+'{display:none!important}':'');
+ if(st.textContent&&!st.textContent.endsWith('}'))st.textContent+='{display:none!important}'}
+
 const SH2={mine:[],inv:[],loaded:false,tab:'mine',form:null,msg:''};
 const shHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h)};
 const shEmail=e=>String(e||'').trim().toLowerCase();
@@ -1362,8 +1370,8 @@ async function shOpen(id){if(SHARE)shExit(true);const sh=SH2.inv.find(x=>x.id===
   if(sh.status!=='active'){try{const fb=CL.fb;await fb.fs.updateDoc(fb.fs.doc(fb.db,'shares',id),{toUid:CL.user.uid,status:'active'})}catch(e){}}
   if(!OWNS)OWNS=S;const d={projects:r.data.projects||[],ot:r.data.ot||{},savedAt:Date.now()};S=migrateData(d);
   SHARE={id,role:sh.role,owner:sh.ownerName||sh.ownerEmail||'owner',cats:r.data.cats||{ot:!!r.data.ot},orig:JSON.stringify(r.data),by:sh.ownerEmail};
-  go('dash')}catch(e){toast((e&&e.message)||'Could not open')}}
-function shExit(quiet){if(!SHARE)return;clearTimeout(SHARE.t);S=OWNS;OWNS=null;SHARE=null;if(!quiet){go('dash');setBadge('saved')}}
+  shRoCss();go('dash')}catch(e){toast((e&&e.message)||'Could not open')}}
+function shExit(quiet){if(!SHARE)return;clearTimeout(SHARE.t);S=OWNS;OWNS=null;SHARE=null;shRoCss();if(!quiet){go('dash');setBadge('saved')}}
 function shReload(){if(!SHARE)return;const o=JSON.parse(SHARE.orig);S=migrateData({projects:o.projects||[],ot:o.ot||{},savedAt:Date.now()});render()}
 function shSave(){if(SHARE.role!=='editor'){toast('Read-only view — changes are not saved');shReload();return}
  clearTimeout(SHARE.t);setBadge('saving');SHARE.t=setTimeout(shWriteView,1200)}
