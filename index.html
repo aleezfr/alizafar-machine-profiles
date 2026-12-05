@@ -680,8 +680,11 @@ function setSMode(mid,v){const f=find('machine',mid);if(!f)return;f.m.statMode=v
 function statCalc(m){const r=(m.stats||[]).filter(x=>x&&x.d&&isFinite(+x.c)).map(x=>({d:x.d,c:+x.c})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
  const per=[];for(let i=1;i<r.length;i++){const n=r[i].c-r[i-1].c;per.push({a:r[i-1],b:r[i],n,bad:n<0})}return {r,per,last:r[r.length-1]||null}}
 function statMonth(m,month){const c=statCalc(m);const wk=[null,null,null,null];let hasBad=false;
- c.per.forEach(p=>{if(p.b.d.slice(0,7)!==month)return;if(p.bad){hasBad=true;return}const dd=+p.b.d.slice(8,10);const i=dd<=7?0:dd<=14?1:dd<=21?2:3;wk[i]=(wk[i]||0)+p.n});
- const before=c.r.filter(x=>x.d.slice(0,7)<month).pop(),inM=c.r.filter(x=>x.d.slice(0,7)===month);const base=before||inM[0]||null,last=inM.length?inM[inM.length-1]:null;
+ /* Weekly: the 1st entry of the month is week 1, the 2nd is week 2 ... whatever the date. Each entry = its counter minus the reading before it (which may be last month's). */
+ let k=0;c.r.forEach((x,ix)=>{if(x.d.slice(0,7)!==month)return;const i=Math.min(k,3);k++;if(ix===0)return;const n=x.c-c.r[ix-1].c;if(n<0){hasBad=true;return}wk[i]=(wk[i]||0)+n});
+ const before=c.r.filter(x=>x.d.slice(0,7)<month).pop(),inM=c.r.filter(x=>x.d.slice(0,7)===month);
+ /* Monthly: first entry of the month to last entry of the month, whatever the dates. With only one entry, the last reading of the earlier month is the start. */
+ const base=(m.statMode==='monthly'&&inM.length>=2?inM[0]:(before||inM[0]))||null,last=inM.length?inM[inM.length-1]:null;
  let diff=null;if(base&&last&&last.d>base.d){diff=last.c-base.c;if(diff<0){diff=null;hasBad=true}}
  const res={wk,base,last,diff,hasBad,wsum:wk.some(v=>v!=null)?wk.reduce((a,v)=>a+(v||0),0):null,n:inM.length};const ov=m.stm&&m.stm[month];
  if(ov&&res.wsum==null&&res.diff==null){res.wk=(ov.w||[null,null,null,null]).slice();res.wsum=ov.t==null?null:ov.t;res.diff=ov.t==null?res.diff:ov.t;res.hasBad=false}return res}
@@ -948,7 +951,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v80';
+const AZV='v81';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
