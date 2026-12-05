@@ -242,6 +242,7 @@ async function boot(){IDB_OK=await IDB.open();let a=null,b=null;
  S=d?migrateData(d):sample();
  try{if(navigator.storage&&navigator.storage.persist)PERSISTED=await navigator.storage.persist()}catch(e){}
  try{history.replaceState({v:'dash'},'')}catch(e){}
+ try{history.scrollRestoration='manual'}catch(e){}
  render();setBadge('saved');if(!d){save();try{localStorage.setItem('az_fresh',String(S.savedAt))}catch(e){}}}
 window.addEventListener('pagehide',()=>{if(saveT)persist()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&saveT)persist()});
@@ -264,7 +265,7 @@ function fitTog(b){const w=b.closest('.fitbar').nextElementSibling;w.classList.t
 window.addEventListener('resize',()=>{clearTimeout(fitSheets.t);fitSheets.t=setTimeout(fitSheets,120)});
 const subLbl=s=>s&&s.name!=='General'?s.name:'';
 const ctxOf=c=>[c.p.name,c.l.name,subLbl(c.s)].filter(Boolean).map(esc).join(' › ');
-window.addEventListener('popstate',e=>{if(!$('modal').classList.contains('hidden')){try{history.pushState({v:R.v,id:R.id},'')}catch(x){}tryClose();return}const st=e.state||{v:'dash'};go(st.v||'dash',st.id,true)});
+window.addEventListener('popstate',e=>{if(!$('modal').classList.contains('hidden')){const y=window.scrollY;try{history.pushState({v:R.v,id:R.id},'')}catch(x){}tryClose();window.scrollTo(0,y);return}const st=e.state||{v:'dash'};go(st.v||'dash',st.id,true)});
 function render(){const sy=window.scrollY;const hb=$('hb');if(hb)hb.classList.toggle('hidden',R.v==='dash');nav();$('main').innerHTML=({dash:vDash,project:vProject,location:vLocation,sub:vSub,machine:vMachine,stats:vStats,ot:vOT}[R.v]||vDash)();document.body.classList.toggle('noot',!!SHARE&&!SHARE.cats.ot);if(SHARE)$('main').insertAdjacentHTML('afterbegin',shBanner());if(typeof drawAIScope==='function')drawAIScope();if(R.v==='ot')otFit();try{fitSheets()}catch(e){}document.querySelectorAll('.crumbs').forEach(e=>{e.scrollLeft=e.scrollWidth});if(sy)window.scrollTo(0,sy);if(R.v==='stats'&&STF){STF=false;setTimeout(stShowAct,60)}}
 try{['sitepro_open','az_locopen','az_fop','az_aiopen'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let OPEN={};try{OPEN=JSON.parse(sessionStorage.getItem('sitepro_open')||'{}')}catch(e){}
@@ -1032,7 +1033,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v86';
+const AZV='v87';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
