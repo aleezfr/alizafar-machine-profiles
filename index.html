@@ -563,7 +563,7 @@ const DOC_CSS=`.doc{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-se
 .doc .mh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start;padding-bottom:10px;margin-bottom:12px;border-bottom:2px solid #f59e0b}.doc .mh h3{margin:0;font-size:20px;font-weight:700}
 .doc .ctx{font-size:12px;color:#475569;margin-top:3px}
 .doc .b{display:inline-block;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:700}.doc .b-Active{background:#dcfce7;color:#166534}.doc .b-Maintenance{background:#fef3c7;color:#92400e}.doc .b-Faulty{background:#fee2e2;color:#991b1b}
-.doc *{box-sizing:border-box;min-width:0}.doc .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px}@media(max-width:480px){.doc .m{padding:10px}.doc .mh h3{font-size:18px}.doc .kv{font-size:13px}.doc .kv span{flex:0 0 36%;font-size:11px}}@media(max-width:340px){.doc .kv{flex-direction:column;gap:2px}.doc .kv b{text-align:left}.doc .kv span{flex:none}}
+.doc *{box-sizing:border-box;min-width:0}.doc .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px}@media(max-width:480px){.doc:not(.pdf) .m{padding:10px}.doc:not(.pdf) .mh h3{font-size:18px}.doc:not(.pdf) .kv{font-size:13px}.doc:not(.pdf) .kv span{flex:0 0 36%;font-size:11px}}@media(max-width:340px){.doc .kv{flex-direction:column;gap:2px}.doc .kv b{text-align:left}.doc .kv span{flex:none}}
 .doc.pdf{padding-bottom:0!important;margin-bottom:0!important}.doc.pdf>*:last-child{margin-bottom:0!important}.doc.pdf .m:last-child{margin-bottom:0!important}.doc.pdf .cols{display:block}.doc.pdf .cols>.sc{margin:0 0 12px}
 .doc .sc{border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#fff}.doc .sc.full{grid-column:1/-1}
 .doc .st{background:#14202e;color:#f5b83d;padding:7px 12px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
@@ -571,7 +571,7 @@ const DOC_CSS=`.doc{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-se
 .doc .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #eef1f5;font-size:14px}.doc .kv:last-child{border-bottom:0}
 .doc .kv span{flex:0 0 38%;color:#64748b;font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding-top:2px}.doc .kv b{flex:1;text-align:right;font-weight:600;word-break:break-word}
 .doc .tw{overflow-x:auto}.doc table{width:100%;border-collapse:collapse;font-size:13px}.doc th,.doc td{border-bottom:1px solid #e2e8f0;padding:7px 10px;text-align:left}.doc th{background:#f1f5f9;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#475569}
-.doc .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px 12px;align-items:start}.doc .ph img{width:100%;height:150px;border-radius:8px;border:1px solid #d5dce6;object-fit:contain;background:#f1f5f9;display:block}@media(max-width:480px){.doc .ph{gap:6px}.doc .ph img{height:96px}}.doc .ph.p2{grid-template-columns:repeat(2,1fr)}.doc .ph.p2 img{height:190px}.doc .ph.p1{grid-template-columns:minmax(0,72%)}.doc .ph.p1 img{height:250px}.doc .ph figure{margin:0}.doc .ph figcaption{font-size:10px;text-align:center;color:#475569;margin-top:3px;font-weight:600}@media(max-width:480px){.doc .ph.p2 img{height:130px}.doc .ph.p1 img{height:170px}}
+.doc .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px 12px;align-items:start}.doc .ph img{width:100%;height:150px;border-radius:8px;border:1px solid #d5dce6;object-fit:contain;background:#f1f5f9;display:block}@media(max-width:480px){.doc:not(.pdf) .ph{gap:6px}.doc:not(.pdf) .ph img{height:96px}}.doc .ph.p2{grid-template-columns:repeat(2,1fr)}.doc .ph.p2 img{height:190px}.doc .ph.p1{grid-template-columns:minmax(0,72%)}.doc .ph.p1 img{height:250px}.doc .ph figure{margin:0}.doc .ph figcaption{font-size:10px;text-align:center;color:#475569;margin-top:3px;font-weight:600}@media(max-width:480px){.doc:not(.pdf) .ph.p2 img{height:130px}.doc:not(.pdf) .ph.p1 img{height:170px}}
 .doc table.dt th,.doc table.dt td{font-size:12px;padding:6px 8px;vertical-align:top;border:1px solid #e2e8f0}.doc table.dt td.sec{background:#14202e;color:#f5b83d;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}.doc .tt{margin:12px 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#92400e}.doc small{color:#475569}
 .doc h2.loc{font-size:20px;margin:22px 0 6px;border-bottom:3px solid #f59e0b;padding-bottom:4px}.doc h3.sub{font-size:16px;margin:14px 0 8px;color:#14202e}`;
 document.head.insertAdjacentHTML('beforeend','<style>'+DOC_CSS+'</style>');
@@ -638,6 +638,11 @@ function scopeBody(lv,id,o){const {it}=scopeInfo(lv,id,o);const T=o&&o.fmt==='ta
  LG.forEach(L=>{h+=`<h2 class="loc">📍 ${esc(L.l.name)}</h2>`;L.groups.forEach(g=>{if(g.title)h+=`<h3 class="sub">${esc(g.title)} <small>(${g.items.length})</small></h3>`;
   h+=T?tableFor(g.items,o)+(NS?'':partsTbl(g.items))+g.items.map(x=>photoBlockM(x.m)).join(''):g.items.map(x=>machineBlock(x.m,x,false,o)).join('')})});
  return h||'<p>No machines.</p>'}
+/* own page-break control: push whole blocks (cards, sections, photo blocks, table rows) to the next page instead of cutting them */
+function paginate(w,PH){const R=e=>e.getBoundingClientRect();const els=[...w.querySelectorAll('.m,.sc,.ph,figure,tr')];
+ for(const el of els){const top0=R(w).top,r=R(el),t=r.top-top0,b=r.bottom-top0,h=b-t;const need=h>PH?(el.classList.contains('m')?300:0):h;if(h<=2||!need)continue;const p0=Math.floor(t/PH);if(t+need<=(p0+1)*PH)continue;const sp=Math.ceil((p0+1)*PH-t)+1;
+  if(el.tagName==='TR'){[...el.children].forEach(c=>{c.style.paddingTop=((parseFloat(getComputedStyle(c).paddingTop)||0)+sp)+'px'})}
+  else{const d=document.createElement('div');d.className='pgsp';d.style.cssText='height:'+sp+'px;margin:0;padding:0;border:0';el.parentNode.insertBefore(d,el)}}}
 function heroPdf(lv,id,o){const {it,title,label}=scopeInfo(lv,id,o);const d=new Date().toLocaleString();return `<div class="hero2"><b>${esc(label)}: ${esc(title)}</b><span>${it.length} machine(s) · ${esc(d)}</span></div>`}
 function heroHTML(lv,id,o){const {it,title,label}=scopeInfo(lv,id,o);const d=new Date().toLocaleString();return `<div class="hero"><div class="t">ALI ZAFAR — MACHINE &amp; ASSET PROFILE</div><h1>${esc(label)}: ${esc(title)}</h1><p>${it.length} machine(s) · ${esc(d)}</p></div>`}
 function buildPage(lv,id,o){const {title}=scopeInfo(lv,id,o);
@@ -673,13 +678,14 @@ async function pdfPreview(blob,name,title,back,re){pdfPvClose();let cur=blob;con
 async function pdfIt(lv,id,o){if(!await needPdf()){toast('PDF library could not load (internet needed). Export the HTML file and print it instead.');return}
  const {title}=scopeInfo(lv,id);toast('Creating PDF… please wait');
  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:#fff;z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding-top:30vh;font:600 18px system-ui;color:#14202e';ov.textContent='Creating PDF…';document.body.appendChild(ov);
- const LS=!!(o&&o.fmt==='table'&&lv!=='machine'),W=LS?1080:720;const w=document.createElement('div');w.className='doc pdf';w.style.cssText='width:'+W+'px;background:#fff;box-sizing:border-box';
+ const LS=!!(o&&o.fmt==='table'&&lv!=='machine'),W=LS?1062:733;const w=document.createElement('div');w.className='doc pdf';w.style.cssText='width:'+W+'px;background:#fff;box-sizing:border-box';
  w.innerHTML=heroPdf(lv,id,o)+scopeBody(lv,id,o);
+ const hostEl=document.createElement('div');hostEl.style.cssText='position:fixed;left:-20000px;top:0;width:'+W+'px;pointer-events:none';hostEl.appendChild(w);document.body.appendChild(hostEl);try{paginate(w,W*(LS?0.6903967:1.4484424))}catch(e){console.warn(e)}
  const name=`AliZafar_${slug(title)}.pdf`;
- const PO={margin:8,image:{type:'jpeg',quality:.92},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,x:0,y:0,width:W,windowWidth:W+40},jsPDF:{unit:'mm',format:'a4',orientation:LS?'landscape':'portrait'},pagebreak:{mode:['css'],avoid:o&&o.fmt==='table'?'tr':'.sc,.m,tr'}};
+ const PO={margin:8,image:{type:'jpeg',quality:.92},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,x:0,y:0,width:W,windowWidth:W+40},jsPDF:{unit:'mm',format:'a4',orientation:LS?'landscape':'portrait'},pagebreak:{mode:['css']}};
  try{const blob=await pdfRender(w,PO,wmOn(o));
   pdfPreview(blob,name,title,()=>{modal('Share / Export','',runShare,'Share');drawShare()},k=>pdfRender(w,PO,wmOn(o),k));
- }catch(e){console.error(e);toast('PDF failed — export the HTML file and print it instead')}finally{ov.remove()}}
+ }catch(e){console.error(e);toast('PDF failed — export the HTML file and print it instead')}finally{ov.remove();hostEl.remove()}}
 function printIt(lv,id){const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);f.onload=()=>setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),3000)},400);f.srcdoc=buildPage(lv,id)}
 function machineText(m,c,o){const L=['*📋 MACHINE ASSET PROFILE — ALI ZAFAR*','────────────────────',`🏢 *Project:* ${c.p.name}`,`📍 *Location:* ${c.l.name}`,subLbl(c.s)?`🚪 *Exact location:* ${c.s.name}`:null,'────────────────────',
  `⚙️ *Machine:* ${m.name}`,`🏭 *Brand / Model:* ${[m.brand,m.model].filter(Boolean).join(' — ')||'-'}`,`🔢 *Serial No:* ${m.serial||'-'}`,`📌 *Exact Spot:* ${m.placement||'-'}`,`📊 *Status:* ${m.status}`,`🗂 *Category:* ${m.cat}`,''].filter(x=>x!==null);
@@ -925,7 +931,7 @@ function drawStatShare(){const b=$('mbody');if(!b)return;const el=machinesIn('pr
 function runStatShare(){if(!SS.locs.size){toast('Select at least one location');return}const o={month:SS.month,total:SS.total,wm:SS.wm,locs:new Set(SS.locs)};const pid=SS.pid,kind=SS.kind;closeModal();({pdf:statPDF,docx:statDOCX,xlsx:statXLSX,wa:statCopy})[kind](pid,o)}
 async function statPDF(pid,o){if(!await needPdf()){toast('PDF library could not load (internet needed). Use Word or Excel instead.');return}const b=statBody(pid,o);if(!b.locs.length){toast('No machines are set for statistics');return}
  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:#fff;z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding-top:30vh;font:600 18px system-ui;color:#14202e';ov.textContent='Creating PDF…';document.body.appendChild(ov);
- const W=1080,CAP=Math.floor(W*194/281)-24;const host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:'+W+'px;background:#fff;box-sizing:border-box;padding:0 36px 0 4px';document.body.appendChild(host);
+ const W=1062,CAP=Math.floor(W*194/281)-24;const host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:'+W+'px;background:#fff;box-sizing:border-box;padding:0 36px 0 4px';document.body.appendChild(host);
  const items=[b.head,...b.locs];const measure=c=>{host.className='sr'+(c?' cp':'');host.innerHTML=items.map(h=>`<div style="display:flow-root">${h}</div>`).join('');return [...host.children].map(e=>e.getBoundingClientRect().height)};
  const pack=hs=>{const pg=[[0]];let used=hs[0];for(let i=1;i<hs.length;i++){if(used+hs[i]<=CAP){pg[pg.length-1].push(i);used+=hs[i]}else{pg.push([i]);used=hs[i]+46}}return pg};
  const pn=pack(measure(false)),pc=pack(measure(true));const comp=pc.length<pn.length,pages=comp?pc:pn;host.remove();
@@ -1060,7 +1066,7 @@ function otDraw(){const b=$('mbody');if(!b)return;const o=otEns(S);
 async function otRun(){const o=otEns(S);const ps=o.people.filter(p=>OTS.ids.has(p.id));if(!ps.length){toast('Select at least one person');return}closeModal();await otPDF(ps,OTS.prev?[otPrev(OTS.month),OTS.month]:OTS.month,(OTS.note||'').trim(),{wm:OTS.wm})}
 async function otPDF(ps,month,note,wmo){if(!await needPdf()){toast('PDF library could not load (internet needed). Try again online.');return}
  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:#fff;z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding-top:30vh;font:600 18px system-ui;color:#14202e';ov.textContent='Creating PDF…';document.body.appendChild(ov);
- const W=1080,CAP=Math.floor(W*194/281)-20,PAD='box-sizing:border-box;padding:0 36px';
+ const W=1062,CAP=Math.floor(W*194/281)-20,PAD='box-sizing:border-box;padding:0 36px';
  const mk=[].concat(month).join('+');const htm=ps.map(p=>otSheet(p,month,false,note));
  const mkc=(cls,rv)=>{const h=document.createElement('div');h.className=cls;h.style.cssText='position:fixed;left:-99999px;top:0;width:'+W+'px;background:#fff;'+PAD+';'+rv;h.innerHTML=htm.map(x=>`<div style="display:flow-root">${x}</div>`).join('');document.body.appendChild(h);otFit(h);const m=Math.max(...[...h.children].map(e=>e.getBoundingClientRect().height));h.remove();return m};
  const comp=mkc('','')>CAP;let RV='';
@@ -1121,7 +1127,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v97';
+const AZV='v98';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -1567,10 +1573,13 @@ const FBB='https://www.gstatic.com/firebasejs/10.14.1/';
 const DEV=(()=>{let d='';try{d=localStorage.getItem('az_dev')||''}catch(e){}if(!d){d=uid();try{localStorage.setItem('az_dev',d)}catch(e){}}return d})();
 /* ---------- Premium (granted by the owner to a Google email), photo sync, PDF logo ---------- */
 const PREM={on:false};
+const PHS={on:true};try{if(localStorage.getItem('az_phs')==='0')PHS.on=false}catch(e){}
+const phOn=()=>PREM.on&&PHS.on;
+function clSyncPh(on){PHS.on=!!on;try{localStorage.setItem('az_phs',on?'1':'0')}catch(e){}if(on)try{localStorage.setItem('az_mod',String((+localStorage.getItem('az_mod')||0)+1))}catch(e){}clSync(true)}
 try{const c=JSON.parse(localStorage.getItem('az_prem')||'null'),u=JSON.parse(localStorage.getItem('az_clu')||'null');if(c&&u&&c.uid===u.uid&&c.on)PREM.on=true}catch(e){}
 function premSet(on,uid){PREM.on=!!on;try{localStorage.setItem('az_prem',JSON.stringify({uid,on:!!on}))}catch(e){}}
 async function premLoad(){if(!CL.user||!CL.fb||!CL.user.email)return;try{const fb=CL.fb,d=await fb.fs.getDoc(fb.fs.doc(fb.db,'premium',String(CL.user.email).trim().toLowerCase()));const was=PREM.on;premSet(d.exists(),CL.user.uid);if(PREM.on&&!was)premKick()}catch(e){}if($('prembox'))openPremium(true)}
-function premKick(){try{localStorage.setItem('az_mod',String((+localStorage.getItem('az_mod')||0)+1))}catch(e){}cloudKick()}
+function premKick(){PHS.on=true;try{localStorage.setItem('az_phs','1')}catch(e){}try{localStorage.setItem('az_mod',String((+localStorage.getItem('az_mod')||0)+1))}catch(e){}cloudKick()}
 function openPremium(redraw){const u=CL.user,n=phUpGet().size;
  const h=`<div id="prembox" class="grid gap-3 text-sm"><div class="card" style="box-shadow:none"><div class="font-bold text-lg">${PREM.on?'⭐ Premium is active':'Premium'}</div><div class="text-slate-600 mt-1">${PREM.on?'Your account has the premium features below.':'Premium is switched on by the owner for a Google email address.'}</div></div>
  <div class="border rounded-xl p-3"><b>What premium gives</b><ul class="mt-1 list-disc pl-5 text-slate-600"><li>Choose whether PDFs carry the AZ logo at the top (free PDFs always do).</li><li>Photos are saved to your cloud account and appear on your other devices.</li></ul></div>
@@ -1681,11 +1690,11 @@ function clUI(){const b=$('cl');if(b){let t='☁ Login',c='#cbd5e1';
   else if(localStorage.getItem('az_cl')==='1'&&!navigator.onLine){t='☁ Offline'}
   b.textContent=t;b.style.color=c}
  if($('clbox')&&$('modal')&&!$('modal').classList.contains('hidden'))openCloud(true)}
-function clPayload(){const d=clone(S);const up=PREM.on?phUpGet():null;
+function clPayload(){const d=clone(S);const up=phOn()?phUpGet():null;
  if(!up)d.projects.forEach(p=>p.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>{m.photos=[];m.sp={}}))));
  walkImgs(d,u=>{const h=PH.h.get(u);return up&&h&&up.has(h)?'ph:'+h:''});
  if(up)d.phv=1;return JSON.stringify(d)}
-async function clPush(){const fb=CL.fb,u=CL.user,{doc,writeBatch,getDoc}=fb.fs;CL.phf=0;if(PREM.on){try{await phHashAll(S);CL.phf=await phUpload()}catch(e){CL.phf=1}}const m0=clMod(),str=clPayload(),t=S.savedAt||Date.now();
+async function clPush(){const fb=CL.fb,u=CL.user,{doc,writeBatch,getDoc}=fb.fs;CL.phf=0;if(phOn()){try{await phHashAll(S);CL.phf=await phUpload()}catch(e){CL.phf=1}}const m0=clMod(),str=clPayload(),t=S.savedAt||Date.now();
  const parts=[];for(let i=0;i<str.length;i+=300000)parts.push(str.slice(i,i+300000));
  const ref=k=>doc(fb.db,'users',u.uid,'data',k);let old=0;try{const o=await getDoc(ref('state'));if(o.exists())old=o.data().n||0}catch(e){}
  const b=writeBatch(fb.db);parts.forEach((s,i)=>b.set(ref('c'+i),{t,i,s}));for(let i=parts.length;i<old;i++)b.delete(ref('c'+i));
@@ -1715,7 +1724,7 @@ async function clSync(manual){if(!CL.user||CL.busy||SHARE)return;CL.busy=true;CL
  if(!CL.err){try{await shOwnerSync()}catch(e){}}
  CL.busy=false;clUI()}
 function cloudKick(){if(!CL.user)return;clearTimeout(CL.t);CL.t=setTimeout(()=>clSync(),6000)}
-function clAskUpload(){modal('☁ Upload your data?',`<div class="grid gap-3 text-sm"><div>Your cloud account is empty. Upload the data on this device (${countsOf(S).machines} machines, ${otCount().rows} overtime entries) so it is safe and available on your other devices?</div><div class="text-xs text-slate-500">${PREM.on?'Premium: photos are uploaded too.':'Photos stay on this device only.'} A safety copy is kept first.</div><div class="flex gap-2 justify-end"><button class="btn" onclick="closeModal()">Not now</button><button class="btn btn-p" onclick="clUploadNow()">Upload</button></div></div>`,null)}
+function clAskUpload(){modal('☁ Upload your data?',`<div class="grid gap-3 text-sm"><div>Your cloud account is empty. Upload the data on this device (${countsOf(S).machines} machines, ${otCount().rows} overtime entries) so it is safe and available on your other devices?</div><div class="text-xs text-slate-500">${phOn()?'Photos are uploaded too (Premium).':PREM.on?'Photos are not uploaded (you chose without photos).':'Photos stay on this device only.'} A safety copy is kept first.</div><div class="flex gap-2 justify-end"><button class="btn" onclick="closeModal()">Not now</button><button class="btn btn-p" onclick="clUploadNow()">Upload</button></div></div>`,null)}
 async function clUploadNow(){if(SHARE)return;closeModal();CL.busy=true;clUI();try{await autoSnap(JSON.stringify(S),true,'before cloud upload');await clLoad();await clPush();CL.msg='Uploaded';toast('Uploaded to your cloud account')}catch(e){CL.err=(e&&e.message)||'Upload failed'}CL.busy=false;clUI()}
 function clAskConflict(st){window._clst=st;const w=st.at?fmtD(st.at):'';modal('☁ Data differs',`<div class="grid gap-3 text-sm"><div>This device and your cloud account both have changes${w?` (cloud updated ${w})`:''}. Nothing has been changed yet. Choose what to do:</div>
  <button class="btn btn-p" onclick="clResolve('merge')">Merge both (recommended)<span class="block text-xs font-normal opacity-80">Keeps everything from both; duplicates are skipped</span></button>
@@ -1736,7 +1745,7 @@ function openCloud(redraw){const u=CL.user;const ini=((u&&(u.displayName||u.emai
  const feats=`<div class="cl-feat"><span>🔒</span><div><b>Private by default</b><small>Your data is visible only to you, unless you choose to share it.</small></div></div><div class="cl-feat"><span>📱</span><div><b>Phone, laptop, anywhere</b><small>Sign in with the same Google account and your data follows you.</small></div></div><div class="cl-feat"><span>⚡</span><div><b>Light and fast</b><small>The app opens instantly from your device. It syncs only when you add or change something, or when you press Sync now.</small></div></div><div class="cl-feat"><span>🔑</span><div><b>Your AI key stays with you</b><small>Photos and your Gemini key are never uploaded.</small></div></div>`;
  const on=u?`<div class="cl-hero"><div class="cl-av">${u.photoURL?`<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">`:ini}</div><div class="cl-who"><b>${esc(profGet()||u.displayName||'Signed in')}</b><small>${esc(u.email||'')}</small></div><span class="cl-pill ${CL.err?'bad':CL.busy?'busy':'ok'}">${CL.busy?'Syncing…':CL.err?'Needs attention':'Synced'}</span></div>
  <div class="cl-stats"><div><small>Last sync</small><b>${CL.last?fmtD(CL.last):'Not yet'}</b></div><div><small>Status</small><b>${CL.err?esc(CL.err):esc(CL.msg||'Up to date')}</b></div></div>
- <button class="btn btn-p w-full" onclick="clSync(true)" ${CL.busy?'disabled':''}>🔄 Sync now</button>
+ ${PREM.on?`<div class="cl-ph" style="display:grid;gap:6px"><div class="text-xs" style="color:#92400e;font-weight:700">⭐ Premium — choose what to sync</div><div class="grid grid-cols-2 gap-2"><button class="btn btn-p" onclick="clSyncPh(true)" ${CL.busy?'disabled':''}>📷 Sync with photos</button><button class="btn" onclick="clSyncPh(false)" ${CL.busy?'disabled':''}>🔄 Sync without photos</button></div><div class="text-xs text-slate-500">Automatic sync follows your last choice (photos ${PHS.on?'ON':'OFF'}). Photos are compressed before upload.</div></div>`:`<button class="btn btn-p w-full" onclick="clSync(true)" ${CL.busy?'disabled':''}>🔄 Sync now</button><div class="text-xs text-slate-500">📷 Photos stay on this device. <a href="#" onclick="event.preventDefault();openPremium()" style="text-decoration:underline">Premium can sync photos too</a>.</div>`}
  <div class="grid grid-cols-2 gap-2"><button class="btn" onclick="closeModal();openSharing()">👥 Sharing</button><button class="btn" onclick="clLogout(true)">⇄ Switch account</button></div>
  <button class="btn btn-d btn-s w-full" onclick="clLogout()">Sign out</button>`
  :`<div class="cl-hero col"><div class="cl-logo">AZ</div><div class="cl-t">AZ OpsBook Cloud</div><div class="cl-s">Keep your work safe and available on every device.</div></div>
