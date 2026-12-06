@@ -1034,7 +1034,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v89';
+const AZV='v90';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -1528,8 +1528,12 @@ async function phResolve(cs){const refs=new Set();walkV(clone(cs),v=>typeof v===
  walkV(cs,v=>typeof v==='string'&&v.startsWith('ph:'),v=>got.get(v.slice(3))||'')}
 /* ---------- Name plate reader (Gemini, the user's own key; suggestions only) ---------- */
 const NP={busy:false,res:null,err:'',img:''};
-async function npScan(e){const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||!D)return;
+const NPK=['name','brand','model','serial'];
+/* keep what the user typed or ticked in the result card before the card is redrawn */
+function npSync(){const r=NP.res;if(!r)return;r.tk=r.tk||{};NPK.forEach(k=>{const el=$('npf_'+k),on=$('npc_'+k);if(el){const v=el.value.trim();if(v!==r[k]){r[k]=v;r[k+'_c']='high'}}if(on)r.tk[k]=on.checked})}
+async function npScan(e,add){const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||!D)return;
  if(!AIS.key){toast('Add your Gemini key first (open the AI assistant ⚙)');return}
+ if(add)npSync();const prev=add&&NP.res?NP.res:null;
  NP.busy=true;NP.res=null;NP.err='';refreshForm();
  try{const img=await compress(f,1400,.85);NP.img=img;
   const prompt='You read equipment name plates and labels from a photo. Return JSON only: {"name":"","brand":"","model":"","serial":"","confidence":{"name":"high|low","brand":"high|low","model":"high|low","serial":"high|low"}}. Rules: copy the text exactly as printed. Never guess or invent. If a field is not visible or you cannot read it, return an empty string and confidence "low". "name" is the equipment type only if it is printed or obvious from the label. "serial" is only the value next to S/N, SN, Serial or Serial No. "model" is only the value next to Model, Type or Model No. Look carefully at 0/O, 1/I/l, 5/S, 8/B; if unsure set confidence "low".';
@@ -1541,19 +1545,21 @@ async function npScan(e){const f=e.target.files&&e.target.files[0];e.target.valu
   const j=await r.json();const txt=(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(x=>x.text||'').join('');
   let o;try{o=JSON.parse(txt.replace(/^```json|```$/g,'').trim())}catch(x){throw new Error('Could not read the answer. Try a clearer, closer photo.')}
   const c=o.confidence||{},cl=v=>String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,120);
-  NP.res={img};['name','brand','model','serial'].forEach(k=>{NP.res[k]=cl(o[k]);NP.res[k+'_c']=c[k]==='high'&&NP.res[k]?'high':'low'});
-  if(!['name','brand','model','serial'].some(k=>NP.res[k]))NP.err='Unable to read the name plate. Try a closer, sharper photo with no glare.',NP.res=null}
- catch(x){NP.err=(x&&x.name==='TimeoutError')?'The AI took too long. Try again.':(x&&x.message)||'Scan failed'}
+  const nr={img,imgs:(prev?prev.imgs||[]:[]).concat(img),tk:{}};NPK.forEach(k=>{nr[k]=cl(o[k]);nr[k+'_c']=c[k]==='high'&&nr[k]?'high':'low'});
+  if(!NPK.some(k=>nr[k])){if(prev){NP.res=prev;NP.err='Nothing could be read from this photo, so your earlier result is kept.'}else NP.err='Unable to read the name plate. Try a closer, sharper photo with no glare.'}
+  else{if(prev)NPK.forEach(k=>{if(!nr[k]&&prev[k]){nr[k]=prev[k];nr[k+'_c']=prev[k+'_c']}else if(prev[k]&&prev.tk&&prev.tk[k]!==undefined)nr.tk[k]=prev.tk[k]});NP.res=nr}}
+ catch(x){NP.err=(x&&x.name==='TimeoutError')?'The AI took too long. Try again.':(x&&x.message)||'Scan failed';if(prev)NP.res=prev}
  NP.busy=false;if(D)refreshForm()}
-function npUse(){if(!D||!NP.res)return;const r=NP.res;let n=0;
+function npUse(){if(!D||!NP.res)return;npSync();const r=NP.res;let n=0;
  ['name','brand','model','serial'].forEach(k=>{const el=$('npf_'+k),on=$('npc_'+k);if(el&&on&&on.checked){const v=el.value.trim();if(v){D[k]=v;n++}}});
- const ph=$('npp');if(ph&&ph.checked){D.photos=D.photos||[];D.photos.push(r.img)}
+ if(r.imgs&&r.imgs.length){D.photos=D.photos||[];r.imgs.forEach(u=>D.photos.push(u))}
  NP.res=null;NP.err='';refreshForm();toast(n?'Filled '+n+' field'+(n===1?'':'s')+' — check them, then Save':'Nothing was filled')}
+function npRm(i){if(!NP.res)return;npSync();NP.res.imgs.splice(i,1);refreshForm()}
 function npDiscard(){NP.res=null;NP.err='';NP.img='';if(D)refreshForm()}
 function npCard(){
  if(NP.busy)return `<div class="sm:col-span-2 border rounded-xl p-3 text-sm bg-amber-50">⏳ Reading the name plate…</div>`;
- if(NP.res){const r=NP.res,row=(k,l)=>{const low=r[k+'_c']!=='high';const cur=(D&&D[k])||'';return `<div class="border rounded-lg p-2 ${low&&r[k]?'border-amber-500 bg-amber-50':''}"><label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="npc_${k}" ${r[k]&&!cur?'checked':''}> ${l}${!r[k]?' — <span class="text-slate-500 font-normal">Unable to read</span>':low?' — <span class="text-amber-700">Check required</span>':''}</label><input class="in mt-1" id="npf_${k}" value="${esc(r[k])}" placeholder="Unable to read">${cur&&cur!==r[k]?`<div class="text-xs text-slate-500 mt-1">Current: ${esc(cur)}</div>`:''}</div>`};
-  return `<div class="sm:col-span-2 border-2 border-amber-400 rounded-xl p-3 grid gap-2"><div class="font-bold">📷 Name plate result — please check</div><div class="text-xs text-slate-600">The AI can misread characters. Compare each value with the photo before using it. Nothing is saved until you press Save.</div><img src="${r.img}" class="w-full max-h-52 object-contain rounded-lg border bg-slate-50" onclick="zoom(this.src)">${row('name','Machine name')}${row('brand','Brand')}${row('model','Model number')}${row('serial','Serial number')}<label class="flex items-center gap-2 text-sm"><input type="checkbox" id="npp" checked> Also keep this photo in Machine Photos</label><div class="flex gap-2 justify-end"><button class="btn" onclick="npDiscard()">Discard</button><button class="btn btn-p" onclick="npUse()">Use ticked values</button></div></div>`}
+ if(NP.res){const r=NP.res,row=(k,l)=>{const low=r[k+'_c']!=='high';const cur=(D&&D[k])||'';return `<div class="border rounded-lg p-2 ${low&&r[k]?'border-amber-500 bg-amber-50':''}"><label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="npc_${k}" ${(r.tk&&r.tk[k]!==undefined?r.tk[k]:r[k]&&!cur)?'checked':''}> ${l}${!r[k]?' — <span class="text-slate-500 font-normal">Unable to read</span>':low?' — <span class="text-amber-700">Check required</span>':''}</label><input class="in mt-1" id="npf_${k}" value="${esc(r[k])}" placeholder="Unable to read">${cur&&cur!==r[k]?`<div class="text-xs text-slate-500 mt-1">Current: ${esc(cur)}</div>`:''}</div>`};
+  return `<div class="sm:col-span-2 border-2 border-amber-400 rounded-xl p-3 grid gap-2"><div class="font-bold">📷 Name plate result — please check</div><div class="text-xs text-slate-600">The AI can misread characters. Compare each value with the photo before using it. Nothing is saved until you press Save.</div>${NP.err?`<div class="text-xs text-red-600">${esc(NP.err)}</div>`:''}<div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${(r.imgs||[]).map((u,i)=>`<div class="relative"><img src="${u}" class="w-full h-28 object-contain rounded-lg border bg-slate-50" onclick="zoom(this.src)"><button class="btn btn-d btn-s w-full mt-1" onclick="npRm(${i})">✕ Remove photo</button></div>`).join('')}</div><div class="text-xs text-slate-500">${(r.imgs||[]).length?'Photos left here are added to Machine Photos when you press “Use ticked values”. Remove a photo if you only wanted its text.':'No photo will be kept — only the text values.'}</div>${row('name','Machine name')}${row('brand','Brand')}${row('model','Model number')}${row('serial','Serial number')}<div><div class="text-xs font-bold mb-1">Not all values found? Scan another photo — values already read are kept.</div><div class="flex gap-2"><label class="flex-1 text-center border-2 border-dashed border-amber-400 rounded-xl p-2 text-sm font-semibold cursor-pointer">📷 Camera<input type="file" accept="image/*" capture="environment" class="hidden" onchange="npScan(event,true)"></label><label class="flex-1 text-center border-2 border-dashed border-amber-400 rounded-xl p-2 text-sm font-semibold cursor-pointer">🖼 Gallery<input type="file" accept="image/*" class="hidden" onchange="npScan(event,true)"></label></div></div><div class="flex gap-2 justify-end"><button class="btn" onclick="npDiscard()">Discard</button><button class="btn btn-p" onclick="npUse()">Use ticked values</button></div></div>`}
  const inp=(cap)=>`<label class="flex-1 flex items-center justify-center gap-2 border-2 border-dashed border-amber-400 rounded-xl p-3 text-sm font-semibold cursor-pointer hover:bg-amber-50 text-center">${cap?'📷 Camera':'🖼 Gallery'}<input type="file" accept="image/*" ${cap?'capture="environment"':''} class="hidden" onchange="npScan(event)"></label>`;
  return `<div class="sm:col-span-2"><div class="lb">Scan name plate — fills name, brand, model and serial</div><div class="flex gap-2">${inp(true)}${inp(false)}</div>${NP.err?`<div class="text-xs text-red-600 mt-1">${esc(NP.err)}</div>`:'<div class="text-xs text-slate-500 mt-1">Uses your own Gemini key. The photo is sent to Google for reading. You review every value before it is used.</div>'}</div>`}
 const CL={user:null,fb:null,busy:false,msg:'',err:'',last:+(localStorage.getItem('az_cl_last')||0),unsub:null,t:null,asked:false,loading:false};
