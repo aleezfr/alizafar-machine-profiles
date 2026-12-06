@@ -429,7 +429,7 @@ let D=null,DS=null,DL=null,DIRTY=false;
 const getD=p=>p.split('.').reduce((o,k)=>o==null?'':o[k],D);
 function setD(p,v){DIRTY=true;const k=p.split('.');let o=D;for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=v}
 const addMachine=lid=>editMachine(null,null,lid);
-function editMachine(sid,mid,lid){if(mid){const f=find('machine',mid);DL=f.l.id;D=clone(f.m);D.exact=subLbl(f.s)}else{DL=lid;D=blank();D.exact=''}modal(mid?'Edit Machine':'Add Machine','',saveMachine);refreshForm();DIRTY=false}
+function editMachine(sid,mid,lid){NP.res=null;NP.err='';NP.busy=false;if(mid){const f=find('machine',mid);DL=f.l.id;D=clone(f.m);D.exact=subLbl(f.s)}else{DL=lid;D=blank();D.exact=''}modal(mid?'Edit Machine':'Add Machine','',saveMachine);refreshForm();DIRTY=false}
 function saveMachine(){if(!D.name.trim()){toast('Machine name is required');return}
  const f=find('location',DL);if(!f){toast('Location not found');return}
  const ex=(D.exact||'').trim();delete D.exact;D.upd=Date.now();const nm=ex||'General';
@@ -448,7 +448,7 @@ async function pickSp(e,k){D.sp=D.sp||{};D.sp[k]=D.sp[k]||[];for(const f of e.ta
 const secH=t=>`<div class="sm:col-span-2 mt-3 pt-3 border-t text-amber-700 font-bold uppercase text-xs tracking-widest">${t}</div>`;
 function refreshForm(){const b=$('mbody');if(!b)return;DIRTY=true;const sc=b.scrollTop;
  let _k=null,_s=0;const _cut=()=>{if(_k&&!secOn(D,_k))h=h.slice(0,_s)};
- let h=`<div class="grid sm:grid-cols-2 gap-3">`+secH('Basic Info')+fI('Machine name *','name','e.g. Baggage X-Ray Scanner')+fI('Brand','brand')+fI('Model number','model')+fI('Serial number','serial')+`<label class="block"><span class="lb">Exact location (optional) — terminal / warehouse / building</span><input class="in" list="exl" value="${esc(D.exact||'')}" placeholder="e.g. Terminal 2, Warehouse" oninput="setD('exact',this.value)"><datalist id="exl">${(((find('location',DL)||{}).l||{subs:[]}).subs).filter(x=>x.name!=='General').map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist></label>`+fI('Exact spot (optional) — door / lane / room','placement','e.g. Door No. 4, Lane A')+fS('Status','status',['Active','Maintenance','Faulty']);
+ let h=`<div class="grid sm:grid-cols-2 gap-3">`+secH('Basic Info')+npCard()+fI('Machine name *','name','e.g. Baggage X-Ray Scanner')+fI('Brand','brand')+fI('Model number','model')+fI('Serial number','serial')+`<label class="block"><span class="lb">Exact location (optional) — terminal / warehouse / building</span><input class="in" list="exl" value="${esc(D.exact||'')}" placeholder="e.g. Terminal 2, Warehouse" oninput="setD('exact',this.value)"><datalist id="exl">${(((find('location',DL)||{}).l||{subs:[]}).subs).filter(x=>x.name!=='General').map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist></label>`+fI('Exact spot (optional) — door / lane / room','placement','e.g. Door No. 4, Lane A')+fS('Status','status',['Active','Maintenance','Faulty']);
  h+=secH('Category')+`<label class="block sm:col-span-2"><span class="lb">Machine category</span><select class="in" onchange="setCat(this.value)">${Object.keys(CATS).map(x=>`<option ${D.cat===x?'selected':''}>${x}</option>`).join('')}</select></label>`;
  h+=`<div class="sm:col-span-2"><div class="lb">Sections to record for this machine (select what applies)</div><div class="grid grid-cols-2 gap-1">${Object.keys(SEC_L).map(k=>`<label class="flex items-center gap-2 border rounded-lg px-2 py-2"><input type="checkbox" ${secOn(D,k)?'checked':''} onchange="D.sec[this.dataset.k]=this.checked;refreshForm()" data-k="${k}"> ${SEC_L[k]}</label>`).join('')}</div></div>`;
  const CF=catOf(D).fields;if(CF.length){h+=secH(esc(D.cat)+' — details')+`<div class="sm:col-span-2 text-xs text-slate-500">Select the details you want to record for this machine. A box appears for each selected item.</div>`;
@@ -592,7 +592,7 @@ async function pdfIt(lv,id,o){if(!await needPdf()){toast('PDF library could not 
  const LS=!!(o&&o.fmt==='table'&&lv!=='machine'),W=LS?1080:720;const w=document.createElement('div');w.className='doc';w.style.cssText='width:'+W+'px;background:#fff;box-sizing:border-box';
  w.innerHTML=heroHTML(lv,id,o)+scopeBody(lv,id,o);
  const name=`AliZafar_${slug(title)}.pdf`;
- try{const blob=await html2pdf().set({margin:8,image:{type:'jpeg',quality:.92},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:W},jsPDF:{unit:'mm',format:'a4',orientation:LS?'landscape':'portrait'},pagebreak:{mode:['css'],avoid:o&&o.fmt==='table'?'tr':'.m'}}).from(w).outputPdf('blob');
+ try{const blob=await pdfRender(w,{margin:8,image:{type:'jpeg',quality:.92},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:W},jsPDF:{unit:'mm',format:'a4',orientation:LS?'landscape':'portrait'},pagebreak:{mode:['css'],avoid:o&&o.fmt==='table'?'tr':'.m'}},wmOn(o));
   pdfPreview(blob,name,title,()=>{modal('Share / Export','',runShare,'Share');drawShare()});
  }catch(e){console.error(e);toast('PDF failed — export the HTML file and print it instead')}finally{ov.remove()}}
 function printIt(lv,id){const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);f.onload=()=>setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),3000)},400);f.srcdoc=buildPage(lv,id)}
@@ -633,6 +633,7 @@ function drawShare(){const b=$('mbody');if(!b)return;const all=machinesIn(SH.lv,
  let h=`<div class="grid gap-4"><div><div class="lb">Format</div><div class="seg">${[['pdf','PDF'],['docx','Word'],['xlsx','Excel'],['html','HTML'],['wa','Text']].map(([v,t])=>`<button class="${k===v?'on':''}" onclick="shKind('${v}')">${t}</button>`).join('')}</div><div class="text-xs text-slate-500 mt-1">${({pdf:'A PDF file to send or print',docx:'A Word file, arranged in tables',xlsx:'An Excel file (one sheet per folder)',html:'A web page file that opens in any browser',wa:'Plain text to paste into WhatsApp'})[k]}</div></div>`;
  if(all.length>1||SH.lv!=='machine')h+=`<div><div class="lb">Arrange by</div>${radio('sha',SH.arr,[['cat','📁 Category folders','Baggage, Body scanners, Supporting devices…'],['loc','🚪 Exact location','Terminal, K9, Warehouse…'],['none','☰ One list','No grouping']],'shSet')}</div>`;
  if(k==='pdf'||k==='html')h+=`<div><div class="lb">Layout</div>${radio('shf',SH.fmt,[['card','🗂 Profile cards','Photos and sections, like the app'],['table','📋 Data table','Compact rows and columns']],'shFmt')}</div>`;
+ if(k==='pdf')h+=`<div>${wmRow(SH.wm,'SH.wm')}</div>`;
  const PH=(k==='pdf'||k==='html');
  h+=`<div><div class="flex items-center justify-between mb-1"><div class="lb" style="margin:0">Additional information — select what to include</div><div class="flex gap-2"><button class="btn btn-s" style="min-height:32px" onclick="SH.inc=mkInc(true);drawShare()">All</button><button class="btn btn-s" style="min-height:32px" onclick="SH.inc=mkInc(false);drawShare()">Basic only</button></div></div><div class="text-xs text-slate-500 mb-2">Basic info (name, category, brand, model, serial, exact location, status) is always included.</div><div class="grid gap-1">`;
  Object.keys(SECLBL).forEach(q=>{const x=SH.inc[q];h+=`<div class="flex items-center justify-between gap-2 border rounded-lg px-3 py-2"><label class="flex items-center gap-2 font-semibold"><input type="checkbox" ${x.i?'checked':''} onchange="SH.inc['${q}'].i=this.checked;drawShare()"> ${SECLBL[q]}</label>${PH?`<label class="flex items-center gap-1 text-xs ${x.i?'':'text-slate-400'}"><input type="checkbox" ${x.p&&x.i?'checked':''} ${x.i?'':'disabled'} onchange="SH.inc['${q}'].p=this.checked"> 📷 photos</label>`:''}</div>`});
@@ -649,7 +650,7 @@ function shAll(v){SH.ids=new Set(v?machinesIn(SH.lv,SH.id).map(x=>x.m.id):[]);dr
 function shTog(id,v){v?SH.ids.add(id):SH.ids.delete(id);drawShare()}
 function shGrp(k,v){machinesIn(SH.lv,SH.id).filter(x=>grpOf(x.m).k===k).forEach(x=>v?SH.ids.add(x.m.id):SH.ids.delete(x.m.id));drawShare()}
 function runShare(){if(!SH.ids.size){toast('Select at least one machine');return}
- const {lv,id,kind}=SH,o={fmt:SH.fmt,inc:SH.inc,parts:SH.inc.parts.i,pp:SH.inc.parts.p&&SH.inc.parts.i,arr:SH.arr,ids:[...SH.ids]};closeModal();
+ const {lv,id,kind}=SH,o={wm:SH.wm,fmt:SH.fmt,inc:SH.inc,parts:SH.inc.parts.i,pp:SH.inc.parts.p&&SH.inc.parts.i,arr:SH.arr,ids:[...SH.ids]};closeModal();
  ({pdf:pdfIt,html:exportHTML,docx:exportDOCX,xlsx:exportXLSX,wa:copyText})[kind](lv,id,o)}
 
 /* ---------- Word / Excel export ---------- */
@@ -835,8 +836,8 @@ function drawStatShare(){const b=$('mbody');if(!b)return;const el=machinesIn('pr
  b.innerHTML=`<div class="grid gap-4"><div><div class="lb">Format</div><div class="seg">${[['pdf','PDF'],['docx','Word'],['xlsx','Excel'],['wa','Text']].map(([v,t])=>`<button class="${SS.kind===v?'on':''}" onclick="SS.kind='${v}';drawStatShare()">${t}</button>`).join('')}</div></div>
  <label class="block"><span class="lb">Month</span><input class="in" type="month" value="${esc(SS.month)}" onchange="SS.month=this.value||SS.month"></label>
  <div><div class="lb">What to send</div><label class="border rounded-xl p-3 flex items-start gap-2 cursor-pointer ${!SS.total?'border-amber-500 bg-amber-50':''}"><input type="radio" name="stt" ${!SS.total?'checked':''} onchange="SS.total=false;drawStatShare()"><span><b>Weekly / monthly counts only</b><div class="text-xs text-slate-500">Exactly like your sample table.</div></span></label><label class="border rounded-xl p-3 flex items-start gap-2 cursor-pointer mt-2 ${SS.total?'border-amber-500 bg-amber-50':''}"><input type="radio" name="stt" ${SS.total?'checked':''} onchange="SS.total=true;drawStatShare()"><span><b>Also add the machine’s total counter</b><div class="text-xs text-slate-500">Adds “Total count of the machine — First week / Last week” columns to the weekly tables.</div></span></label></div>
- <div><div class="lb">Locations</div>${L.map(l=>`<label class="flex items-center gap-2 py-1"><input type="checkbox" ${SS.locs.has(l.id)?'checked':''} onchange="this.checked?SS.locs.add('${l.id}'):SS.locs.delete('${l.id}')"> 📍 ${esc(l.name)}</label>`).join('')}</div></div>`}
-function runStatShare(){if(!SS.locs.size){toast('Select at least one location');return}const o={month:SS.month,total:SS.total,locs:new Set(SS.locs)};const pid=SS.pid,kind=SS.kind;closeModal();({pdf:statPDF,docx:statDOCX,xlsx:statXLSX,wa:statCopy})[kind](pid,o)}
+ ${SS.kind==='pdf'?`<div>${wmRow(SS.wm,'SS.wm')}</div>`:''}<div><div class="lb">Locations</div>${L.map(l=>`<label class="flex items-center gap-2 py-1"><input type="checkbox" ${SS.locs.has(l.id)?'checked':''} onchange="this.checked?SS.locs.add('${l.id}'):SS.locs.delete('${l.id}')"> 📍 ${esc(l.name)}</label>`).join('')}</div></div>`}
+function runStatShare(){if(!SS.locs.size){toast('Select at least one location');return}const o={month:SS.month,total:SS.total,wm:SS.wm,locs:new Set(SS.locs)};const pid=SS.pid,kind=SS.kind;closeModal();({pdf:statPDF,docx:statDOCX,xlsx:statXLSX,wa:statCopy})[kind](pid,o)}
 async function statPDF(pid,o){if(!await needPdf()){toast('PDF library could not load (internet needed). Use Word or Excel instead.');return}const b=statBody(pid,o);if(!b.locs.length){toast('No machines are set for statistics');return}
  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:#fff;z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding-top:30vh;font:600 18px system-ui;color:#14202e';ov.textContent='Creating PDF…';document.body.appendChild(ov);
  const W=1080,CAP=Math.floor(W*194/281)-24;const host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:'+W+'px;background:#fff;box-sizing:border-box;padding:0 36px 0 4px';document.body.appendChild(host);
@@ -846,7 +847,7 @@ async function statPDF(pid,o){if(!await needPdf()){toast('PDF library could not 
  const w=document.createElement('div');w.className='sr'+(comp?' cp':'');w.style.cssText='width:'+W+'px;background:#fff;box-sizing:border-box;padding:0 36px 0 4px';
  w.innerHTML=pages.map((pg,pi)=>`<div style="display:flow-root;${pi<pages.length-1?'page-break-after:always;break-after:page;':''}">${pi?`<div style="font-size:13px;color:#475569;margin-bottom:6px">${esc(statTitle(b.plan,o))} — continued</div>`:''}${pg.map(i=>items[i]).join('')}</div>`).join('');
  const name=`AliZafar_Statistics_${o.month}.pdf`;
- try{const blob=await html2pdf().set({margin:8,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:W},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css'],avoid:'tr'}}).from(w).outputPdf('blob');
+ try{const blob=await pdfRender(w,{margin:8,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:W},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css'],avoid:'tr'}},wmOn(o));
   pdfPreview(blob,name,'Statistics '+o.month,()=>{modal('Share statistics report','',runStatShare,'Create report');drawStatShare()});
  }catch(e){console.error(e);toast('PDF failed')}finally{ov.remove()}}
 function statTextOf(pid,o){const plan=statPlan(pid,o.month,o.locs);const L=['*📊 '+statTitle(plan,o)+'*','Prepared By: Ali Zafar','Period: '+monthRange(o.month),''];
@@ -968,10 +969,10 @@ function vOT(){const o=otEns(S);
 let OTS=null;
 function otShare(){const o=otEns(S);if(!o.people.length){toast('Add at least one person first');return}OTS={month:o.month,prev:false,note:'',ids:new Set(o.people.map(p=>p.id))};modal('Create overtime PDF','',otRun,'Create PDF');otDraw()}
 function otDraw(){const b=$('mbody');if(!b)return;const o=otEns(S);
- const mo=OTS.prev?[otPrev(OTS.month),OTS.month]:OTS.month;b.innerHTML=`<label class="block mb-2"><span class="lb">Month</span><input class="in" type="month" value="${esc(OTS.month)}" onchange="OTS.month=this.value||OTS.month;otDraw()"></label><div class="text-xs text-slate-500 mb-2">${esc(otPLbl(OTS.month))}</div><label class="flex items-center gap-2 mb-2 cursor-pointer"><input type="checkbox" ${OTS.prev?'checked':''} onchange="OTS.prev=this.checked;otDraw()"><span class="text-sm">Also include the previous month (${esc(otMLbl(otPrev(OTS.month)))}) — merged in one sheet</span></label><label class="block mb-3"><span class="lb">Note on the sheet, e.g. hours still missing (optional)</span><textarea class="in" dir="auto" rows="2" oninput="OTS.note=this.value" placeholder="e.g. 6 hours of 20 Nov are not received yet">${esc(OTS.note||'')}</textarea></label><div class="flex items-center justify-between mb-1"><div class="lb">Whose sheet? (one page each)</div><span class="text-xs"><a class="underline cursor-pointer" onclick="OTS.ids=new Set(otEns(S).people.map(p=>p.id));otDraw()">All</a> · <a class="underline cursor-pointer" onclick="OTS.ids=new Set();otDraw()">None</a></span></div>
+ const mo=OTS.prev?[otPrev(OTS.month),OTS.month]:OTS.month;b.innerHTML=`<label class="block mb-2"><span class="lb">Month</span><input class="in" type="month" value="${esc(OTS.month)}" onchange="OTS.month=this.value||OTS.month;otDraw()"></label><div class="text-xs text-slate-500 mb-2">${esc(otPLbl(OTS.month))}</div><label class="flex items-center gap-2 mb-2 cursor-pointer"><input type="checkbox" ${OTS.prev?'checked':''} onchange="OTS.prev=this.checked;otDraw()"><span class="text-sm">Also include the previous month (${esc(otMLbl(otPrev(OTS.month)))}) — merged in one sheet</span></label><label class="block mb-3"><span class="lb">Note on the sheet, e.g. hours still missing (optional)</span><textarea class="in" dir="auto" rows="2" oninput="OTS.note=this.value" placeholder="e.g. 6 hours of 20 Nov are not received yet">${esc(OTS.note||'')}</textarea></label><div class="mb-3">${wmRow(OTS.wm,'OTS.wm')}</div><div class="flex items-center justify-between mb-1"><div class="lb">Whose sheet? (one page each)</div><span class="text-xs"><a class="underline cursor-pointer" onclick="OTS.ids=new Set(otEns(S).people.map(p=>p.id));otDraw()">All</a> · <a class="underline cursor-pointer" onclick="OTS.ids=new Set();otDraw()">None</a></span></div>
  ${o.people.map(p=>{const n=otRows(p,mo).length;return `<label class="border rounded-xl p-3 flex items-center gap-2 cursor-pointer mb-2 ${OTS.ids.has(p.id)?'border-amber-500 bg-amber-50':''}"><input type="checkbox" ${OTS.ids.has(p.id)?'checked':''} onchange="this.checked?OTS.ids.add('${p.id}'):OTS.ids.delete('${p.id}');otDraw()"><span dir="auto" class="font-semibold">${esc(p.name)}</span><span class="text-xs text-slate-500 ml-auto">${n} entr${n===1?'y':'ies'}</span></label>`}).join('')}`}
-async function otRun(){const o=otEns(S);const ps=o.people.filter(p=>OTS.ids.has(p.id));if(!ps.length){toast('Select at least one person');return}closeModal();await otPDF(ps,OTS.prev?[otPrev(OTS.month),OTS.month]:OTS.month,(OTS.note||'').trim())}
-async function otPDF(ps,month,note){if(!await needPdf()){toast('PDF library could not load (internet needed). Try again online.');return}
+async function otRun(){const o=otEns(S);const ps=o.people.filter(p=>OTS.ids.has(p.id));if(!ps.length){toast('Select at least one person');return}closeModal();await otPDF(ps,OTS.prev?[otPrev(OTS.month),OTS.month]:OTS.month,(OTS.note||'').trim(),{wm:OTS.wm})}
+async function otPDF(ps,month,note,wmo){if(!await needPdf()){toast('PDF library could not load (internet needed). Try again online.');return}
  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:#fff;z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding-top:30vh;font:600 18px system-ui;color:#14202e';ov.textContent='Creating PDF…';document.body.appendChild(ov);
  const W=1080,CAP=Math.floor(W*194/281)-20,PAD='box-sizing:border-box;padding:0 36px';
  const mk=[].concat(month).join('+');const htm=ps.map(p=>otSheet(p,month,false,note));
@@ -982,7 +983,7 @@ async function otPDF(ps,month,note){if(!await needPdf()){toast('PDF library coul
  w.innerHTML=htm.map((h,i)=>`<div style="display:flow-root;${i<htm.length-1?'page-break-after:always;break-after:page;':''}">${h}</div>`).join('');
  const wst=w.style.cssText;w.style.cssText=wst+';position:fixed;left:-99999px;top:0';document.body.appendChild(w);otFit(w);w.style.cssText=wst;w.remove();
  const name=ps.length===1?`Overtime_${slug(ps[0].name)==='export'?'':slug(ps[0].name)+'_'}${mk}.pdf`:`Overtime_${ps.length}_people_${mk}.pdf`;
- try{const blob=await html2pdf().set({margin:8,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:W},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css'],avoid:'tr'}}).from(w).outputPdf('blob');
+ try{const blob=await pdfRender(w,{margin:8,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:W},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css'],avoid:'tr'}},wmOn(wmo));
   pdfPreview(blob,name,'Overtime '+mk,()=>{modal('Create overtime PDF','',otRun,'Create PDF');otDraw()});
  }catch(e){console.error(e);toast('PDF failed')}finally{ov.remove()}}
 
@@ -1033,7 +1034,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v88';
+const AZV='v89';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -1464,18 +1465,97 @@ function openSettings(redraw){const row=(ic,t,sub,click)=>`<button class="setrow
  <div class="setgrp"><div class="setlb">Security</div>${row('🔐','App lock (PIN)',pin?'On for this device — tap to change or turn off':'Off — tap to ask for a PIN when the app opens','closeModal();pinSetup()')}</div>
  <div class="setgrp"><div class="setlb">Profile</div><div class="setprof"><span class="set-i">👤</span><div style="flex:1;min-width:0"><label class="setlb2" for="profIn">Display name</label><input id="profIn" class="in" maxlength="40" dir="auto" value="${esc(profGet())}" placeholder="${esc((u&&u.displayName)||'Ali Zafar')}"><div class="text-xs text-slate-500 mt-1">${u?'Signed in as '+esc(u.email||''):'Not signed in'}. Leave empty to use your Google name.</div></div><button class="btn btn-s btn-p" onclick="profSave()">Save</button></div></div>
  <div class="setgrp"><div class="setlb">Data</div>${row('💾','Backup &amp; data','Backup, restore, import, safety copies','closeModal();openBackup()')}${row('☁','Cloud &amp; sync',u?'Signed in — Sync now, switch account':'Sign in to keep your data on every device','closeModal();openCloud()')}${row('👥','Sharing','Share with others or open what was shared with you','closeModal();openSharing()')}</div>
+ <div class="setgrp"><div class="setlb">Premium</div>${row('⭐','Premium',PREM.on?'Active — PDF logo choice and cloud photo sync are on':'Not active — free PDFs carry the AZ logo, photos stay on this device','closeModal();openPremium()')}</div>
  <div class="setgrp"><div class="setlb">App</div>${row('ℹ️','About &amp; privacy','Version '+esc(typeof AZV!=='undefined'?AZV:'')+' · how your data is kept','closeModal();openAbout()')}</div></div>`;
  if(redraw&&$('setbox')){$('mbody').innerHTML=h;return}modal('⚙ Settings',h,null)}
 function openAbout(){modal('ℹ️ About AZ OpsBook',`<div class="grid gap-3 text-sm"><div class="flex items-center gap-3"><span class="az-mark">AZ</span><div><div class="font-bold text-lg">AZ OpsBook</div><div class="text-slate-500">Devices · Statistics · Overtime — one place for your site work</div></div></div>
  <div class="card" style="box-shadow:none"><div class="grid grid-cols-2 gap-y-1"><span class="text-slate-500">Designed &amp; built for</span><b>${esc(profName())}</b><span class="text-slate-500">Version</span><b>${APPV}</b></div></div>
  <div class="font-bold">Privacy &amp; security</div>
- <div class="text-slate-600">• Your data is saved on your device first. If you sign in, a private copy is kept in your own cloud account; nobody else can see it unless you share it.<br>• Photos stay on the device where you added them.<br>• The AI Assistant uses <b>your own</b> Gemini key, stored only on your device. It is never uploaded or shared.<br>• The Assistant can only propose changes; nothing changes until you press Apply, and it can never delete data.<br>• Sign out any time. Use Backup &amp; Data to keep your own backup file.</div>
+ <div class="text-slate-600">• Your data is saved on your device first. If you sign in, a private copy is kept in your own cloud account; nobody else can see it unless you share it.<br>• Photos stay on the device where you added them (Premium accounts can also keep them in their cloud account).<br>• The AI Assistant uses <b>your own</b> Gemini key, stored only on your device. It is never uploaded or shared.<br>• The Assistant can only propose changes; nothing changes until you press Apply, and it can never delete data.<br>• Sign out any time. Use Backup &amp; Data to keep your own backup file.</div>
  <div class="text-xs text-slate-500">© ${new Date().getFullYear()} Ali Zafar. All rights reserved.</div></div>`,null)}
 const APPV='47';
 /* ---------- Cloud account & sync (Firebase, free plan) ---------- */
 const FBC={"apiKey":"AIzaSyBH0B5lz8qoUXpmAq1UCG63vTs9pK60quU","authDomain":"alizafar-app.firebaseapp.com","projectId":"alizafar-app","storageBucket":"alizafar-app.firebasestorage.app","messagingSenderId":"331256548012","appId":"1:331256548012:web:3e300c318f418aec3ded09"};
 const FBB='https://www.gstatic.com/firebasejs/10.14.1/';
 const DEV=(()=>{let d='';try{d=localStorage.getItem('az_dev')||''}catch(e){}if(!d){d=uid();try{localStorage.setItem('az_dev',d)}catch(e){}}return d})();
+/* ---------- Premium (granted by the owner to a Google email), photo sync, PDF logo ---------- */
+const PREM={on:false};
+try{const c=JSON.parse(localStorage.getItem('az_prem')||'null'),u=JSON.parse(localStorage.getItem('az_clu')||'null');if(c&&u&&c.uid===u.uid&&c.on)PREM.on=true}catch(e){}
+function premSet(on,uid){PREM.on=!!on;try{localStorage.setItem('az_prem',JSON.stringify({uid,on:!!on}))}catch(e){}}
+async function premLoad(){if(!CL.user||!CL.fb||!CL.user.email)return;try{const fb=CL.fb,d=await fb.fs.getDoc(fb.fs.doc(fb.db,'premium',String(CL.user.email).trim().toLowerCase()));const was=PREM.on;premSet(d.exists(),CL.user.uid);if(PREM.on&&!was)premKick()}catch(e){}if($('prembox'))openPremium(true)}
+function premKick(){try{localStorage.setItem('az_mod',String((+localStorage.getItem('az_mod')||0)+1))}catch(e){}cloudKick()}
+function openPremium(redraw){const u=CL.user,n=phUpGet().size;
+ const h=`<div id="prembox" class="grid gap-3 text-sm"><div class="card" style="box-shadow:none"><div class="font-bold text-lg">${PREM.on?'⭐ Premium is active':'Premium'}</div><div class="text-slate-600 mt-1">${PREM.on?'Your account has the premium features below.':'Premium is switched on by the owner for a Google email address.'}</div></div>
+ <div class="border rounded-xl p-3"><b>What premium gives</b><ul class="mt-1 list-disc pl-5 text-slate-600"><li>Choose whether PDFs carry the AZ logo at the top (free PDFs always do).</li><li>Photos are saved to your cloud account and appear on your other devices.</li></ul></div>
+ <div class="border rounded-xl p-3"><b>Free accounts</b><div class="text-slate-600 mt-1">Photos stay on the device where they were added. They can still be put inside a PDF report you share from that device.</div></div>
+ ${u?`<div class="text-xs text-slate-500">Signed in as <b>${esc(u.email||'')}</b>${PREM.on?` · ${n} photo${n===1?'':'s'} uploaded from this device`:''}</div>`:'<div class="text-xs text-slate-500">Sign in with Google first (☁ Login) so the app can check your account.</div>'}
+ <div class="flex gap-2 flex-wrap"><button class="btn" onclick="premRefresh()">↻ Check my account</button>${PREM.on?'<button class="btn btn-p" onclick="premKick();toast(\'Photos will upload shortly\')">Upload photos now</button>':''}</div></div>`;
+ if(redraw&&$('prembox')){$('mbody').innerHTML=h;return}modal('⭐ Premium',h,null)}
+async function premRefresh(){if(!CL.user){toast('Sign in with Google first');return}try{await clLoad();await premLoad();toast(PREM.on?'Premium is active':'Premium is not switched on for this email')}catch(e){toast('Could not check (offline?)')}}
+const wmOn=o=>!(PREM.on&&o&&o.wm===false);
+const wmRow=(cur,set)=>PREM.on?`<label class="flex items-start gap-2 border rounded-xl p-3 cursor-pointer"><input type="checkbox" ${cur!==false?'checked':''} onchange="${set}=this.checked"><span><b>⭐ AZ logo at the top</b><div class="text-xs text-slate-500">Tick to print the AZ OpsBook logo at the top of every page, or untick for a clean PDF.</div></span></label>`:`<div class="text-xs text-slate-500">PDFs carry the AZ OpsBook logo at the top. Premium can switch it off (⚙ Settings → Premium).</div>`;
+let LOGO=null;
+async function logoData(){if(LOGO!==null)return LOGO;try{const r=await fetch('icon-192.png');if(!r.ok)throw 0;const bl=await r.blob();LOGO=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=()=>res('');f.readAsDataURL(bl)})}catch(e){LOGO=''}return LOGO}
+/* the AZ logo + name at the top of every page, inside the page margin */
+function logoApply(pdf,img){const n=pdf.internal.getNumberOfPages();
+ for(let i=1;i<=n;i++){pdf.setPage(i);pdf.addImage(img,'PNG',8,1.4,6.4,6.4);pdf.setFont('helvetica','bold');pdf.setFontSize(8.5);pdf.setTextColor(20,32,46);pdf.text('AZ OpsBook',16,4.6);pdf.setFont('helvetica','normal');pdf.setFontSize(6.5);pdf.setTextColor(100,116,139);pdf.text('by Ali Zafar',16,7.2)}}
+async function pdfRender(w,opt,wm){let j=html2pdf().set(opt).from(w);if(wm){const img=await logoData();if(img)j=j.toPdf().get('pdf').then(pdf=>logoApply(pdf,img))}return j.outputPdf('blob')}
+/* photos: walk every embedded image in an object */
+const isImg=v=>typeof v==='string'&&v.startsWith('data:image');
+function walkV(o,pred,fn){if(Array.isArray(o)){for(let i=o.length-1;i>=0;i--){const v=o[i];if(pred(v)){const r=fn(v);if(r===''||r==null)o.splice(i,1);else o[i]=r}else if(v&&typeof v==='object')walkV(v,pred,fn)}}
+ else if(o&&typeof o==='object'){for(const k of Object.keys(o)){const v=o[k];if(pred(v)){const r=fn(v);o[k]=r==null?'':r}else if(v&&typeof v==='object')walkV(v,pred,fn)}}return o}
+const walkImgs=(o,fn)=>walkV(o,isImg,fn);
+const PH={h:new Map()};
+async function phHash(u){let h=PH.h.get(u);if(h)return h;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(u));h=[...new Uint8Array(b)].slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('');PH.h.set(u,h);return h}
+async function phHashAll(root){const L=[];walkImgs(clone(root),u=>{L.push(u);return u});for(const u of L)await phHash(u)}
+const phUpKey=()=>'az_phup_'+(CL.user?CL.user.uid:'');
+function phUpGet(){try{return new Set(JSON.parse(localStorage.getItem(phUpKey())||'[]'))}catch(e){return new Set()}}
+function phUpSave(s){try{localStorage.setItem(phUpKey(),JSON.stringify([...s]))}catch(e){}}
+/* upload every photo that is not in the cloud yet (premium only; the rules refuse anyone else) */
+async function phUpload(){const fb=CL.fb,{doc,setDoc}=fb.fs;const up=phUpGet(),L=[];walkImgs(clone(S),u=>{L.push(u);return u});const seen=new Set();let fail=0;
+ for(const u of L){const h=await phHash(u);if(up.has(h)||seen.has(h))continue;seen.add(h);
+  if(u.length>900000){fail++;continue}
+  try{await setDoc(doc(fb.db,'users',CL.user.uid,'photos',h),{d:u,t:Date.now()});up.add(h);phUpSave(up)}
+  catch(e){fail++;if(e&&e.code==='permission-denied'){premSet(false,CL.user.uid);break}}}
+ return fail}
+/* turn "ph:<hash>" references in downloaded data back into photos (from this device, else from the cloud) */
+async function phResolve(cs){const refs=new Set();walkV(clone(cs),v=>typeof v==='string'&&v.startsWith('ph:'),v=>{refs.add(v.slice(3));return v});if(!refs.size)return;
+ const local=new Map();const L=[];walkImgs(clone(S),u=>{L.push(u);return u});for(const u of L)local.set(await phHash(u),u);
+ const got=new Map(),need=[...refs].filter(h=>{if(local.has(h)){got.set(h,local.get(h));return false}return /^[0-9a-f]{32}$/.test(h)});
+ const fb=CL.fb,{doc,getDoc}=fb.fs;
+ for(let i=0;i<need.length;i+=6)await Promise.all(need.slice(i,i+6).map(async h=>{try{const d=await getDoc(doc(fb.db,'users',CL.user.uid,'photos',h));if(d.exists()&&isImg(d.data().d)){got.set(h,d.data().d);PH.h.set(d.data().d,h)}}catch(e){}}));
+ const up=phUpGet();got.forEach((u,h)=>up.add(h));phUpSave(up);
+ walkV(cs,v=>typeof v==='string'&&v.startsWith('ph:'),v=>got.get(v.slice(3))||'')}
+/* ---------- Name plate reader (Gemini, the user's own key; suggestions only) ---------- */
+const NP={busy:false,res:null,err:'',img:''};
+async function npScan(e){const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||!D)return;
+ if(!AIS.key){toast('Add your Gemini key first (open the AI assistant ⚙)');return}
+ NP.busy=true;NP.res=null;NP.err='';refreshForm();
+ try{const img=await compress(f,1400,.85);NP.img=img;
+  const prompt='You read equipment name plates and labels from a photo. Return JSON only: {"name":"","brand":"","model":"","serial":"","confidence":{"name":"high|low","brand":"high|low","model":"high|low","serial":"high|low"}}. Rules: copy the text exactly as printed. Never guess or invent. If a field is not visible or you cannot read it, return an empty string and confidence "low". "name" is the equipment type only if it is printed or obvious from the label. "serial" is only the value next to S/N, SN, Serial or Serial No. "model" is only the value next to Model, Type or Model No. Look carefully at 0/O, 1/I/l, 5/S, 8/B; if unsure set confidence "low".';
+  const body={contents:[{role:'user',parts:[{text:prompt},{inlineData:{mimeType:'image/jpeg',data:img.split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json',temperature:0,maxOutputTokens:1024}};
+  let r=null,used='';const cand=[AIS.model,...AIM.filter(x=>x!==AIS.model)];
+  for(const mdl of cand){r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':AIS.key},body:JSON.stringify(body),signal:AbortSignal.timeout?AbortSignal.timeout(60000):undefined});used=mdl;if(r.ok||r.status===400||r.status===401||r.status===429)break}
+  if(!r.ok)throw new Error(r.status===429?'Free limit reached for now. Try again in a few minutes.':r.status===401||r.status===403?'The Gemini key was not accepted.':r.status===404?'No Gemini model found for this key.':'Gemini error '+r.status);
+  if(used!==AIS.model){AIS.model=used;aiSave()}
+  const j=await r.json();const txt=(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(x=>x.text||'').join('');
+  let o;try{o=JSON.parse(txt.replace(/^```json|```$/g,'').trim())}catch(x){throw new Error('Could not read the answer. Try a clearer, closer photo.')}
+  const c=o.confidence||{},cl=v=>String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,120);
+  NP.res={img};['name','brand','model','serial'].forEach(k=>{NP.res[k]=cl(o[k]);NP.res[k+'_c']=c[k]==='high'&&NP.res[k]?'high':'low'});
+  if(!['name','brand','model','serial'].some(k=>NP.res[k]))NP.err='Unable to read the name plate. Try a closer, sharper photo with no glare.',NP.res=null}
+ catch(x){NP.err=(x&&x.name==='TimeoutError')?'The AI took too long. Try again.':(x&&x.message)||'Scan failed'}
+ NP.busy=false;if(D)refreshForm()}
+function npUse(){if(!D||!NP.res)return;const r=NP.res;let n=0;
+ ['name','brand','model','serial'].forEach(k=>{const el=$('npf_'+k),on=$('npc_'+k);if(el&&on&&on.checked){const v=el.value.trim();if(v){D[k]=v;n++}}});
+ const ph=$('npp');if(ph&&ph.checked){D.photos=D.photos||[];D.photos.push(r.img)}
+ NP.res=null;NP.err='';refreshForm();toast(n?'Filled '+n+' field'+(n===1?'':'s')+' — check them, then Save':'Nothing was filled')}
+function npDiscard(){NP.res=null;NP.err='';NP.img='';if(D)refreshForm()}
+function npCard(){
+ if(NP.busy)return `<div class="sm:col-span-2 border rounded-xl p-3 text-sm bg-amber-50">⏳ Reading the name plate…</div>`;
+ if(NP.res){const r=NP.res,row=(k,l)=>{const low=r[k+'_c']!=='high';const cur=(D&&D[k])||'';return `<div class="border rounded-lg p-2 ${low&&r[k]?'border-amber-500 bg-amber-50':''}"><label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="npc_${k}" ${r[k]&&!cur?'checked':''}> ${l}${!r[k]?' — <span class="text-slate-500 font-normal">Unable to read</span>':low?' — <span class="text-amber-700">Check required</span>':''}</label><input class="in mt-1" id="npf_${k}" value="${esc(r[k])}" placeholder="Unable to read">${cur&&cur!==r[k]?`<div class="text-xs text-slate-500 mt-1">Current: ${esc(cur)}</div>`:''}</div>`};
+  return `<div class="sm:col-span-2 border-2 border-amber-400 rounded-xl p-3 grid gap-2"><div class="font-bold">📷 Name plate result — please check</div><div class="text-xs text-slate-600">The AI can misread characters. Compare each value with the photo before using it. Nothing is saved until you press Save.</div><img src="${r.img}" class="w-full max-h-52 object-contain rounded-lg border bg-slate-50" onclick="zoom(this.src)">${row('name','Machine name')}${row('brand','Brand')}${row('model','Model number')}${row('serial','Serial number')}<label class="flex items-center gap-2 text-sm"><input type="checkbox" id="npp" checked> Also keep this photo in Machine Photos</label><div class="flex gap-2 justify-end"><button class="btn" onclick="npDiscard()">Discard</button><button class="btn btn-p" onclick="npUse()">Use ticked values</button></div></div>`}
+ const inp=(cap)=>`<label class="flex-1 flex items-center justify-center gap-2 border-2 border-dashed border-amber-400 rounded-xl p-3 text-sm font-semibold cursor-pointer hover:bg-amber-50 text-center">${cap?'📷 Camera':'🖼 Gallery'}<input type="file" accept="image/*" ${cap?'capture="environment"':''} class="hidden" onchange="npScan(event)"></label>`;
+ return `<div class="sm:col-span-2"><div class="lb">Scan name plate — fills name, brand, model and serial</div><div class="flex gap-2">${inp(true)}${inp(false)}</div>${NP.err?`<div class="text-xs text-red-600 mt-1">${esc(NP.err)}</div>`:'<div class="text-xs text-slate-500 mt-1">Uses your own Gemini key. The photo is sent to Google for reading. You review every value before it is used.</div>'}</div>`}
 const CL={user:null,fb:null,busy:false,msg:'',err:'',last:+(localStorage.getItem('az_cl_last')||0),unsub:null,t:null,asked:false,loading:false};
 const clBase=()=>CL.user?+(localStorage.getItem('az_cl_base_'+CL.user.uid)||0):0;
 const clSetBase=t=>{try{localStorage.setItem('az_cl_base_'+CL.user.uid,String(t))}catch(e){}};
@@ -1491,7 +1571,7 @@ async function clLoad0(){if(CL.fb)return CL.fb;
 async function clLoad(){const fb=await clLoad0();
  if(!CL.authP)CL.authP=new Promise(res=>{fb.au.onAuthStateChanged(fb.auth,u=>{const was=CL.user&&!CL.cached;CL.user=u||null;CL.cached=false;CL.initd=true;
    try{localStorage.setItem('az_cl',u?'1':'0');if(u)localStorage.setItem('az_clu',JSON.stringify({uid:u.uid,email:u.email,displayName:u.displayName,photoURL:u.photoURL}));else localStorage.removeItem('az_clu')}catch(e){}
-   if(u&&!was&&!CL.hadCache){CL.asked=false;clSync(true)}CL.hadCache=false;clUI();res()});
+   if(u)premLoad();else premSet(false,'');if(u&&!was&&!CL.hadCache){CL.asked=false;clSync(true)}CL.hadCache=false;clUI();res()});
   fb.au.getRedirectResult(fb.auth).catch(()=>{})});
  await CL.authP;return fb}
 function clUI(){const b=$('cl');if(b){let t='☁ Login',c='#cbd5e1';
@@ -1499,8 +1579,11 @@ function clUI(){const b=$('cl');if(b){let t='☁ Login',c='#cbd5e1';
   else if(localStorage.getItem('az_cl')==='1'&&!navigator.onLine){t='☁ Offline'}
   b.textContent=t;b.style.color=c}
  if($('clbox')&&$('modal')&&!$('modal').classList.contains('hidden'))openCloud(true)}
-function clPayload(){const d=clone(S);d.projects.forEach(p=>p.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>{m.photos=[];m.sp={}}))));return JSON.stringify(d)}
-async function clPush(){const fb=CL.fb,u=CL.user,{doc,writeBatch,getDoc}=fb.fs;const m0=clMod(),str=clPayload(),t=S.savedAt||Date.now();
+function clPayload(){const d=clone(S);const up=PREM.on?phUpGet():null;
+ if(!up)d.projects.forEach(p=>p.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>{m.photos=[];m.sp={}}))));
+ walkImgs(d,u=>{const h=PH.h.get(u);return up&&h&&up.has(h)?'ph:'+h:''});
+ if(up)d.phv=1;return JSON.stringify(d)}
+async function clPush(){const fb=CL.fb,u=CL.user,{doc,writeBatch,getDoc}=fb.fs;CL.phf=0;if(PREM.on){try{await phHashAll(S);CL.phf=await phUpload()}catch(e){CL.phf=1}}const m0=clMod(),str=clPayload(),t=S.savedAt||Date.now();
  const parts=[];for(let i=0;i<str.length;i+=300000)parts.push(str.slice(i,i+300000));
  const ref=k=>doc(fb.db,'users',u.uid,'data',k);let old=0;try{const o=await getDoc(ref('state'));if(o.exists())old=o.data().n||0}catch(e){}
  const b=writeBatch(fb.db);parts.forEach((s,i)=>b.set(ref('c'+i),{t,i,s}));for(let i=parts.length;i<old;i++)b.delete(ref('c'+i));
@@ -1508,9 +1591,15 @@ async function clPush(){const fb=CL.fb,u=CL.user,{doc,writeBatch,getDoc}=fb.fs;c
  clSetBase(t);clMark(m0);CL.last=Date.now();try{localStorage.setItem('az_cl_last',String(CL.last))}catch(e){}}
 async function clFetch(st){const fb=CL.fb,u=CL.user,{doc,getDoc}=fb.fs;let out='';
  for(let i=0;i<st.n;i++){const d=await getDoc(doc(fb.db,'users',u.uid,'data','c'+i));if(!d.exists()||d.data().t!==st.t)throw new Error('Cloud data is being updated. Try again in a moment.');out+=d.data().s}
- return JSON.parse(out)}
+ const cs=JSON.parse(out);await phHashAll(S);await phResolve(cs);return cs}
 function clKeepPhotos(n){const loc=new Map();S.projects.forEach(p=>p.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>loc.set(m.id,m)))));
- n.projects.forEach(p=>(p.locations||[]).forEach(l=>(l.subs||[]).forEach(s=>(s.machines||[]).forEach(m=>{const o=loc.get(m.id);m.photos=o?o.photos||[]:[];m.sp=o?o.sp||{}:{}}))))}
+ const up=phUpGet();
+ /* a photo that is only on this device stays unless it was uploaded earlier and has since been removed on another device */
+ const merge=(cl,lo)=>{const out=(cl||[]).slice();(lo||[]).forEach(u=>{if(out.includes(u))return;const h=PH.h.get(u);if(h&&up.has(h))return;out.push(u)});return out};
+ n.projects.forEach(p=>(p.locations||[]).forEach(l=>(l.subs||[]).forEach(s=>(s.machines||[]).forEach(m=>{const o=loc.get(m.id);
+  if(n.phv){m.photos=merge(m.photos,o&&o.photos);const sp={},ks=new Set([...Object.keys(m.sp||{}),...Object.keys((o&&o.sp)||{})]);ks.forEach(k=>{const a=merge((m.sp||{})[k],o&&o.sp&&o.sp[k]);if(a.length)sp[k]=a});m.sp=sp}
+  else{m.photos=o?o.photos||[]:[];m.sp=o?o.sp||{}:{}}
+  if(o)(m.boards||[]).forEach(b=>{if(!b.photo){const ob=(o.boards||[]).find(x=>x.id===b.id);if(ob&&ob.photo&&!(n.phv&&up.has(PH.h.get(ob.photo))))b.photo=ob.photo}})}))))}
 async function clApply(cs,t){await autoSnap(JSON.stringify(S),true,'before cloud download');clKeepPhotos(cs);const n=migrateData(cs);n.savedAt=t;S=n;clSetBase(t);await persist();clMark(clMod());CL.last=Date.now();try{localStorage.setItem('az_cl_last',String(CL.last))}catch(e){};render()}
 async function clSync(manual){if(!CL.user||CL.busy||SHARE)return;CL.busy=true;CL.err='';CL.msg='';clUI();
  try{const fb=await clLoad(),{doc,getDoc}=fb.fs;const sd=await getDoc(doc(fb.db,'users',CL.user.uid,'data','state'));const base=clBase(),dirty=clMod()!==clClean();
@@ -1524,7 +1613,7 @@ async function clSync(manual){if(!CL.user||CL.busy||SHARE)return;CL.busy=true;CL
  if(!CL.err){try{await shOwnerSync()}catch(e){}}
  CL.busy=false;clUI()}
 function cloudKick(){if(!CL.user)return;clearTimeout(CL.t);CL.t=setTimeout(()=>clSync(),6000)}
-function clAskUpload(){modal('☁ Upload your data?',`<div class="grid gap-3 text-sm"><div>Your cloud account is empty. Upload the data on this device (${countsOf(S).machines} machines, ${otCount().rows} overtime entries) so it is safe and available on your other devices?</div><div class="text-xs text-slate-500">Photos stay on this device only. A safety copy is kept first.</div><div class="flex gap-2 justify-end"><button class="btn" onclick="closeModal()">Not now</button><button class="btn btn-p" onclick="clUploadNow()">Upload</button></div></div>`,null)}
+function clAskUpload(){modal('☁ Upload your data?',`<div class="grid gap-3 text-sm"><div>Your cloud account is empty. Upload the data on this device (${countsOf(S).machines} machines, ${otCount().rows} overtime entries) so it is safe and available on your other devices?</div><div class="text-xs text-slate-500">${PREM.on?'Premium: photos are uploaded too.':'Photos stay on this device only.'} A safety copy is kept first.</div><div class="flex gap-2 justify-end"><button class="btn" onclick="closeModal()">Not now</button><button class="btn btn-p" onclick="clUploadNow()">Upload</button></div></div>`,null)}
 async function clUploadNow(){if(SHARE)return;closeModal();CL.busy=true;clUI();try{await autoSnap(JSON.stringify(S),true,'before cloud upload');await clLoad();await clPush();CL.msg='Uploaded';toast('Uploaded to your cloud account')}catch(e){CL.err=(e&&e.message)||'Upload failed'}CL.busy=false;clUI()}
 function clAskConflict(st){window._clst=st;const w=st.at?fmtD(st.at):'';modal('☁ Data differs',`<div class="grid gap-3 text-sm"><div>This device and your cloud account both have changes${w?` (cloud updated ${w})`:''}. Nothing has been changed yet. Choose what to do:</div>
  <button class="btn btn-p" onclick="clResolve('merge')">Merge both (recommended)<span class="block text-xs font-normal opacity-80">Keeps everything from both; duplicates are skipped</span></button>
@@ -1572,7 +1661,7 @@ async function shLoad(){const fb=await clLoad(),{collection,query,where,getDocs}
  const b=await getDocs(query(collection(fb.db,'shares'),where('toEmail','==',shEmail(u.email))));SH2.inv=b.docs.map(d=>({id:d.id,...d.data()}));SH2.loaded=true}
 function shBuild(sh){const it=sh.items||{};const out={projects:[],ot:null,cats:{ot:!!it.ot}};
  (it.projects||[]).forEach(sp=>{const p=S.projects.find(x=>x.id===sp.id);if(!p||(!sp.dev&&!sp.stats))return;const q=clone(p);
-  q.locations.forEach(l=>l.subs.forEach(s=>{s.machines=s.machines.map(m=>{m.photos=[];m.sp={};
+  q.locations.forEach(l=>l.subs.forEach(s=>{s.machines=s.machines.map(m=>{m.photos=[];m.sp={};walkImgs(m,()=>'');
    if(!sp.dev)m={id:m.id,name:m.name,brand:m.brand,model:m.model,serial:m.serial,cat:m.cat,placement:m.placement,status:m.status,stats:m.stats,statMode:m.statMode,stm:m.stm,photos:[],sp:{}};
    if(!sp.stats){delete m.stats;delete m.statMode;delete m.stm}return m})}));
   if(!sp.stats)delete q.nov26;q._sh={dev:!!sp.dev,stats:!!sp.stats};out.projects.push(q)});
@@ -1601,7 +1690,7 @@ function shApplyEditor(pl,sh){const keep=(a,b)=>{b.photos=a?a.photos||[]:[];b.sp
    (pl2.subs||[]).forEach(ps=>{let os=ol.subs.find(x=>x.id===ps.id);if(!os){if(!meta.dev)return;os={id:ps.id,name:ps.name,machines:[]};ol.subs.push(os)}
     (ps.machines||[]).forEach(pm=>{seen.add(pm.id);const om=ownM.get(pm.id);
      if(!om){if(meta.dev){pm.photos=[];pm.sp={};os.machines.push(pm)}return}
-     if(meta.dev){const ph=om.photos,sp=om.sp,ks=meta.stats?null:{stats:om.stats,statMode:om.statMode,stm:om.stm};Object.keys(om).forEach(k=>delete om[k]);Object.assign(om,pm);om.photos=ph||[];om.sp=sp||{};if(ks)Object.assign(om,ks)}
+     if(meta.dev){const ph=om.photos,sp=om.sp,ob=om.boards||[],ks=meta.stats?null:{stats:om.stats,statMode:om.statMode,stm:om.stm};Object.keys(om).forEach(k=>delete om[k]);Object.assign(om,pm);om.photos=ph||[];om.sp=sp||{};(om.boards||[]).forEach(b=>{if(!b.photo){const x=ob.find(y=>y.id===b.id);if(x&&x.photo)b.photo=x.photo}});if(ks)Object.assign(om,ks)}
      else if(meta.stats){om.stats=pm.stats||[];om.statMode=pm.statMode;om.stm=pm.stm}
      else return;
      if(meta.dev&&!meta.stats){/* stats not shared: keep owner's */}})})});

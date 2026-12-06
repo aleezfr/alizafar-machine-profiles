@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Owner's own synced data (state + chunks + AI key backup)
+    match /users/{uid}/data/{d} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Cloud photos: only Premium accounts can write. Premium = a document premium/<email in lower case>,
+    // created by the project owner in the Firebase console. Delete that document to switch premium off.
+    match /users/{uid}/photos/{p} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/premium/$(request.auth.token.email.lower()))
+        && p.matches('[0-9a-f]{32}')
+        && request.resource.data.keys().hasOnly(['d', 't'])
+        && request.resource.data.d is string
+        && request.resource.data.d.size() < 950000;
+    }
+
+    // Premium list: a user can only read the document that carries their own verified email. Nobody can write it from the app.
+    match /premium/{em} {
+      allow get: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == em;
+      allow list, write: if false;
+    }
+
+    match /shares/{sid} {
+      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid;
+      allow read: if request.auth != null && (resource.data.owner == request.auth.uid || (request.auth.token.email_verified == true && resource.data.toEmail == request.auth.token.email.lower()));
+      allow update: if request.auth != null && (resource.data.owner == request.auth.uid || (request.auth.token.email_verified == true && resource.data.toEmail == request.auth.token.email.lower() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['toUid','status'])));
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      match /data/{d} {
+        allow read: if request.auth != null && (get(/databases/$(database)/documents/shares/$(sid)).data.owner == request.auth.uid || (request.auth.token.email_verified == true && get(/databases/$(database)/documents/shares/$(sid)).data.toEmail == request.auth.token.email.lower()));
+        allow write: if request.auth != null && (get(/databases/$(database)/documents/shares/$(sid)).data.owner == request.auth.uid || (request.auth.token.email_verified == true && get(/databases/$(database)/documents/shares/$(sid)).data.toEmail == request.auth.token.email.lower() && get(/databases/$(database)/documents/shares/$(sid)).data.role == 'editor'));
+      }
+    }
+  }
+}
