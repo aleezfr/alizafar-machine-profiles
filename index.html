@@ -540,6 +540,7 @@ function zoom(src){modal('Photo',`<img src="${src}" class="w-full rounded-lg">`,
 
 /* ---------- export builders ---------- */
 const DOC_CSS=`.doc{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#0f172a}
+.doc .hero2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px solid #f59e0b;padding:2px 2px 7px;margin-bottom:12px;font-size:12px;color:#475569}.doc .hero2 b{font-size:15px;color:#0f172a}
 .doc .hero{background:#14202e;color:#fff;border-radius:12px;padding:18px 20px;margin-bottom:16px}.doc .hero .t{font-size:12px;letter-spacing:.18em;color:#f5b83d;font-weight:800}.doc .hero h1{margin:4px 0;font-size:22px;font-weight:800;line-height:1.2}.doc .hero p{margin:0;font-size:14px;color:#c9d3e0}.doc .hero b{color:#fff}
 .doc .m{background:#fff;border:1px solid #d5dce6;border-radius:14px;padding:14px;margin:0 0 16px}
 .doc .mh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start;padding-bottom:10px;margin-bottom:12px;border-bottom:2px solid #f59e0b}.doc .mh h3{margin:0;font-size:20px;font-weight:700}
@@ -620,6 +621,7 @@ function scopeBody(lv,id,o){const {it}=scopeInfo(lv,id,o);const T=o&&o.fmt==='ta
  LG.forEach(L=>{h+=`<h2 class="loc">📍 ${esc(L.l.name)}</h2>`;L.groups.forEach(g=>{if(g.title)h+=`<h3 class="sub">${esc(g.title)} <small>(${g.items.length})</small></h3>`;
   h+=T?tableFor(g.items,o)+(NS?'':partsTbl(g.items))+g.items.map(x=>photoBlockM(x.m)).join(''):g.items.map(x=>machineBlock(x.m,x,false,o)).join('')})});
  return h||'<p>No machines.</p>'}
+function heroPdf(lv,id,o){const {it,title,label}=scopeInfo(lv,id,o);const d=new Date().toLocaleString();return `<div class="hero2"><b>${esc(label)}: ${esc(title)}</b><span>${it.length} machine(s) · ${esc(d)}</span></div>`}
 function heroHTML(lv,id,o){const {it,title,label}=scopeInfo(lv,id,o);const d=new Date().toLocaleString();return `<div class="hero"><div class="t">ALI ZAFAR — MACHINE &amp; ASSET PROFILE</div><h1>${esc(label)}: ${esc(title)}</h1><p>${it.length} machine(s) · ${esc(d)}</p></div>`}
 function buildPage(lv,id,o){const {title}=scopeInfo(lv,id,o);
  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ali Zafar — ${esc(title)}</title><style>body{margin:0;background:#eef2f7}.wrap{max-width:920px;margin:auto;padding:14px}${DOC_CSS}.pb{background:#f59e0b;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;margin-bottom:12px}@media print{body{background:#fff}.pb{display:none}.wrap{padding:0}}</style></head><body><div class="wrap doc"><button class="pb" onclick="window.print()">🖨 Print / Save as PDF</button>
@@ -632,31 +634,34 @@ async function needPdf(){if(window.html2pdf)return true;try{await new Promise((r
 /* One preview for every PDF: shows the real finished PDF first. Share or Download only after the person has looked at it. */
 async function needPdfJs(){if(window.pdfjsLib)return true;try{await new Promise((res,rej)=>{const t=document.createElement('script');t.src='pdf.min.js';t.onload=res;t.onerror=rej;document.head.appendChild(t)});pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js'}catch(e){}return !!window.pdfjsLib}
 function pdfPvClose(){const e=$('pvw');if(e)e.remove();document.body.style.overflow=''}
-async function pdfPreview(blob,name,title,back){pdfPvClose();const ov=document.createElement('div');ov.id='pvw';
+async function pdfPreview(blob,name,title,back,re){pdfPvClose();let cur=blob;const ov=document.createElement('div');ov.id='pvw';
  ov.style.cssText='position:fixed;inset:0;z-index:100000;background:#e8edf3;display:flex;flex-direction:column;font-family:system-ui,sans-serif';
  const bs='border:0;border-radius:12px;padding:11px 14px;font-weight:700;font-size:14px;cursor:pointer;';
  ov.innerHTML=`<div style="background:#14202e;color:#fde68a;padding:12px 14px;display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Preview · ${esc(title)}</b><span id="pvn" style="font-size:12px;color:#cbd5e1"></span><button aria-label="Close preview" onclick="pdfPvClose()" style="background:none;border:0;color:#cbd5e1;font-size:20px;cursor:pointer">✕</button></div>
  <div id="pvb" style="flex:1;overflow:auto;padding:12px;-webkit-overflow-scrolling:touch"><div id="pvl" style="text-align:center;padding:40px 0;color:#475569;font-weight:600">Loading preview…</div></div>
  <div style="background:#fff;border-top:1px solid #cbd5e1;padding:10px 12px;display:flex;gap:8px;padding-bottom:max(10px,env(safe-area-inset-bottom))"><button id="pvk" style="${bs}background:#f1f5f9;color:#14202e">← Back / Edit</button><button id="pvd" style="${bs}background:#f1f5f9;color:#14202e;flex:1">⬇ Download</button><button id="pvs" style="${bs}background:#14202e;color:#fde68a;flex:1">Share</button></div>`;
  document.body.appendChild(ov);document.body.style.overflow='hidden';
- $('pvk').onclick=()=>{pdfPvClose();if(back)back()};$('pvd').onclick=()=>{saveBlob(blob,name);toast('PDF downloaded')};
- $('pvs').onclick=async()=>{const file=new File([blob],name,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title})}catch(e){if(e&&e.name!=='AbortError')saveBlob(blob,name)}}else{saveBlob(blob,name);toast('PDF downloaded')}};
+ $('pvk').onclick=()=>{pdfPvClose();if(back)back()};$('pvd').onclick=()=>{if(PVB)return toast('Updating pages… wait a moment');saveBlob(cur,name);toast('PDF downloaded')};
+ let PVB=false;$('pvs').onclick=async()=>{if(PVB)return toast('Updating pages… wait a moment');const file=new File([cur],name,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title})}catch(e){if(e&&e.name!=='AbortError')saveBlob(cur,name)}}else{saveBlob(cur,name);toast('PDF downloaded')}};
+ let pvT=null,pvN=0;const pvSel=()=>{const bx=[...document.querySelectorAll('#pvb input[data-pg]')];let keep=bx.filter(x=>x.checked).map(x=>+x.dataset.pg);if(!keep.length){const f=bx.find(x=>document.activeElement===x)||bx[0];f.checked=true;toast('Keep at least one page');keep=bx.filter(x=>x.checked).map(x=>+x.dataset.pg)}bx.forEach(x=>{const c=document.querySelector('#pvb canvas[data-pg="'+x.dataset.pg+'"]');if(c)c.style.opacity=x.checked?1:.3});$('pvn').textContent=keep.length===bx.length?bx.length+' pages':keep.length+' of '+bx.length+' pages selected';clearTimeout(pvT);PVB=true;pvT=setTimeout(async()=>{const my=++pvN;try{const nb=await re(keep.length===bx.length?null:keep);if(my===pvN&&$('pvw'))cur=nb}catch(e){toast('Could not update pages')}if(my===pvN)PVB=false},500)};
  const ok=await needPdfJs();const box=$('pvb');if(!box)return;
  if(!ok){$('pvl').innerHTML='Preview could not load (internet needed the first time).<br>You can still Download or Share the PDF.';return}
  try{const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;const n=pdf.numPages;$('pvn').textContent=n+(n===1?' page':' pages');$('pvl').remove();
   const wd=Math.max(280,Math.min(box.clientWidth-24,1100)),dpr=Math.min(window.devicePixelRatio||1,2.5);
   for(let i=1;i<=n;i++){if(!$('pvw'))return;const pg=await pdf.getPage(i),v1=pg.getViewport({scale:1}),sc=wd/v1.width,vp=pg.getViewport({scale:sc*dpr});
-   const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);c.style.cssText='display:block;margin:0 auto 12px;width:'+wd+'px;height:auto;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.18)';box.appendChild(c);
+   const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);c.style.cssText='display:block;margin:0 auto 12px;width:'+wd+'px;height:auto;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.18)';
+   if(n>1&&re){const lb=document.createElement('label');lb.style.cssText='display:flex;align-items:center;gap:8px;margin:0 auto 6px;width:'+wd+'px;font:700 14px system-ui;color:#14202e';lb.innerHTML='<input type="checkbox" checked style="width:22px;height:22px"> Page '+i+' of '+n+' — include in PDF';const cb=lb.firstChild;cb.dataset.pg=i;cb.onchange=()=>pvSel();c.dataset.pg=i;box.appendChild(lb)}box.appendChild(c);
    await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
  }catch(e){console.error(e);const l=$('pvl');if(l)l.textContent='Preview failed. You can still Download or Share.'}}
 async function pdfIt(lv,id,o){if(!await needPdf()){toast('PDF library could not load (internet needed). Export the HTML file and print it instead.');return}
  const {title}=scopeInfo(lv,id);toast('Creating PDF… please wait');
  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:#fff;z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding-top:30vh;font:600 18px system-ui;color:#14202e';ov.textContent='Creating PDF…';document.body.appendChild(ov);
  const LS=!!(o&&o.fmt==='table'&&lv!=='machine'),W=LS?1080:720;const w=document.createElement('div');w.className='doc pdf';w.style.cssText='width:'+W+'px;background:#fff;box-sizing:border-box';
- w.innerHTML=heroHTML(lv,id,o)+scopeBody(lv,id,o);
+ w.innerHTML=heroPdf(lv,id,o)+scopeBody(lv,id,o);
  const name=`AliZafar_${slug(title)}.pdf`;
- try{const blob=await pdfRender(w,{margin:8,image:{type:'jpeg',quality:.92},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:W},jsPDF:{unit:'mm',format:'a4',orientation:LS?'landscape':'portrait'},pagebreak:{mode:['css'],avoid:o&&o.fmt==='table'?'tr':'.sc,.m,tr'}},wmOn(o));
-  pdfPreview(blob,name,title,()=>{modal('Share / Export','',runShare,'Share');drawShare()});
+ const PO={margin:8,image:{type:'jpeg',quality:.92},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,x:0,y:0,width:W,windowWidth:W+40},jsPDF:{unit:'mm',format:'a4',orientation:LS?'landscape':'portrait'},pagebreak:{mode:['css'],avoid:o&&o.fmt==='table'?'tr':'.sc,.m,tr'}};
+ try{const blob=await pdfRender(w,PO,wmOn(o));
+  pdfPreview(blob,name,title,()=>{modal('Share / Export','',runShare,'Share');drawShare()},k=>pdfRender(w,PO,wmOn(o),k));
  }catch(e){console.error(e);toast('PDF failed — export the HTML file and print it instead')}finally{ov.remove()}}
 function printIt(lv,id){const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);f.onload=()=>setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),3000)},400);f.srcdoc=buildPage(lv,id)}
 function machineText(m,c,o){const L=['*📋 MACHINE ASSET PROFILE — ALI ZAFAR*','────────────────────',`🏢 *Project:* ${c.p.name}`,`📍 *Location:* ${c.l.name}`,subLbl(c.s)?`🚪 *Exact location:* ${c.s.name}`:null,'────────────────────',
@@ -910,8 +915,9 @@ async function statPDF(pid,o){if(!await needPdf()){toast('PDF library could not 
  const w=document.createElement('div');w.className='sr'+(comp?' cp':'');w.style.cssText='width:'+W+'px;background:#fff;box-sizing:border-box;padding:0 36px 0 4px';
  w.innerHTML=pages.map((pg,pi)=>`<div style="display:flow-root;${pi<pages.length-1?'page-break-after:always;break-after:page;':''}">${pi?`<div style="font-size:13px;color:#475569;margin-bottom:6px">${esc(statTitle(b.plan,o))} — continued</div>`:''}${pg.map(i=>items[i]).join('')}</div>`).join('');
  const name=`AliZafar_Statistics_${o.month}.pdf`;
- try{const blob=await pdfRender(w,{margin:8,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:W},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css'],avoid:'tr'}},wmOn(o));
-  pdfPreview(blob,name,'Statistics '+o.month,()=>{modal('Share statistics report','',runStatShare,'Create report');drawStatShare()});
+ const PO={margin:8,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,x:0,y:0,width:W,windowWidth:W+40},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css'],avoid:'tr'}};
+ try{const blob=await pdfRender(w,PO,wmOn(o));
+  pdfPreview(blob,name,'Statistics '+o.month,()=>{modal('Share statistics report','',runStatShare,'Create report');drawStatShare()},k=>pdfRender(w,PO,wmOn(o),k));
  }catch(e){console.error(e);toast('PDF failed')}finally{ov.remove()}}
 function statTextOf(pid,o){const plan=statPlan(pid,o.month,o.locs);const L=['*📊 '+statTitle(plan,o)+'*','Prepared By: Ali Zafar','Period: '+monthRange(o.month),''];
  plan.forEach(a=>{if(!a.sets.length)return;L.push('📍 *'+a.l.name+'*');a.sets.forEach(S=>{['weekly','monthly'].forEach(kd=>S[kd].forEach((r,i)=>{const m=r.x.m,s=r.s;
@@ -1046,8 +1052,9 @@ async function otPDF(ps,month,note,wmo){if(!await needPdf()){toast('PDF library 
  w.innerHTML=htm.map((h,i)=>`<div style="display:flow-root;${i<htm.length-1?'page-break-after:always;break-after:page;':''}">${h}</div>`).join('');
  const wst=w.style.cssText;w.style.cssText=wst+';position:fixed;left:-99999px;top:0';document.body.appendChild(w);otFit(w);w.style.cssText=wst;w.remove();
  const name=ps.length===1?`Overtime_${slug(ps[0].name)==='export'?'':slug(ps[0].name)+'_'}${mk}.pdf`:`Overtime_${ps.length}_people_${mk}.pdf`;
- try{const blob=await pdfRender(w,{margin:8,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:W},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css'],avoid:'tr'}},wmOn(wmo));
-  pdfPreview(blob,name,'Overtime '+mk,()=>{modal('Create overtime PDF','',otRun,'Create PDF');otDraw()});
+ const PO={margin:8,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,x:0,y:0,width:W,windowWidth:W+40},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css'],avoid:'tr'}};
+ try{const blob=await pdfRender(w,PO,wmOn(wmo));
+  pdfPreview(blob,name,'Overtime '+mk,()=>{modal('Create overtime PDF','',otRun,'Create PDF');otDraw()},k=>pdfRender(w,PO,wmOn(wmo),k));
  }catch(e){console.error(e);toast('PDF failed')}finally{ov.remove()}}
 
 /* ---------- backup ---------- */
@@ -1097,7 +1104,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v94';
+const AZV='v95';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -1562,7 +1569,7 @@ async function logoData(){if(LOGO!==null)return LOGO;try{const r=await fetch('ic
 /* the AZ logo + name at the top of every page, inside the page margin */
 function logoApply(pdf,img){const n=pdf.internal.getNumberOfPages();
  for(let i=1;i<=n;i++){pdf.setPage(i);pdf.addImage(img,'PNG',8,1.4,6.4,6.4);pdf.setFont('helvetica','bold');pdf.setFontSize(8.5);pdf.setTextColor(20,32,46);pdf.text('AZ OpsBook',16,4.6);pdf.setFont('helvetica','normal');pdf.setFontSize(6.5);pdf.setTextColor(100,116,139);pdf.text('by Ali Zafar',16,7.2)}}
-async function pdfRender(w,opt,wm){let j=html2pdf().set(opt).from(w);if(wm){const img=await logoData();if(img)j=j.toPdf().get('pdf').then(pdf=>logoApply(pdf,img))}return j.outputPdf('blob')}
+async function pdfRender(w,opt,wm,keep){let j=html2pdf().set(opt).from(w);const img=wm?await logoData():null;if(img||keep)j=j.toPdf().get('pdf').then(pdf=>{if(img)logoApply(pdf,img);if(keep&&keep.length){const n=pdf.internal.getNumberOfPages();for(let i=n;i>=1;i--)if(!keep.includes(i)&&pdf.internal.getNumberOfPages()>1)pdf.deletePage(i)}});return j.outputPdf('blob')}
 /* photos: walk every embedded image in an object */
 const isImg=v=>typeof v==='string'&&v.startsWith('data:image');
 function walkV(o,pred,fn){if(Array.isArray(o)){for(let i=o.length-1;i>=0;i--){const v=o[i];if(pred(v)){const r=fn(v);if(r===''||r==null)o.splice(i,1);else o[i]=r}else if(v&&typeof v==='object')walkV(v,pred,fn)}}
