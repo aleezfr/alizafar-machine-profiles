@@ -1577,7 +1577,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v120';
+const AZV='v121';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -2129,7 +2129,7 @@ const clPristine=()=>{try{return String(S.savedAt||0)===localStorage.getItem('az
 async function clLoad0(){if(CL.fb)return CL.fb;
  const [a,au,fs]=await Promise.all([import(FBB+'firebase-app.js'),import(FBB+'firebase-auth.js'),import(FBB+'firebase-firestore.js')]);
  const app=a.initializeApp(FBC);CL.fb={a,au,fs,app,auth:au.getAuth(app),db:fs.getFirestore(app)};return CL.fb}
-/* Cloud is loaded only when needed (first change to upload, Sync now, login, sharing, key sync). Nothing is downloaded or synced just because the app opened. */
+/* Cloud is loaded only when needed (first change to upload, Sync now, login, sharing, key sync). The app opens from the device first; a signed-in account is then checked in the background. */
 async function clLoad(){const fb=await clLoad0();
  if(!CL.authP)CL.authP=new Promise(res=>{fb.au.onAuthStateChanged(fb.auth,u=>{const was=CL.user&&!CL.cached;CL.user=u||null;CL.cached=false;CL.initd=true;
    try{localStorage.setItem('az_cl',u?'1':'0');if(u)localStorage.setItem('az_clu',JSON.stringify({uid:u.uid,email:u.email,displayName:u.displayName,photoURL:u.photoURL}));else localStorage.removeItem('az_clu')}catch(e){}
@@ -2145,12 +2145,14 @@ function clPayload(){const d=clone(S);const up=phOn()?phUpGet():null;
  if(!up)d.projects.forEach(p=>p.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>{m.photos=[];m.sp={}}))));
  walkImgs(d,u=>{const h=PH.h.get(u);return up&&h&&up.has(h)?'ph:'+h:''});
  if(up)d.phv=1;return JSON.stringify(d)}
-async function clPush(){const fb=CL.fb,u=CL.user,{doc,writeBatch,getDoc}=fb.fs;CL.phf=0;if(phOn()){try{await phHashAll(S);CL.phf=await phUpload()}catch(e){CL.phf=1}}const m0=clMod(),str=clPayload(),t=S.savedAt||Date.now();
+async function clPush(expect){const fb=CL.fb,u=CL.user,{doc,runTransaction}=fb.fs;CL.phf=0;if(phOn()){try{await phHashAll(S);CL.phf=await phUpload()}catch(e){CL.phf=1}}const m0=clMod(),str=clPayload(),t=Date.now();
  const parts=[];for(let i=0;i<str.length;i+=300000)parts.push(str.slice(i,i+300000));
- const ref=k=>doc(fb.db,'users',u.uid,'data',k);let old=0;try{const o=await getDoc(ref('state'));if(o.exists())old=o.data().n||0}catch(e){}
- const b=writeBatch(fb.db);parts.forEach((s,i)=>b.set(ref('c'+i),{t,i,s}));for(let i=parts.length;i<old;i++)b.delete(ref('c'+i));
- b.set(ref('state'),{t,dev:DEV,n:parts.length,at:Date.now(),email:u.email||''});await b.commit();
- clSetBase(t);clMark(m0);CL.last=Date.now();try{localStorage.setItem('az_cl_last',String(CL.last))}catch(e){}}
+ const ref=k=>doc(fb.db,'users',u.uid,'data',k);
+ await runTransaction(fb.db,async tx=>{const o=await tx.get(ref('state'));const cur=o.exists()?o.data().t:0,old=o.exists()?o.data().n||0:0;
+  if(expect!==undefined&&cur!==expect){const x=new Error('Cloud changed during sync');x.moved=1;throw x}
+  parts.forEach((s,i)=>tx.set(ref('c'+i),{t,i,s}));for(let i=parts.length;i<old;i++)tx.delete(ref('c'+i));
+  tx.set(ref('state'),{t,v:2,dev:DEV,n:parts.length,at:Date.now(),email:u.email||''})});
+ clSetBase(t);clMark(m0);await clBaseSave(t,JSON.parse(str));CL.last=Date.now();try{localStorage.setItem('az_cl_last',String(CL.last))}catch(e){}}
 async function clFetch(st){const fb=CL.fb,u=CL.user,{doc,getDoc}=fb.fs;let out='';
  for(let i=0;i<st.n;i++){const d=await getDoc(doc(fb.db,'users',u.uid,'data','c'+i));if(!d.exists()||d.data().t!==st.t)throw new Error('Cloud data is being updated. Try again in a moment.');out+=d.data().s}
  const cs=JSON.parse(out);await phHashAll(S);await phResolve(cs);return cs}
@@ -2162,18 +2164,73 @@ function clKeepPhotos(n){const loc=new Map();S.projects.forEach(p=>p.locations.f
   if(n.phv){m.photos=merge(m.photos,o&&o.photos);const sp={},ks=new Set([...Object.keys(m.sp||{}),...Object.keys((o&&o.sp)||{})]);ks.forEach(k=>{const a=merge((m.sp||{})[k],o&&o.sp&&o.sp[k]);if(a.length)sp[k]=a});m.sp=sp}
   else{m.photos=o?o.photos||[]:[];m.sp=o?o.sp||{}:{}}
   if(o)(m.boards||[]).forEach(b=>{if(!b.photo){const ob=(o.boards||[]).find(x=>x.id===b.id);if(ob&&ob.photo&&!(n.phv&&up.has(PH.h.get(ob.photo))))b.photo=ob.photo}})}))))}
-async function clApply(cs,t){await autoSnap(JSON.stringify(S),true,'before cloud download');clKeepPhotos(cs);const n=migrateData(cs);n.savedAt=t;S=n;clSetBase(t);await persist();clMark(clMod());CL.last=Date.now();try{localStorage.setItem('az_cl_last',String(CL.last))}catch(e){};render()}
-async function clSync(manual){if(!CL.user||CL.busy||SHARE)return;CL.busy=true;CL.err='';CL.msg='';clUI();
- try{const fb=await clLoad(),{doc,getDoc}=fb.fs;const sd=await getDoc(doc(fb.db,'users',CL.user.uid,'data','state'));const base=clBase(),dirty=clMod()!==clClean();
-  if(!sd.exists()){if(clHasData()&&!clPristine()){if(manual||CL.asked===false){CL.asked=true;clAskUpload()}}else CL.msg='Cloud is empty. Add data and it will upload automatically.'}
-  else{const st=sd.data();
-   if(st.t===base){if(dirty){await clPush();CL.msg='Uploaded'}else CL.msg='Everything is up to date'}
-   else if(st.t<base){await clPush();CL.msg='Uploaded'}
-   else if(!dirty&&base>0||(base===0&&(!clHasData()||clPristine()))){const cs=await clFetch(st);await clApply(cs,st.t);CL.msg='Downloaded the latest data from your account'}
-   else clAskConflict(st)}
+/* ---------- two-way merge: base = what both sides had at the last sync, l = this device, c = cloud ---------- */
+const syncNorm=d=>{const n=migrateData(clone(d));delete n.savedAt;delete n.phv;n.projects.forEach(p=>p.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>{delete m.photos;delete m.sp}))));return n};
+const isPic=v=>typeof v==='string'&&(v.startsWith('data:image')||v.startsWith('ph:'));
+const picKey=v=>v.startsWith('ph:')?v:'ph:'+(PH.h.get(v)||v);
+const isObj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+function same(a,b){if(a===b)return true;if(typeof a==='string'&&typeof b==='string')return(a===''&&isPic(b))||(b===''&&isPic(a))||(isPic(a)&&isPic(b)&&picKey(a)===picKey(b));
+ if(Array.isArray(a))return Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>same(x,b[i]));
+ if(isObj(a)&&isObj(b)){const k=Object.keys(a);return k.length===Object.keys(b).length&&k.every(x=>x in b&&same(a[x],b[x]))}return false}
+const pickPic=(l,c)=>typeof l==='string'&&(l.startsWith('data:image')||c==='')?l:c;
+/* lists of records are matched one by one: by id, readings by date. Other lists are one value. */
+const rowKey=a=>a.every(x=>isObj(x)&&x.id!=null)?x=>'i'+x.id:a.every(x=>isObj(x)&&x.d!=null&&'c' in x)?x=>'d'+x.d:null;
+function merge3(b,l,c,pl,path){
+ if(same(l,c))return pickPic(l,c);
+ if(b!==undefined){if(same(b,l))return c;if(same(b,c))return l}
+ if(Array.isArray(l)&&Array.isArray(c)){
+  if(path==='ot.names')return[...new Set([...l,...c])].filter(x=>!(Array.isArray(b)&&b.includes(x)&&!(l.includes(x)&&c.includes(x))));
+  const key=rowKey([...l,...c,...(Array.isArray(b)?b:[])]);
+  if(key){const map=a=>new Map((Array.isArray(a)?a:[]).map(x=>[key(x),x])),B=map(b),L=map(l),C=map(c),out=[];
+   new Set([...L.keys(),...C.keys()]).forEach(k=>{const x=L.get(k),y=C.get(k),z=B.get(k);
+    if(x!==undefined&&y!==undefined){const lw=x&&y&&(x.upd||y.upd)&&(x.upd||0)!==(y.upd||0)?(x.upd||0)>(y.upd||0):pl;out.push(merge3(z,x,y,lw,path))}
+    else{const v=x!==undefined?x:y;if(!(z!==undefined&&same(z,v)))out.push(v)}});
+   if(out[0]&&out[0].d!=null&&out[0].id==null)out.sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:0);return out}}
+ if(isObj(l)&&isObj(c)){const o={},bo=isObj(b)?b:undefined;
+  new Set([...Object.keys(l),...Object.keys(c)]).forEach(k=>{const z=bo?bo[k]:undefined,p=path?path+'.'+k:k;
+   if(k in l&&k in c)o[k]=merge3(z,l[k],c[k],pl,p);else{const v=k in l?l[k]:c[k];if(!(z!==undefined&&same(z,v)))o[k]=v}});return o}
+ if(b===undefined){if(l===''||l==null)return c;if(c===''||c==null)return l}
+ return pl?l:c}
+/* a machine moved to another folder on one side must not end up twice */
+function oneEach(m,l,b){const where=d=>{const w=new Map();((d&&d.projects)||[]).forEach(p=>p.locations.forEach(x=>x.subs.forEach(s=>s.machines.forEach(q=>w.set(q.id,s.id)))));return w};
+ const L=where(l),B=where(b),all=new Map();m.projects.forEach(p=>p.locations.forEach(x=>x.subs.forEach(s=>s.machines.forEach(q=>{(all.get(q.id)||all.set(q.id,[]).get(q.id)).push(s)}))));
+ all.forEach((subs,id)=>{if(subs.length<2)return;const localMoved=L.has(id)&&L.get(id)!==B.get(id);
+  const keep=subs.find(s=>localMoved?s.id===L.get(id):s.id!==B.get(id))||subs[0];
+  subs.forEach(s=>{if(s!==keep)s.machines=s.machines.filter(q=>q.id!==id)})});return m}
+/* cs = downloaded data, base = data at the last sync (null = unknown, then nothing is removed) */
+function syncMerge(base,cs,preferLocal){clKeepPhotos(cs);const l=syncNorm(S),c=syncNorm(cs),b=base?syncNorm(base):undefined;
+ const m=oneEach(merge3(b,l,c,preferLocal,''),l,b),changedCloud=!same(m,c);
+ const pics=new Map();[S,cs].forEach(d=>d.projects.forEach(p=>(p.locations||[]).forEach(x=>(x.subs||[]).forEach(s=>(s.machines||[]).forEach(q=>pics.set(q.id,{photos:q.photos||[],sp:q.sp||{}}))))));
+ m.projects.forEach(p=>p.locations.forEach(x=>x.subs.forEach(s=>s.machines.forEach(q=>Object.assign(q,clone(pics.get(q.id)||{photos:[],sp:{}}))))));
+ if(m.ot&&S.ot){m.ot.month=S.ot.month}
+ return{data:migrateData(m),changedCloud}}
+async function clBaseSave(t,d){try{await IDB.set('clbase:'+CL.user.uid,{t,d})}catch(e){}}
+async function clBaseGet(){try{const x=await IDB.get('clbase:'+CL.user.uid);return x&&x.t===clBase()?x.d:null}catch(e){return null}}
+async function clApply(cs,t){await autoSnap(JSON.stringify(S),true,'before cloud download');const raw=clone(cs);clKeepPhotos(cs);const n=migrateData(cs);n.savedAt=t;S=n;clSetBase(t);await persist();clMark(clMod());await clBaseSave(t,raw);CL.last=Date.now();try{localStorage.setItem('az_cl_last',String(CL.last))}catch(e){};render()}
+const clFormOpen=()=>{const m=$('modal');return !!(m&&!m.classList.contains('hidden')&&!$('clbox'))};
+async function clSync(manual){if(!CL.user||SHARE)return;if(CL.busy){CL.again=true;return}CL.busy=true;CL.err='';CL.msg='';clUI();
+ try{const fb=await clLoad(),{doc,getDoc}=fb.fs;if(!CL.user){CL.busy=false;clUI();return}
+  for(let tries=0;;tries++){try{await clSyncOnce(manual,fb,doc,getDoc);break}catch(e){if(!(e&&e.moved)||tries>=3)throw e}}
  }catch(e){CL.err=(e&&e.message)||'Sync failed';if(!navigator.onLine)CL.err='You are offline. It will sync when you are back online.'}
  if(!CL.err){try{await shOwnerSync()}catch(e){}}
- CL.busy=false;clUI()}
+ CL.busy=false;clUI();if(CL.again){CL.again=false;cloudKick()}}
+async function clSyncOnce(manual,fb,doc,getDoc){const sd=await getDoc(doc(fb.db,'users',CL.user.uid,'data','state'));const base=clBase(),dirty=clMod()!==clClean();
+ if(!sd.exists()){if(clHasData()&&!clPristine()){if(manual||CL.asked===false){CL.asked=true;clAskUpload()}}else CL.msg='Cloud is empty. Add data and it will upload automatically.';return}
+ const st=sd.data();
+ if(base===0){if(!clHasData()||clPristine()){await clApply(await clFetch(st),st.t);CL.msg='Downloaded the latest data from your account'}else clAskConflict(st);return}
+ const bd=await clBaseGet();
+ if(bd&&st.t===base){if(dirty){await clPush(st.t);CL.msg='Uploaded'}else CL.msg='Everything is up to date';return}
+ const cs=await clFetch(st);
+ /* never swap the data under an open form: its Save would bring the old values back */
+ if(clFormOpen()){CL.msg='Waiting for you to close the open form';cloudKick();return}
+ await autoSnap(JSON.stringify(S),true,'before cloud sync');
+ /* an upload from an older app version may be missing entries, so nothing is removed on its word */
+ const r=syncMerge(st.v===2?bd:null,cs,(S.savedAt||0)>=(st.at||st.t));
+ const before=JSON.stringify(syncNorm(S));r.data.savedAt=Date.now();S=r.data;await persist();
+ if(JSON.stringify(syncNorm(S))!==before)render();
+ if(r.changedCloud||(dirty&&phOn()))await clPush(st.t);
+ else{clSetBase(st.t);clMark(clMod());await clBaseSave(st.t,cs);CL.last=Date.now();try{localStorage.setItem('az_cl_last',String(CL.last))}catch(e){}}
+ CL.msg='Synced both ways'}
 function cloudKick(){if(!CL.user)return;clearTimeout(CL.t);CL.t=setTimeout(()=>clSync(),6000)}
 function clAskUpload(){modal('☁ Upload your data?',`<div class="grid gap-3 text-sm"><div>Your cloud account is empty. Upload the data on this device (${countsOf(S).machines} machines, ${otCount().rows} overtime entries) so it is safe and available on your other devices?</div><div class="text-xs text-slate-500">${phOn()?'Photos are uploaded too (Premium).':PREM.on?'Photos are not uploaded (you chose without photos).':'Photos stay on this device only.'} A safety copy is kept first.</div><div class="flex gap-2 justify-end"><button class="btn" onclick="closeModal()">Not now</button><button class="btn btn-p" onclick="clUploadNow()">Upload</button></div></div>`,null)}
 async function clUploadNow(){if(SHARE)return;closeModal();CL.busy=true;clUI();try{await autoSnap(JSON.stringify(S),true,'before cloud upload');await clLoad();await clPush();CL.msg='Uploaded';toast('Uploaded to your cloud account')}catch(e){CL.err=(e&&e.message)||'Upload failed'}CL.busy=false;clUI()}
@@ -2186,14 +2243,14 @@ async function clResolve(mode){const st=window._clst;if(!st)return;closeModal();
  try{await autoSnap(JSON.stringify(S),true,'before cloud '+mode);const cs=await clFetch(st);
   if(mode==='cloud'){await clApply(cs,st.t)}
   else if(mode==='local'){clSetBase(st.t);S.savedAt=Date.now();await clPush();await persist()}
-  else{clKeepPhotos(cs);mergeInto(S,migrateData(clone(cs)));try{otMergeInto(S,cs)}catch(e){}S=migrateData(S);clSetBase(st.t);S.savedAt=Date.now();await persist();await clPush();render()}
+  else{const r=syncMerge(null,cs,(S.savedAt||0)>=(st.at||st.t));r.data.savedAt=Date.now();S=r.data;clSetBase(st.t);await persist();await clPush(st.t);render()}
   CL.msg='Done';toast('Cloud sync complete')}catch(e){CL.err=(e&&e.message)||'Sync failed'}CL.busy=false;clUI()}
 async function clLogin(){try{const fb=await clLoad();const pv=new fb.au.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});try{await fb.au.signInWithPopup(fb.auth,pv)}catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))await fb.au.signInWithRedirect(fb.auth,pv);else if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')throw e}}
  catch(e){CL.err='Login failed: '+((e&&(e.code||e.message))||'unknown');clUI()}}
 async function clLogout(sw){if(!sw&&!confirm('Sign out? Your data stays on this device and in your cloud account.'))return;try{const fb=await clLoad();await fb.au.signOut(fb.auth)}catch(e){}if(sw)setTimeout(clLogin,300)}
 async function clInit(){if(CL.loading||CL.initd)return;CL.loading=true;try{await clLoad()}catch(e){CL.err='Could not load cloud service (offline?)'}CL.loading=false;clUI()}
 function openCloud(redraw){const u=CL.user;const ini=((u&&(u.displayName||u.email))||'?').trim().charAt(0).toUpperCase();
- const feats=`<div class="cl-feat"><span>🔒</span><div><b>Private by default</b><small>Your data is visible only to you, unless you choose to share it.</small></div></div><div class="cl-feat"><span>📱</span><div><b>Phone, laptop, anywhere</b><small>Sign in with the same Google account and your data follows you.</small></div></div><div class="cl-feat"><span>⚡</span><div><b>Light and fast</b><small>The app opens instantly from your device. It syncs only when you add or change something, or when you press Sync now.</small></div></div><div class="cl-feat"><span>🔑</span><div><b>Your AI key stays with you</b><small>Photos and your Gemini key are never uploaded.</small></div></div>`;
+ const feats=`<div class="cl-feat"><span>🔒</span><div><b>Private by default</b><small>Your data is visible only to you, unless you choose to share it.</small></div></div><div class="cl-feat"><span>📱</span><div><b>Phone, laptop, anywhere</b><small>Sign in with the same Google account and your data follows you.</small></div></div><div class="cl-feat"><span>⚡</span><div><b>Light and fast</b><small>The app opens instantly from your device, then checks your cloud account for newer entries and syncs both ways.</small></div></div><div class="cl-feat"><span>🔑</span><div><b>Your AI key stays with you</b><small>Photos and your Gemini key are never uploaded.</small></div></div>`;
  const on=u?`<div class="cl-hero"><div class="cl-av">${u.photoURL?`<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">`:ini}</div><div class="cl-who"><b>${esc(profGet()||u.displayName||'Signed in')}</b><small>${esc(u.email||'')}</small></div><span class="cl-pill ${CL.err?'bad':CL.busy?'busy':'ok'}">${CL.busy?'Syncing…':CL.err?'Needs attention':'Synced'}</span></div>
  <div class="cl-stats"><div><small>Last sync</small><b>${CL.last?fmtD(CL.last):'Not yet'}</b></div><div><small>Status</small><b>${CL.err?esc(CL.err):esc(CL.msg||'Up to date')}</b></div></div>
  ${PREM.on?`<div class="cl-ph" style="display:grid;gap:6px"><div class="text-xs" style="color:#92400e;font-weight:700">⭐ Premium — choose what to sync</div><div class="grid grid-cols-2 gap-2"><button class="btn btn-p" onclick="clSyncPh(true)" ${CL.busy?'disabled':''}>📷 Sync with photos</button><button class="btn" onclick="clSyncPh(false)" ${CL.busy?'disabled':''}>🔄 Sync without photos</button></div><div class="text-xs text-slate-500">Automatic sync follows your last choice (photos ${PHS.on?'ON':'OFF'}). Photos are compressed before upload.</div></div>`:`<button class="btn btn-p w-full" onclick="clSync(true)" ${CL.busy?'disabled':''}>🔄 Sync now</button><div class="text-xs text-slate-500">📷 Photos stay on this device. <a href="#" onclick="event.preventDefault();openPremium()" style="text-decoration:underline">Premium can sync photos too</a>.</div>`}
@@ -2310,7 +2367,10 @@ async function shStop(id){const x=SH2.mine.find(y=>y.id===id);if(!x||!confirm('S
   if(sd.exists()){for(let i=0;i<(sd.data().n||0);i++)b.delete(doc(fb.db,'shares',id,'data','c'+i));b.delete(doc(fb.db,'shares',id,'data','state'))}
   b.delete(doc(fb.db,'shares',id));await b.commit();SH2.mine=SH2.mine.filter(y=>y.id!==id);SH2.msg='Sharing stopped.';openSharing(true)}catch(e){toast('Could not stop sharing')}}
 
-boot().then(()=>{initAIW();try{if(localStorage.getItem('az_cl')==='1'){const c=JSON.parse(localStorage.getItem('az_clu')||'null');if(c&&c.uid){CL.user=c;CL.cached=true;CL.hadCache=true;clUI()}else clInit()}}catch(e){}let lw=innerWidth<=640;window.addEventListener('resize',()=>{const n=innerWidth<=640;if(n===lw)return;lw=n;const e=document.activeElement;if($('aip')&&!(e&&(e.tagName==='INPUT'||e.tagName==='TEXTAREA'||e.tagName==='SELECT')))drawAIW()})});
+let clChecked=0;
+function clCheck(){if(!CL.user||SHARE||!navigator.onLine||document.visibilityState!=='visible'||Date.now()-clChecked<15000)return;clChecked=Date.now();clSync()}
+document.addEventListener('visibilitychange',clCheck);window.addEventListener('focus',clCheck);window.addEventListener('online',()=>{clChecked=0;clCheck()});
+boot().then(()=>{setTimeout(clCheck,1200);initAIW();try{if(localStorage.getItem('az_cl')==='1'){const c=JSON.parse(localStorage.getItem('az_clu')||'null');if(c&&c.uid){CL.user=c;CL.cached=true;CL.hadCache=true;clUI()}else clInit()}}catch(e){}let lw=innerWidth<=640;window.addEventListener('resize',()=>{const n=innerWidth<=640;if(n===lw)return;lw=n;const e=document.activeElement;if($('aip')&&!(e&&(e.tagName==='INPUT'||e.tagName==='TEXTAREA'||e.tagName==='SELECT')))drawAIW()})});
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const hadCtl=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl||rl)return;rl=true;if(!document.getElementById('azup')){const d=document.createElement('div');d.id='azup';d.setAttribute('style','position:fixed;left:12px;right:12px;bottom:84px;z-index:2147482000;max-width:420px;margin:0 auto;background:#14202e;color:#fff;border:1px solid #fbbf24;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.35);font:600 14px system-ui,sans-serif');d.innerHTML='<span style="flex:1">🔄 A new version is ready</span><button style="background:linear-gradient(180deg,#fde68a,#f59e0b);color:#1c1917;border:0;border-radius:10px;padding:8px 14px;font-weight:800" onclick="location.reload()">Update</button><button aria-label="Later" style="background:none;border:0;color:#94a3b8;font-size:18px" onclick="this.parentNode.remove()">✕</button>';document.body.appendChild(d)}});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{})}).catch(()=>{}))}
 </script>
 </body>
