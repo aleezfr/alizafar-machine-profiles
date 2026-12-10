@@ -547,7 +547,7 @@ const rpSv=f=>{const sh=rpSh(),k=rpKey(f);if(!(k in sh))sh[k]=f.k==='date'?rpTod
 async function rpImgs(t){if(RP.im[t.id])return RP.im[t.id];try{const a=await IDB.get('rpt:'+t.id);if(a&&a.length){RP.im[t.id]=a;return a}}catch(e){}return null}
 const rpLoadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
 async function rpFonts(){if(RP.fnt.done)return;RP.fnt.done=1;const add=async(n,src)=>{try{const f=new FontFace(n,src);await f.load();document.fonts.add(f)}catch(e){}};await add('AZHand','url(fonts/caveat.woff2)');await add('AZNaskh','url(fonts/naskh.woff2)');try{const b=await IDB.get('rpt:font');if(b){await add('AZMine',b);RP.fnt.mine=1}}catch(e){}}
-function rpFontFile(){const i=document.createElement('input');i.type='file';i.accept='.ttf,.otf,.woff,.woff2';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const b=await f.arrayBuffer();const ff=new FontFace('AZMine',b.slice(0));await ff.load();document.fonts.add(ff);await IDB.set('rpt:font',b);RP.fnt.mine=1;RP.style='mine';toast('Your handwriting font is added');if($('rpfill'))rpFillShow();else render()}catch(e){toast('This font file could not be read')}};i.click()}
+function rpFontFile(){const i=document.createElement('input');i.type='file';i.accept='.ttf,.otf,.woff,.woff2';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const b=await f.arrayBuffer();const ff=new FontFace('AZMine',b.slice(0));await ff.load();document.fonts.add(ff);await IDB.set('rpt:font',b);await IDB.set('rptv:font',String(Date.now()));RP.fnt.mine=1;RP.style='mine';toast('Your handwriting font is added');if($('rpfill'))rpFillShow();else render()}catch(e){toast('This font file could not be read')}};i.click()}
 const rpFol=d=>{d.folders=d.folders||[];return d.folders};
 const rpScope=d=>RP.fol?d.tpls.filter(t=>t.fol===RP.fol):d.tpls;
 async function rpCheckBlanks(d){let ch=0;RP.have=RP.have||{};for(const t of d.tpls){let ok=false;try{const a=await IDB.get('rpt:'+t.id);ok=!!(a&&a.length)}catch(e){}if(RP.have[t.id]!==ok){RP.have[t.id]=ok;ch=1}}if(ch&&R.v==='reports')render()}
@@ -623,13 +623,13 @@ function rpPkDel(i){RP.pk.files.splice(i,1);rpPkDraw()}
 function rpPkClose(){const o=$('rppick');if(o)o.remove();document.body.style.overflow='';RP.pk=null}
 async function rpPkGo(){const st=RP.pk;if(!st||!st.files.length)return;const fs=[...st.files],k=st.kind;rpPkClose();if(k==='learn')await rpLearn(fs);else await rpAddFiles(fs)}
 function rpReplace(tid){const i=document.createElement('input');i.type='file';i.accept='application/pdf,image/*';i.onchange=async()=>{if(i.files[0]){await rpImport(i.files[0],tid);render()}};i.click()}
-async function rpImportImg(file,tid){toast('Reading '+file.name+'…');try{const url=URL.createObjectURL(file);let im;try{im=await rpLoadImg(url)}finally{setTimeout(()=>URL.revokeObjectURL(url),4000)}const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const imgs=[c.toDataURL('image/jpeg',.9)],d=rpD(rpP());let t=tid?d.tpls.find(q=>q.id===tid):null;const wpt=595,hpt=Math.round(595*c.height/c.width);if(t){t.np=1;t.pw=c.width;t.ph=c.height;t.wpt=wpt;t.hpt=hpt;t.flds=t.flds.filter(f=>f.pg<1)}else{t={id:uid(),name:file.name.replace(/\.[a-z0-9]+$/i,''),np:1,pw:c.width,ph:c.height,wpt,hpt,flds:[],fol:RP.fol||''};d.tpls.push(t)}t.src={name:file.name,size:file.size,at:Date.now()};await IDB.set('rpt:'+t.id,imgs);RP.im[t.id]=imgs;delete rpVis[t.id];save();toast('Picture added as a form');return t.id}catch(e){console.error(e);toast('Could not read this picture');return null}}
+async function rpImportImg(file,tid){toast('Reading '+file.name+'…');try{const url=URL.createObjectURL(file);let im;try{im=await rpLoadImg(url)}finally{setTimeout(()=>URL.revokeObjectURL(url),4000)}const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const imgs=[c.toDataURL('image/jpeg',.9)],d=rpD(rpP());let t=tid?d.tpls.find(q=>q.id===tid):null;const wpt=595,hpt=Math.round(595*c.height/c.width);if(t){t.np=1;t.pw=c.width;t.ph=c.height;t.wpt=wpt;t.hpt=hpt;t.flds=t.flds.filter(f=>f.pg<1)}else{t={id:uid(),name:file.name.replace(/\.[a-z0-9]+$/i,''),np:1,pw:c.width,ph:c.height,wpt,hpt,flds:[],fol:RP.fol||''};d.tpls.push(t)}t.src={name:file.name,size:file.size,at:Date.now()};await IDB.set('rpt:'+t.id,imgs);await IDB.set('rptv:'+t.id,String(t.src.at));RP.im[t.id]=imgs;delete rpVis[t.id];save();toast('Picture added as a form');return t.id}catch(e){console.error(e);toast('Could not read this picture');return null}}
 async function rpImport(file,tid){if(/^image\//.test(file.type)||/\.(jpe?g|png|webp)$/i.test(file.name))return rpImportImg(file,tid);const ok=await needPdfJs();if(!ok){toast('PDF reader could not load (internet needed the first time)');return null}toast('Reading '+file.name+'…');
  try{const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const n=Math.min(pdf.numPages,20),imgs=[];let pw=0,ph=0,wpt=0,hpt=0;
   for(let i=1;i<=n;i++){const pg=await pdf.getPage(i),v1=pg.getViewport({scale:1}),sc=1240/v1.width,vp=pg.getViewport({scale:sc});const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;imgs.push(c.toDataURL('image/jpeg',.86));if(i===1){pw=c.width;ph=c.height;wpt=v1.width;hpt=v1.height}}
   const d=rpD(rpP());let t=tid?d.tpls.find(x=>x.id===tid):null;
   if(t){const fl=t.flds.filter(f=>f.pg<n);t.np=n;t.pw=pw;t.ph=ph;t.wpt=wpt;t.hpt=hpt;t.flds=fl}else{t={id:uid(),name:file.name.replace(/\.pdf$/i,''),np:n,pw,ph,wpt,hpt,flds:[],fol:RP.fol||''};d.tpls.push(t)}
-  t.src={name:file.name,size:file.size,at:Date.now()};await IDB.set('rpt:'+t.id,imgs);RP.im[t.id]=imgs;delete rpVis[t.id];save();toast(pdf.numPages>20?'First 20 pages added':'PDF added');return t.id}
+  t.src={name:file.name,size:file.size,at:Date.now()};await IDB.set('rpt:'+t.id,imgs);await IDB.set('rptv:'+t.id,String(t.src.at));RP.im[t.id]=imgs;delete rpVis[t.id];save();toast(pdf.numPages>20?'First 20 pages added':'PDF added');return t.id}
  catch(e){console.error(e);toast('Could not read this PDF');return null}}
 async function rpDel(tid){const t=rpTpl(tid);if(!t||!confirm('Delete the form “'+t.name+'”?'))return;const d=rpD(rpP());d.tpls=d.tpls.filter(x=>x.id!==tid);d.logs=d.logs.filter(l=>l.tpl!==tid);delete RP.im[tid];try{await IDB.set('rpt:'+tid,null)}catch(e){}save();render()}
 function rpLogDel(id){const d=rpD(rpP());d.logs=d.logs.filter(l=>l.id!==id);save();render()}
@@ -1577,7 +1577,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v121';
+const AZV='v122';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -2144,6 +2144,7 @@ function clUI(){const b=$('cl');if(b){let t='☁ Login',c='#cbd5e1';
 function clPayload(){const d=clone(S);const up=phOn()?phUpGet():null;
  if(!up)d.projects.forEach(p=>p.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>{m.photos=[];m.sp={}}))));
  walkImgs(d,u=>{const h=PH.h.get(u);return up&&h&&up.has(h)?'ph:'+h:''});
+ if(S.sig!==undefined)d.sig=S.sig;
  if(up)d.phv=1;return JSON.stringify(d)}
 async function clPush(expect){const fb=CL.fb,u=CL.user,{doc,runTransaction}=fb.fs;CL.phf=0;if(phOn()){try{await phHashAll(S);CL.phf=await phUpload()}catch(e){CL.phf=1}}const m0=clMod(),str=clPayload(),t=Date.now();
  const parts=[];for(let i=0;i<str.length;i+=300000)parts.push(str.slice(i,i+300000));
@@ -2176,6 +2177,7 @@ const pickPic=(l,c)=>typeof l==='string'&&(l.startsWith('data:image')||c==='')?l
 /* lists of records are matched one by one: by id, readings by date. Other lists are one value. */
 const rowKey=a=>a.every(x=>isObj(x)&&x.id!=null)?x=>'i'+x.id:a.every(x=>isObj(x)&&x.d!=null&&'c' in x)?x=>'d'+x.d:null;
 function merge3(b,l,c,pl,path){
+ if(path==='sig'){if(l===c)return l;if(b===undefined)return l||c;if((b||'')===(l||''))return c;if((b||'')===(c||''))return l;return pl?l:c}
  if(same(l,c))return pickPic(l,c);
  if(b!==undefined){if(same(b,l))return c;if(same(b,c))return l}
  if(Array.isArray(l)&&Array.isArray(c)){
@@ -2199,7 +2201,7 @@ function oneEach(m,l,b){const where=d=>{const w=new Map();((d&&d.projects)||[]).
   subs.forEach(s=>{if(s!==keep)s.machines=s.machines.filter(q=>q.id!==id)})});return m}
 /* cs = downloaded data, base = data at the last sync (null = unknown, then nothing is removed) */
 function syncMerge(base,cs,preferLocal){clKeepPhotos(cs);const l=syncNorm(S),c=syncNorm(cs),b=base?syncNorm(base):undefined;
- const m=oneEach(merge3(b,l,c,preferLocal,''),l,b),changedCloud=!same(m,c);
+ const m=oneEach(merge3(b,l,c,preferLocal,''),l,b),changedCloud=!same(m,c)||(m.sig||'')!==(c.sig||'');
  const pics=new Map();[S,cs].forEach(d=>d.projects.forEach(p=>(p.locations||[]).forEach(x=>(x.subs||[]).forEach(s=>(s.machines||[]).forEach(q=>pics.set(q.id,{photos:q.photos||[],sp:q.sp||{}}))))));
  m.projects.forEach(p=>p.locations.forEach(x=>x.subs.forEach(s=>s.machines.forEach(q=>Object.assign(q,clone(pics.get(q.id)||{photos:[],sp:{}}))))));
  if(m.ot&&S.ot){m.ot.month=S.ot.month}
@@ -2207,11 +2209,37 @@ function syncMerge(base,cs,preferLocal){clKeepPhotos(cs);const l=syncNorm(S),c=s
 async function clBaseSave(t,d){try{await IDB.set('clbase:'+CL.user.uid,{t,d})}catch(e){}}
 async function clBaseGet(){try{const x=await IDB.get('clbase:'+CL.user.uid);return x&&x.t===clBase()?x.d:null}catch(e){return null}}
 async function clApply(cs,t){await autoSnap(JSON.stringify(S),true,'before cloud download');const raw=clone(cs);clKeepPhotos(cs);const n=migrateData(cs);n.savedAt=t;S=n;clSetBase(t);await persist();clMark(clMod());await clBaseSave(t,raw);CL.last=Date.now();try{localStorage.setItem('az_cl_last',String(CL.last))}catch(e){};render()}
+/* ---------- report forms (page pictures) and the handwriting font: too big for the main data, synced file by file ---------- */
+const flKey=()=>'az_files_'+CL.user.uid;
+const flGet=()=>{try{return JSON.parse(localStorage.getItem(flKey())||'{}')}catch(e){return{}}};
+const b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+async function clFiles(){if(!CL.user||SHARE)return 0;const fb=CL.fb,{doc,getDoc,setDoc,runTransaction,writeBatch}=fb.fs;
+ const ref=k=>doc(fb.db,'users',CL.user.uid,'data',k),ix=ref('files');
+ const read=async()=>{const d=await getDoc(ix);return d.exists()?d.data().m||{}:{}};
+ const idx=await read(),mine=flGet(),done=()=>{try{localStorage.setItem(flKey(),JSON.stringify(mine))}catch(e){}};let got=0;
+ const index=(id,val)=>runTransaction(fb.db,async tx=>{const d=await tx.get(ix),m=d.exists()?d.data().m||{}:{};if(val)m[id]=val;else delete m[id];tx.set(ix,{m})});
+ const drop=async(id,from,to)=>{for(let i=from;i<to;i+=100){const b=writeBatch(fb.db);for(let k=i;k<Math.min(to,i+100);k++)b.delete(ref('f_'+id+'_'+k));await b.commit()}};
+ const put=async(id,v,str)=>{const n=Math.ceil(str.length/300000),old=idx[id]?idx[id].n:0;for(let i=0;i<n;i++)await setDoc(ref('f_'+id+'_'+i),{v,i,s:str.slice(i*300000,(i+1)*300000)});if(old>n)await drop(id,n,old);await index(id,{v,n});mine[id]=v;done()};
+ const take=async(id,m)=>{let out='';for(let i=0;i<m.n;i++){const d=await getDoc(ref('f_'+id+'_'+i));if(!d.exists()||d.data().v!==m.v)return null;out+=d.data().s}return out};
+ const tpls=[];S.projects.forEach(p=>((p.reports&&p.reports.tpls)||[]).forEach(t=>tpls.push(t)));
+ for(const t of tpls){const v=String((t.src&&t.src.at)||0),m=idx[t.id],lv=await IDB.get('rptv:'+t.id);
+  if(m&&m.v===v){if(lv===v){mine[t.id]=v;continue}
+   const local=await IDB.get('rpt:'+t.id);if(lv==null&&local&&local.length){await IDB.set('rptv:'+t.id,v);mine[t.id]=v;continue}
+   const str=await take(t.id,m);if(str==null)continue;const imgs=JSON.parse(str);await IDB.set('rpt:'+t.id,imgs);await IDB.set('rptv:'+t.id,v);RP.im[t.id]=imgs;delete rpVis[t.id];if(RP.have)delete RP.have[t.id];mine[t.id]=v;got++}
+  else{if(lv!=null&&lv!==v)continue;const local=await IDB.get('rpt:'+t.id);if(local&&local.length){await put(t.id,v,JSON.stringify(local));await IDB.set('rptv:'+t.id,v)}}}
+ /* a form that was deleted is removed from the cloud as well */
+ const keep=new Set(tpls.map(t=>t.id));for(const id of Object.keys(mine))if(id!=='font'&&!keep.has(id)){if(idx[id]){await index(id,null);await drop(id,0,idx[id].n)}delete mine[id]}
+ /* handwriting font */
+ const f=idx.font,font=await IDB.get('rpt:font');let fv=await IDB.get('rptv:font');
+ if(font&&(!f||(fv!=null&&+fv>+f.v))){fv=fv||String(Date.now());await put('font',fv,b64(font));await IDB.set('rptv:font',fv)}
+ else if(f&&(!font||(fv!=null&&+f.v>+fv))){const str=await take('font',f);if(str!=null){await IDB.set('rpt:font',Uint8Array.from(atob(str),c=>c.charCodeAt(0)).buffer);await IDB.set('rptv:font',f.v);RP.fnt={};got++}}
+ done();return got}
 const clFormOpen=()=>{const m=$('modal');return !!(m&&!m.classList.contains('hidden')&&!$('clbox'))};
 async function clSync(manual){if(!CL.user||SHARE)return;if(CL.busy){CL.again=true;return}CL.busy=true;CL.err='';CL.msg='';clUI();
  try{const fb=await clLoad(),{doc,getDoc}=fb.fs;if(!CL.user){CL.busy=false;clUI();return}
   for(let tries=0;;tries++){try{await clSyncOnce(manual,fb,doc,getDoc);break}catch(e){if(!(e&&e.moved)||tries>=3)throw e}}
  }catch(e){CL.err=(e&&e.message)||'Sync failed';if(!navigator.onLine)CL.err='You are offline. It will sync when you are back online.'}
+ if(!CL.err&&clBase()){try{const n=await clFiles();if(n){CL.msg='Synced, '+n+' report file'+(n===1?'':'s')+' downloaded';if(R.v==='reports')render()}}catch(e){CL.err='Report forms could not sync: '+((e&&e.message)||'error')}}
  if(!CL.err){try{await shOwnerSync()}catch(e){}}
  CL.busy=false;clUI();if(CL.again){CL.again=false;cloudKick()}}
 async function clSyncOnce(manual,fb,doc,getDoc){const sd=await getDoc(doc(fb.db,'users',CL.user.uid,'data','state'));const base=clBase(),dirty=clMod()!==clClean();
