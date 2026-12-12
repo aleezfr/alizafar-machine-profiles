@@ -1109,6 +1109,12 @@ async function stuReview(cat,only){const set=stuSet(),run=stuRun();if(!set||STU.
  catch(e){console.error(e);STU.busy=false;STU.msg='';STU.err=e.message||'Could not make the review file';stuRedraw()}}
 const stuCheck=id=>stuReview('',id);
 /* ---- the agent ---- */
+function stuChatBody(){const msgs=STU.chatOf===R.id?STU.chat:[];
+ return `<div id="stulog" style="max-height:42vh;overflow:auto;display:grid;gap:8px;align-content:start">${msgs.map(m=>`<div style="justify-self:${m.role==='user'?'end':'start'};max-width:88%;padding:9px 12px;border-radius:14px;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere;background:${m.role==='user'?'#14202e':'#f1f5f9'};color:${m.role==='user'?'#fff':'#0f172a'}">${esc(m.text)}</div>`).join('')||'<div style="font-size:12.5px;color:#64748b">Bolein ya likhein, maslan: “January 2027 ki reports banao”, “report 2 ka serial 12345 kar do”, “report 3 mat banao”.</div>'}${STU.ask?'<div style="font-size:13px;color:#b45309">Working…</div>':''}</div>`}
+function stuChatDraw(){const b=$('stuchat');if(!b)return;b.innerHTML=stuChatBody();const l=$('stulog');l.scrollTop=l.scrollHeight;const m=$('stumicb');if(m)m.textContent=STU.rec?'⏹':'🎤';const u=$('stuundo');if(u)u.style.display=STU.undo?'':'none'}
+function stuChatOpen(){stuSheet(`<h3>✨ Report assistant</h3><div id="stuchat"></div>
+ <div style="display:flex;gap:6px;align-items:flex-end"><textarea id="stuq" class="in" rows="2" dir="auto" placeholder="Yahan likhein…" style="flex:1;min-width:0"></textarea><button id="stumicb" class="btn" aria-label="Speak" onclick="stuMic()">🎤</button><button class="btn btn-a" onclick="stuAsk()">Send</button></div>
+ <button id="stuundo" class="btn w-full" onclick="stuUndo();stuChatDraw()">↶ Undo last change</button>`);stuChatDraw()}
 function stuSay(role,text){const k=R.id;if(STU.chatOf!==k){STU.chat=[];STU.chatOf=k}STU.chat.push({role,text:String(text).slice(0,900)});if(STU.chat.length>16)STU.chat=STU.chat.slice(-16)}
 function stuContext(set,run){const p=stuPlan(set),d=stuD();
  return{project:rpP().name,source_file:set.name,month:run.month,report_date:run.date,remark_line:run.line,totals:{reports:p.reports,pages:p.pages,devices:p.devices},
@@ -1131,7 +1137,7 @@ async function stuAsk(preset,audio){const q=audio?'':(preset||($('stuq')&&$('stu
   (Array.isArray(r.add)?r.add:[]).forEach(sn=>{if(stuAddFor(set,sn))n++});
   if(n){STU.undo=before;save()}make=r.make&&typeof r.make==='object'?r.make:null;fix=r.fix&&set.items[(+r.fix.n||1)-1]?{id:set.items[(+r.fix.n||1)-1].id,q:String(r.fix.instruction||q||r.heard||'').slice(0,600)}:null;stuSay('ai',stuStr(r.reply)||(n?'Done.':make?'Making the review file.':'Nothing changed.'))}
  catch(e){stuSay('ai',e.message||'The AI could not answer')}
- STU.ask=false;stuRedraw();if(fix){await stuReview('',fix.id);if(PE&&fix.q){PE.draft=fix.q;peAsk()}return}if(make)await stuReview(STU_CATS.some(c=>c[0]===make.type)?make.type:'')}
+ STU.ask=false;stuRedraw();if(fix||make)stuSheetX();if(fix){await stuReview('',fix.id);if(PE&&fix.q){PE.draft=fix.q;peAsk()}return}if(make)await stuReview(STU_CATS.some(c=>c[0]===make.type)?make.type:'')}
 async function stuMic(page){const show=()=>page&&PE?peShow():stuRedraw();if(STU.rec){STU.rec.send=true;try{STU.rec.mr.stop()}catch(e){}return}if(!AIS.key)return toast('Add your Gemini key first (open the AI assistant ⚙)');if(!navigator.mediaDevices||!window.MediaRecorder)return toast('This browser cannot record voice');
  try{const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}}),mr=new MediaRecorder(stream),r={mr,chunks:[],send:false};mr.ondataavailable=e=>{if(e.data&&e.data.size)r.chunks.push(e.data)};
   mr.onstop=async()=>{clearTimeout(r.t);stream.getTracks().forEach(t=>t.stop());STU.rec=null;show();if(!r.send||!r.chunks.length)return;try{const wav=await aiToWav(new Blob(r.chunks,{type:mr.mimeType||'audio/webm'}));page&&PE?peAsk(wav):stuAsk('',wav)}catch(e){if(e.message!=='silent')toast('Could not process the recording')}};
@@ -1202,7 +1208,7 @@ function stuSigUp(){const i=document.createElement('input');i.type='file';i.acce
 function stuSigDel(){if(!confirm('Remove your saved signature?'))return;S.sig='';save();stuRedraw()}
 function stuOpt(k,v){stuD()[k]=v;save();stuRedraw()}
 /* ---- screen ---- */
-function stuRedraw(){if(R.v!=='reports')return;const a=document.activeElement,id=a&&a.id,s=a&&a.selectionStart,v=id==='stuq'?a.value:null;render();if(id&&$(id)){if(v!=null)$(id).value=v;$(id).focus({preventScroll:true});try{$(id).setSelectionRange(s,s)}catch(e){}}const c=$('stuchat');if(c)c.scrollTop=c.scrollHeight}
+function stuRedraw(){if(R.v!=='reports')return;stuChatDraw();const a=document.activeElement,id=a&&a.id,s=a&&a.selectionStart,v=id==='stuq'?a.value:null;render();if(id&&$(id)){if(v!=null)$(id).value=v;$(id).focus({preventScroll:true});try{$(id).setSelectionRange(s,s)}catch(e){}}const c=$('stuchat');if(c)c.scrollTop=c.scrollHeight}
 const stuHead=(ic,t,sub,key,n)=>`<button onclick="stuPanel('${key}')" class="card w-full flex gap-3 items-center mt-3" style="text-align:left"><span style="font-size:22px">${ic}</span><span style="flex:1;min-width:0"><b class="block">${t}</b><span class="text-xs text-slate-500">${sub}</span></span><span class="text-slate-400">${n!=null?n+' ':''}${STU.panel===key?'▲':'▼'}</span></button>`;
 function stuFormsPanel(d){const set=stuSet(),items=set&&set.read>=set.np?set.items:[],st=d.style||'type';
  const use=STU_CATS.filter(c=>items.some(x=>x.cat===c[0])).map(c=>{const sel=items.filter(x=>x.cat===c[0]),cur=sel.every(x=>(x.tpl||'')===(sel[0].tpl||''))?sel[0].tpl||'':'mix';return `<div style="background:#f8fafc;border-radius:12px;padding:8px"><div class="text-sm font-bold">${c[1]} ${c[0]} · write on:</div><div class="flex gap-2 flex-wrap mt-1"><select class="in" style="flex:1 1 160px" onchange="stuFormAll('${c[0]}',this.value)">${cur==='mix'?'<option selected disabled>Mixed</option>':''}<option value=""${cur===''?' selected':''}>Last month’s pages</option>${d.tpls.map(t=>`<option value="${t.id}"${cur===t.id?' selected':''}>Blank: ${esc(t.name)}</option>`).join('')}</select><button class="btn btn-s" onclick="stuFormAdd('${c[0]}')">＋ New blank PDF</button></div></div>`}).join('');
@@ -2115,7 +2121,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v147';
+const AZV='v148';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -2148,7 +2154,7 @@ const AIF=['name','brand','model','serial','status','placement','notes','notes_a
 const AISEC=['machine','eth','ups','hdd','belt','parts','spec','notes'];
 function initAIW(){if($('aiw'))return;document.body.insertAdjacentHTML('beforeend',`<div id="aiw" class="noprint"><button class="aif" aria-label="Open AI Assistant" onclick="openAI()"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="azg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs><path d="M14 3c.9 6.6 3.4 9.1 10 10-6.6.9-9.1 3.4-10 10-.9-6.6-3.4-9.1-10-10 6.6-.9 9.1-3.4 10-10z" fill="url(#azg)"/><path d="M24.5 17c.5 3.3 1.7 4.5 5 5-3.3.5-4.5 1.7-5 5-.5-3.3-1.7-4.5-5-5 3.3-.5 4.5-1.7 5-5z" fill="url(#azg)" opacity=".85"/></svg><span id="aibadge" class="aibadge" style="display:none"></span></button><div class="aip" id="aip" role="dialog" aria-label="AI Assistant"></div></div>`);drawAIW();document.addEventListener('click',aiOutside,true)}
 function aiOutside(e){if(!AIW.open||AIW.rec)return;const t=e.target;if(!t||!t.isConnected)return;if(t.closest('#aip,.aif,#modal,#toast,.lmenu,.lmi'))return;minAI()}
-function openAI(){AIW.open=true;AIW.cfg=!AIS.key;try{sessionStorage.setItem('az_aiopen','1')}catch(e){}drawAIW();setTimeout(()=>{const t=$('aiin');if(t&&!AIW.cfg&&window.innerWidth>640)t.focus()},200)}
+function openAI(){if(R.v==='reports'&&!SHARE&&stuSet())return stuChatOpen();AIW.open=true;AIW.cfg=!AIS.key;try{sessionStorage.setItem('az_aiopen','1')}catch(e){}drawAIW();setTimeout(()=>{const t=$('aiin');if(t&&!AIW.cfg&&window.innerWidth>640)t.focus()},200)}
 function minAI(){AIW.open=false;try{sessionStorage.setItem('az_aiopen','0')}catch(e){}drawAIW()}
 function aiScope(){if(AIW.scope!=='auto')return AIW.scope;if(R.v==='ot')return 'ot';if(R.v==='location')return 'l:'+R.id;if(R.v==='project')return 'p:'+R.id;if(R.v==='sub'||R.v==='machine'){const f=find(R.v,R.id);if(f&&f.l)return 'l:'+f.l.id}return 'all'}
 function aiScopeList(){const L=[['auto','Current page'],['all','Everything'],['ot','⏱ Overtime sheets only']];S.projects.forEach(p=>{L.push(['p:'+p.id,'Project: '+p.name]);p.locations.forEach(l=>L.push(['l:'+l.id,'Location: '+p.name+' › '+l.name]))});return L}
