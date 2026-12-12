@@ -152,6 +152,19 @@ main{min-width:0}
 .stulock button{flex:none;border:1px solid #e2e8f0;background:#fff;border-radius:11px;min-height:36px;padding:0 11px;font:700 12px system-ui,sans-serif;color:#b45309}
 @keyframes stufade{from{opacity:0}}@keyframes stuup{from{transform:translateY(100%)}}
 @media (prefers-reduced-motion:reduce){#stuok,#stuok .box{animation:none}}
+.stuadd{width:100%;border:2px dashed #cbd5e1;background:none;border-radius:16px;min-height:50px;font:800 13.5px system-ui,sans-serif;color:#475569}
+.stuitem{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:10px 12px;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+.stuitem .tx{flex:1;min-width:0;display:grid;gap:1px}.stuitem b{font-size:14px;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stuitem small{font-size:12px;color:#64748b;overflow-wrap:anywhere}.stuitem small.ok{color:#15803d;font-weight:700}.stuitem small.need{color:#b45309;font-weight:700}
+.stuitem i{flex:none;font:800 10.5px system-ui,sans-serif;font-style:normal;border-radius:99px;padding:4px 9px;background:#eef2f7;color:#334155}.stuitem i.g{background:#fef3c7;color:#92400e}.stuitem .go{font-size:22px;color:#94a3b8}
+.stuitem input{width:24px;height:24px;flex:none;accent-color:#d97706}
+.stumini{width:40px;height:54px;flex:none;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center}.stumini img{width:100%;height:100%;object-fit:cover;object-position:top}.stumini.add{border:2px dashed #fbbf24;color:#b45309;font-size:20px}
+.stumore{margin-top:16px;text-align:center}.stumore>summary{font:700 12.5px system-ui,sans-serif;color:#64748b;list-style:none;cursor:pointer}.stumore>div{text-align:left}
+.stupanel{position:fixed;inset:0;z-index:99970;background:rgba(2,6,23,.55);display:flex;align-items:flex-end;justify-content:center;animation:stufade .18s ease}
+.stupanel .box{width:min(480px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:26px 26px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:10px;animation:stuup .24s cubic-bezier(.2,.8,.2,1)}
+.stupanel .box>*{min-width:0}.stupanel .grip{display:block;width:40px;height:4px;border-radius:9px;background:#e2e8f0;margin:0 auto}.stupanel h3{font:800 17px system-ui,sans-serif;color:#0f172a;margin:0;text-align:center}
+.stupanel label{display:grid;gap:4px}.stupanel label>span{font:800 11px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
+.stupanel .row{display:flex;justify-content:space-between}.stupanel .row button{border:0;background:none;font:700 13px system-ui,sans-serif;color:#334155;padding:8px 4px}.stupanel .row .dng{color:#b91c1c}
+@media (prefers-reduced-motion:reduce){.stupanel,.stupanel .box{animation:none}}
 </style>
 </head>
 <body>
@@ -317,6 +330,7 @@ const ctxOf=c=>[c.p.name,c.l.name,subLbl(c.s)].filter(Boolean).map(esc).join(' �
 /* the phone's Back button: close the screen on top, and stay on the page under it */
 function closeTop(){const has=id=>!!document.getElementById(id);
  if(has('stuok')){document.getElementById('stuok').cancel();return true}
+ if(has('sturp')&&!has('stuview')&&!has('pedit')){document.getElementById('sturp').remove();return true}
  if(has('pvw')){const b=document.getElementById('pvk');b?b.click():pdfPvClose();return true}
  for(const id of ['peapply','rpsig'])if(has(id)){document.getElementById(id).remove();return true}
  if(has('cropov')){cropClose();return true}
@@ -324,7 +338,7 @@ function closeTop(){const has=id=>!!document.getElementById(id);
  if(has('pedit')){peClose();return true}
  if(has('stuview')){document.getElementById('stuview').remove();return true}
  return false}
-window.addEventListener('popstate',e=>{if(R.v==='reports'&&STU.fold&&STU.tab!=='sample'&&!document.querySelector('#stuok,#pvw,#peapply,#rpsig,#cropov,#sfe,#pedit,#stuview')&&$('modal').classList.contains('hidden')){STU.fold='';try{history.pushState({v:R.v,id:R.id},'')}catch(x){}render();return}if(document.querySelector('#stuok,#pvw,#peapply,#rpsig,#cropov,#sfe,#pedit,#stuview')){const y=window.scrollY;try{history.pushState({v:R.v,id:R.id},'')}catch(x){}closeTop();window.scrollTo(0,y);return}
+window.addEventListener('popstate',e=>{if(R.v==='reports'&&STU.fold&&!document.querySelector('#sturp,#stuok,#pvw,#peapply,#rpsig,#cropov,#sfe,#pedit,#stuview')&&$('modal').classList.contains('hidden')){STU.fold='';try{history.pushState({v:R.v,id:R.id},'')}catch(x){}render();return}if(document.querySelector('#sturp,#stuok,#pvw,#peapply,#rpsig,#cropov,#sfe,#pedit,#stuview')){const y=window.scrollY;try{history.pushState({v:R.v,id:R.id},'')}catch(x){}closeTop();window.scrollTo(0,y);return}
  if(!$('modal').classList.contains('hidden')){const y=window.scrollY;try{history.pushState({v:R.v,id:R.id},'')}catch(x){}tryClose();window.scrollTo(0,y);return}const st=e.state||{v:'dash'};go(st.v||'dash',st.id,true)});
 function render(){const sy=window.scrollY;const hb=$('hb');if(hb)hb.classList.toggle('hidden',R.v==='dash');nav();$('main').innerHTML=({dash:vDash,project:vProject,location:vLocation,sub:vSub,machine:vMachine,stats:vStats,reports:vReports,ot:vOT}[R.v]||vDash)();document.body.classList.toggle('noot',!!SHARE&&!SHARE.cats.ot);if(SHARE)$('main').insertAdjacentHTML('afterbegin',shBanner());if(typeof drawAIScope==='function')drawAIScope();if(R.v==='ot')otFit();try{fitSheets()}catch(e){}document.querySelectorAll('.crumbs').forEach(e=>{e.scrollLeft=e.scrollWidth});if(sy)window.scrollTo(0,sy);if(R.v==='stats'&&STF){STF=false;setTimeout(stShowAct,60)}}
 try{['sitepro_open','az_locopen','az_fop','az_aiopen'].forEach(k=>localStorage.removeItem(k))}catch(e){}
@@ -901,11 +915,20 @@ async function stuLoadFile(file){const imgs=[],dims=[],tx=[];
 function stuPickFiles(multi,then){const i=document.createElement('input');i.type='file';i.accept='application/pdf,image/*,.pdf,.jpg,.jpeg,.png,.webp';i.multiple=multi;i.onchange=()=>{if(i.files.length)then([...i.files])};i.click()}
 function stuAdd(){stuPickFiles(true,f=>stuTake(f))}
 function stuReplace(){const set=stuSet();if(set)stuPickFiles(true,f=>stuTake(f,set.id))}
-async function stuTake(files,old){if(STU.busy)return;const d=stuD();d.sets=d.sets||[];STU.busy=true;STU.err='';STU.done=0;STU.total=0;
+async function stuTake(files,old,into){if(STU.busy)return;const d=stuD();d.sets=d.sets||[];const add=!old&&stuSet();
+ if(add)return stuAppend(add,files,into);STU.busy=true;STU.err='';STU.done=0;STU.total=0;
  try{let imgs=[],dims=[],tx=[],parts=[];for(const f of files){const r=await stuLoadFile(f);parts.push({name:f.name.replace(/\.[a-z0-9]+$/i,''),from:imgs.length});imgs=imgs.concat(r.imgs);dims=dims.concat(r.dims);tx=tx.concat(r.tx)}
+  if(into)parts.forEach(q=>q.into=into);
   const set={id:uid(),name:files[0].name.replace(/\.[a-z0-9]+$/i,'')+(files.length>1?' +'+(files.length-1):''),src:{name:files[0].name,at:Date.now()},np:imgs.length,dims,parts,read:0,items:[]};if(old)set.from=old;
   await IDB.set('rpt:'+set.id,imgs);await IDB.set('rptv:'+set.id,String(set.src.at));await IDB.set('rptx:'+set.id,tx);RP.im[set.id]=imgs;d.sets.push(set);stuRun().set=set.id;save();STU.busy=false;
   if(!AIS.key){stuRedraw();return toast('File added. Now add your Gemini key (AI assistant ⚙), then tap “Read with AI”')}
+  await stuRead()}
+ catch(e){console.error(e);STU.busy=false;STU.err=(e&&e.message)||'Could not open the file';stuRedraw()}}
+async function stuAppend(set,files,into){STU.busy=true;STU.err='';STU.done=0;STU.total=0;
+ try{const imgs=[...((await rpImgs(set))||[])];if(imgs.length!==set.np)throw new Error('Your sample file is not on this device yet. Press Sync now first.');const tx=(await IDB.get('rptx:'+set.id))||[];while(tx.length<imgs.length)tx.push([]);
+  const parts=[...(set.parts||[])],dims=[...(set.dims||[])];for(const f of files){const r=await stuLoadFile(f);parts.push({name:f.name.replace(/\.[a-z0-9]+$/i,''),from:imgs.length,...(into?{into}:{})});imgs.push(...r.imgs);dims.push(...r.dims);tx.push(...r.tx)}
+  await IDB.set('rpt:'+set.id,imgs);await IDB.set('rptv:'+set.id,String(Date.now()));await IDB.set('rptx:'+set.id,tx);RP.im[set.id]=imgs;set.parts=parts;set.dims=dims;set.np=imgs.length;save();STU.busy=false;
+  if(!AIS.key){stuRedraw();return toast('File added. Add your Gemini key (AI assistant ⚙), then tap “Read with AI”')}
   await stuRead()}
  catch(e){console.error(e);STU.busy=false;STU.err=(e&&e.message)||'Could not open the file';stuRedraw()}}
 /* the updated file takes over the choices made for the old one, device by device */
@@ -932,7 +955,7 @@ async function stuRead(){const set=stuSet();if(!set||STU.busy)return;if(!AIS.key
      const box={pg:i,kind:b.kind,d:Math.max(0,+b.d|0),x:x0,y:y0,w:x1-x0,h:y1-y0,old:stuStr(b.text)};return b.kind==='customer'?box:Object.assign(box,stuTight(im,box))}).filter(Boolean);
    let list=(Array.isArray(r.devices)&&r.devices.length?r.devices:[r]).slice(0,60).map(v=>STU_DEV.reduce((o,k)=>(o[k]=stuStr(v&&v[k]),o),{set:{}})).filter((v,k,a)=>k===0||stuDevKey(v)!=='|');
    let it=set.items[set.items.length-1],isNew=r.new_report!==false||!it||(set.parts||[]).some(f=>f.from===i);
-   if(isNew){it={id:uid(),pages:[],cat:STU_CATS.some(c=>c[0]===r.type)?r.type:'Other',title:'',region:'',remark:'',machine:'',brand:'',model:'',serial:'',location:'',devs:[],boxes:[],on:true,set:{}};set.items.push(it)}
+   if(isNew){it={id:uid(),pages:[],cat:STU_CATS.some(c=>c[0]===r.type)?r.type:'Other',title:'',region:'',remark:'',machine:'',brand:'',model:'',serial:'',location:'',devs:[],boxes:[],on:true,set:{}};const part=[...(set.parts||[])].reverse().find(q=>q.from<=i);if(part&&part.into)it.fold=part.into;set.items.push(it)}
    it.pages.push(i);
    if(r.signs==='both'){it.gen=1;it.cat='General'}it.ticked=[...new Set([...(it.ticked||[]),...(Array.isArray(r.ticked)?r.ticked.map(stuStr).filter(Boolean):[])])].slice(0,60);
    const at=list.map(v=>{const k=stuDevKey(v);let n=k==='|'?(it.devs.length?0:-1):it.devs.findIndex(e=>stuDevKey(e)===k);if(n<0){n=it.devs.length;it.devs.push(v)}return n});
@@ -1209,30 +1232,36 @@ function stuMake(){const set=stuSet();stuReview(STU.fold&&stuFolders(set).includ
 function stuConfirm(title,text,ok,danger){return new Promise(res=>{const old=$('stuok');if(old)old.remove();const w=document.createElement('div');w.id='stuok';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
  w.innerHTML=`<div class="box"><span class="grip"></span><div class="ic ${danger?'dng':''}">${danger?'🗑':'💾'}</div><h3>${esc(title)}</h3><p>${text}</p><div class="act"><button class="no">Cancel</button><button class="yes ${danger?'dng':''}">${esc(ok||'Save')}</button></div></div>`;
  const done=v=>{w.remove();res(v)};w.querySelector('.no').onclick=()=>done(false);w.querySelector('.yes').onclick=()=>done(true);w.onclick=e=>{if(e.target===w)done(false)};w.cancel=()=>done(false);document.body.appendChild(w);w.querySelector('.no').focus()})}
-const stuOkLabel=set=>set.saved?'✅ Saved · go to Create':'💾 Save settings · go to Create';
-function stuUnlock(id){STU.edit=id;stuCtlRefresh()}
-function stuLock(){STU.edit='';stuCtlRefresh()}
 const stuBar=list=>`<div class="stubar">${list.filter(Boolean).map(([i,l,fn,d])=>`<button ${d?'class="dng"':''} onclick="${fn}"><i>${i}</i>${l}</button>`).join('')}</div>`;
 const stuSeg=list=>`<div class="stuseg">${list.map(([l,on,fn])=>`<button ${on?'class="on"':''} aria-pressed="${!!on}" onclick="${fn}">${l}</button>`).join('')}</div>`;
 /* tell the app what each report is: kind, name, folder */
 function stuCtl(it){const set=stuSet(),f=stuFolder(it),g=it.cat==='General',all=[...new Set([...stuFolders(set),...(set.folders||[]),f])];
- if(set.saved&&STU.edit!==it.id)return `<div data-ctl="${it.id}" class="stulock"><span class="chips"><i class="${g?'g':''}">${g?'📋 General':'🧾 Individual'}</i><i>📁 ${esc(f)}</i>${it.name?`<i>🏷 ${esc(it.name)}</i>`:''}</span><button onclick="stuUnlock('${it.id}')">✎ Change</button></div>`;
- return `<div data-ctl="${it.id}" class="grid gap-1" style="width:100%">${stuSeg([['📋 General',g,`stuKind('${it.id}',1)`],['🧾 Individual',!g,`stuKind('${it.id}',0)`]])}
- <div class="grid gap-1" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)"><input class="in" style="min-width:0;font-size:13px;padding:8px 9px" aria-label="Report name" placeholder="Name (optional)" value="${esc(it.name||'')}" onchange="stuName('${it.id}',this.value)">
- <select class="in" style="min-width:0;font-size:13px;padding:8px 6px" aria-label="Folder" onchange="stuMove('${it.id}',this.value)">${all.map(n=>`<option value="${esc(n)}"${n===f?' selected':''}>📁 ${esc(n)}</option>`).join('')}<option value="__new">＋ New folder…</option></select></div>${set.saved?'<button class="stulink" style="justify-self:end" onclick="stuLock()">🔒 Lock again</button>':''}</div>`}
+ return `<div data-ctl="${it.id}" class="stulock"><span class="chips"><i class="${g?'g':''}">${g?'📋 General':'🧾 Individual'}</i><i>📁 ${esc(f)}</i>${it.name?`<i>🏷 ${esc(it.name)}</i>`:''}</span><button onclick="stuEdit('${it.id}')">✎ Edit</button></div>`}
 function stuCtlRefresh(){stuRedraw();document.querySelectorAll('#stuview [data-ctl]').forEach(x=>x.outerHTML=stuCtl(stuItem(x.dataset.ctl)))}
+const stuAllFolders=()=>{const d=stuD(),set=stuSet();return[...new Set([...(d.folders||[]),...(set?stuFolders(set):[])])].sort((a,b)=>(b==='General')-(a==='General')||a.localeCompare(b))};
+function stuNewFolder(){const v=stuStr(prompt('Name of the new folder (e.g. Metal Detector)')||'').slice(0,50);if(!v||v==='__new')return'';const d=stuD();d.folders=[...new Set([...(d.folders||[]),v])];save();return v}
+function stuAddFolder(){const v=stuNewFolder();if(!v)return;STU.fold=v;STU.tab='sample';stuRedraw();window.scrollTo(0,0)}
+function stuRenameFolder(){const set=stuSet(),d=stuD(),old=STU.fold,v=stuStr(prompt('New name for this folder',old)||'').slice(0,50);if(!v||v===old||v==='__new')return;if(set){set.items.filter(x=>stuFolder(x)===old).forEach(x=>x.fold=v);(set.parts||[]).forEach(q=>{if(q.into===old)q.into=v})}
+ d.folders=[...new Set([...(d.folders||[]).filter(n=>n!==old),v])];const u=d.use||{};Object.keys(u).forEach(k=>{if(k.startsWith(old+'§')){u[v+k.slice(old.length)]=u[k];delete u[k]}});STU.fold=v;save();stuRedraw()}
+function stuDropFolder(){const d=stuD();d.folders=(d.folders||[]).filter(n=>n!==STU.fold);STU.fold='';save();stuRedraw()}
+function stuOpenFolder(i){STU.fold=i<0?'':stuAllFolders()[i];STU.tab='sample';stuRedraw();window.scrollTo(0,0)}
 const stuTitle=it=>esc(it.name||'Report '+(stuSet().items.indexOf(it)+1));
-async function stuKind(id,gen){const it=stuItem(id);if(!it||(it.cat==='General')===!!gen)return;
- if(!await stuConfirm('Save this change?',`<b>${stuTitle(it)}</b><br>${it.cat==='General'?'📋 General':'🧾 Individual'} → <b>${gen?'📋 General':'🧾 Individual'}</b>`))return;it.fold=stuFolder(it);
- if(gen){it.dcat=it.cat;it.cat='General'}else it.cat=it.dcat||(STU_CATS.some(c=>c[0]===it.fold&&c[0]!=='General')?it.fold:'Other');
- stuAssign(stuSet());save();stuCtlRefresh()}
-async function stuName(id,v){const it=stuItem(id);if(!it)return;v=stuStr(v).slice(0,80);if(v===(it.name||''))return;
- if(stuSet().saved&&!await stuConfirm('Save the new name?',`<b>${esc(v||'(no name)')}</b>`))return stuCtlRefresh();it.name=v;save()}
-async function stuMove(id,v){const set=stuSet(),it=stuItem(id);if(!it)return;if(v==='__new'){v=stuStr(prompt('Name of the new folder (e.g. Metal Detector)')||'').slice(0,50);if(!v||v==='__new')return stuCtlRefresh();set.folders=[...new Set([...(set.folders||[]),v])]}
- if(v===stuFolder(it))return stuCtlRefresh();if(!await stuConfirm('Move this report?',`<b>${stuTitle(it)}</b><br>📁 ${esc(stuFolder(it))} → <b>📁 ${esc(v)}</b>`,'Move'))return stuCtlRefresh();
- it.fold=v;save();stuCtlRefresh();toast('Saved · moved to '+v)}
-function stuRenameFolder(){const set=stuSet(),old=STU.fold,v=stuStr(prompt('New name for this folder',old)||'').slice(0,50);if(!v||v===old||v==='__new')return;const list=set.items.filter(x=>stuFolder(x)===old);list.forEach(x=>x.fold=v);const u=stuD().use||{};Object.keys(u).forEach(k=>{if(k.startsWith(old+'§')){u[v+k.slice(old.length)]=u[k];delete u[k]}});set.folders=[...new Set((set.folders||[]).map(n=>n===old?v:n))];STU.fold=v;save();stuRedraw()}
-function stuOpenFolder(i){STU.fold=i<0?'':stuFolders(stuSet())[i];STU.sub='';stuRedraw();window.scrollTo(0,0)}
+function stuPanel(html){const old=$('sturp');if(old)old.remove();const w=document.createElement('div');w.id='sturp';w.className='stupanel';w.innerHTML=`<div class="box"><span class="grip"></span>${html}</div>`;w.onclick=e=>{if(e.target===w)w.remove()};document.body.appendChild(w)}
+const stuPanelX=()=>{const w=$('sturp');if(w)w.remove()};
+/* one report: nothing changes until Save */
+function stuEdit(id){const it=stuItem(id);if(!it)return;STU.draft={id,gen:it.cat==='General',fold:stuFolder(it)};const all=[...new Set([...stuAllFolders(),STU.draft.fold])];
+ stuPanel(`<h3>${stuTitle(it)}</h3><div id="stukind">${stuDraftKind()}</div>
+ <label><span>Name</span><input id="stunm" class="in" placeholder="e.g. Main gate general" value="${esc(it.name||'')}"></label>
+ <label><span>Folder</span><select id="stufd" class="in">${all.map(n=>`<option value="${esc(n)}"${n===STU.draft.fold?' selected':''}>${esc(n)}</option>`).join('')}<option value="__new">＋ New folder…</option></select></label>
+ <button class="btn btn-a w-full stugo" onclick="stuEditSave()">💾 Save</button>
+ <div class="row"><button onclick="stuItemView('${id}')">👁 View page</button><button class="dng" onclick="stuPanelX();stuDel('${id}')">🗑 Delete</button></div>`)}
+const stuDraftKind=()=>stuSeg([['📋 General',STU.draft.gen,'stuDraftGen(1)'],['🧾 Individual',!STU.draft.gen,'stuDraftGen(0)']]);
+function stuDraftGen(v){STU.draft.gen=!!v;$('stukind').innerHTML=stuDraftKind()}
+function stuEditSave(){const D=STU.draft,it=stuItem(D.id);if(!it)return stuPanelX();let f=$('stufd').value;if(f==='__new'){f=stuNewFolder();if(!f)return}
+ const was=stuFolder(it);it.fold=f;if(D.gen!==(it.cat==='General')){if(D.gen){it.dcat=it.cat;it.cat='General'}else it.cat=it.dcat||(STU_CATS.some(c=>c[0]===f&&f!=='General')?f:'Other')}
+ it.name=stuStr($('stunm').value).slice(0,80);stuAssign(stuSet());stuPanelX();save();stuCtlRefresh();toast(f!==was?'Saved · moved to '+f:'Saved')}
+async function stuItemView(id){const set=stuSet(),it=stuItem(id),imgs=it&&await rpImgs(set);if(!imgs)return toast('This file is not on this device yet. Press Sync now.');stuPanelX();
+ const o=document.createElement('div');o.id='stuview';o.className='stusheet';o.innerHTML=`<header><b style="flex:1">${stuTitle(it)}</b><button aria-label="Close" onclick="$('stuview').remove()">✕</button></header><div class="stubody">${it.pages.map(p=>`<img src="${imgs[p]}" alt="Page ${p+1}" style="width:100%;max-width:760px;display:block;margin:0 auto 12px;background:#fff;border-radius:8px">`).join('')}</div>`;document.body.appendChild(o)}
 /* leave a report of the file out altogether, or bring it back */
 async function stuKeepRep(id,on,el){const it=stuItem(id);
  if(!await stuConfirm(on?'Keep this report?':'Leave this report out?',`<b>${stuTitle(it)}</b><br>${on?'It will be created with the others.':'It will not be created. You can bring it back.'}`,on?'Keep':'Leave out')){if(el)el.checked=!on;return}it.skip=!on;it.on=on;save();stuRedraw();document.querySelectorAll('#stuview [data-rid="'+id+'"]').forEach(x=>x.style.opacity=on?1:.35)}
@@ -1244,54 +1273,51 @@ async function stuView(){const set=stuSet();if(!set)return;const imgs=await rpIm
  const o=document.createElement('div');o.id='stuview';o.style.cssText='position:fixed;inset:0;z-index:99980;background:#334155;display:flex;flex-direction:column';
  o.innerHTML=`<div style="background:#14202e;color:#fde68a;padding:10px 12px;display:flex;gap:8px;align-items:center"><b class="truncate" style="flex:1">${esc(set.name)} · ${imgs.length} pages</b><button aria-label="Close" onclick="$('stuview').remove()" style="background:none;border:0;color:#cbd5e1;font-size:22px">✕</button></div>
  <div style="flex:1;overflow:auto;padding:8px">${imgs.map((src,i)=>{const n=set.items.findIndex(x=>x.pages.includes(i)),it=set.items[n];return `<div style="max-width:760px;margin:0 auto 14px"><div style="color:#fff;font-size:12px;padding:4px 2px">Page ${i+1}${it?' · Report '+(n+1)+(stuDevs(it)[0].serial?' · S/N '+esc(stuDevs(it)[0].serial):''):' · not read yet'}</div>${it&&it.pages[0]!==i?`<button class="btn btn-s" style="font-size:12px;margin-bottom:4px" onclick="stuSplit('${it.id}',${i})">✂ This page is a different report</button>`:''}${it&&it.pages[0]===i?`${n>0?`<button class="btn btn-s" style="font-size:12px;margin-bottom:4px" onclick="stuJoin('${it.id}')">⤴ This page belongs to the report above</button>`:''}<div style="display:grid;gap:6px;background:#fff;border-radius:10px;padding:8px 10px;margin-bottom:4px"><label style="display:flex;gap:6px;align-items:center;font-weight:700;font-size:13px"><input type="checkbox" style="width:20px;height:20px" ${it.skip?'':'checked'} onchange="stuKeepRep('${it.id}',this.checked,this)"> Keep this report</label>${stuCtl(it)}</div>`:''}<img loading="lazy" ${it?`data-rid="${it.id}"`:''} src="${src}" alt="Page ${i+1}" style="width:100%;display:block;background:#fff;border-radius:6px;opacity:${it&&it.skip?.35:1}"></div>`}).join('')}</div>
- <div style="background:#fff;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))"><button class="btn btn-a w-full" style="padding:13px" onclick="stuSampleOk()">${stuOkLabel(set)}</button></div>`;document.body.appendChild(o)}
-async function stuSampleOk(){const set=stuSet();if(!set.saved){const live=set.items.filter(x=>!x.skip),g=live.filter(x=>x.cat==='General').length;
-  if(!await stuConfirm('Save these settings?',`<b>${live.length}</b> reports in <b>${stuFolders(set).length}</b> folder(s)<br>📋 ${g} general · 🧾 ${live.length-g} individual<br><small>After saving they are locked. Use ✎ Change to edit one.</small>`,'Save'))return;set.saved=Date.now();STU.edit='';toast('Settings saved')}
- const o=$('stuview');if(o)o.remove();set.ok=1;stuAssign(set);save();stuTab('make')}
-function stuSampleTab(d,set){if(!set)return STU.busy?'':`<div class="card mt-3" style="text-align:center;border:2px dashed #f59e0b;background:#fffbeb;padding:28px 16px"><div style="font-size:40px">📂</div><div class="font-extrabold text-lg mt-1">Add your sample file</div><div class="text-sm text-slate-600 mt-1">Your old filled reports. I only learn from them. They are never edited.</div><button class="btn btn-a mt-3 w-full" style="padding:14px" onclick="stuAdd()">＋ Upload sample</button></div>`;
- const read=set.read>=set.np,reqs=stuReqs(set),folders=stuFolders(set),p=stuPlan(set);
- const tree=folders.map(f=>{const items=set.items.filter(x=>!x.skip&&stuFolder(x)===f),g=items.filter(x=>x.cat==='General').length;return `<details class="card" style="padding:10px" ${(STU.openF||{})[stuNorm2(f)||f]?'open':''} ontoggle="(STU.openF=STU.openF||{})['${(stuNorm2(f)||f).replace(/['"\\<>&]/g,'')}']=this.open"><summary class="font-bold text-sm">📁 ${esc(f)} <span class="text-slate-400">· ${g} general · ${items.length-g} individual</span></summary><div class="grid gap-2 mt-2">${items.map(it=>`<div class="grid gap-1 text-xs" style="background:#f8fafc;border-radius:10px;padding:8px"><b>Report ${set.items.indexOf(it)+1} · ${stuDevs(it).map(x=>esc([x.machine,x.serial&&'S/N '+x.serial].filter(Boolean).join(' '))||'—').join(', ')}</b>${stuCtl(it)}</div>`).join('')}</div></details>`}).join('');
- return `<div class="card mt-3 grid gap-2">${d.sets.length>1?`<select class="in" onchange="stuPick(this.value)">${d.sets.map(s=>`<option value="${s.id}"${s===set?' selected':''}>${esc(s.name)}</option>`).join('')}</select>`:`<div class="font-bold truncate">📄 ${esc(set.name)}</div>`}
-  <div class="text-sm"><b>${set.np}</b> pages saved · <b>${set.read||0}</b> read${set.items.length?` · <b>${p.reports}</b> reports · <b>${p.devices}</b> devices`:''}</div>
-  ${!read&&!STU.busy?`<button class="btn btn-a" style="padding:12px" onclick="stuRead()">✨ ${set.read?'Continue reading':'Read with AI'}</button>`:''}
-  <button class="btn btn-p" style="padding:12px" onclick="stuView()">👁 View my file (check, keep or leave out)</button></div>
- ${set.items.length?`<div class="text-xs mt-3" style="background:#eef2ff;border-radius:12px;padding:10px">📋 <b>General report</b> = 2 signatures (Matrix representative + Customer Acceptance) · <b>${set.items.filter(x=>x.cat==='General').length}</b> found<br>🧾 <b>Machine report</b> = 1 signature (Matrix representative) · <b>${set.items.filter(x=>x.cat!=='General').length}</b> found<br>Your signature goes on the Matrix side only. The customer side stays empty.</div><div class="grid gap-2 mt-2">${tree}</div>`:''}
- ${read&&!STU.busy?`<button class="btn btn-a w-full mt-3" style="padding:14px" onclick="stuSampleOk()">${stuOkLabel(set)}</button>`:''}
- <details class="card mt-3" style="padding:10px"><summary class="text-sm text-slate-500">Change the sample file</summary><div class="mt-2">${stuBar([['🔁','Replace','stuReplace()'],['➕','Add another','stuAdd()'],['✨','Read again','stuReread()'],['🗑','Delete','stuDrop()',1]])}</div></details>`}
-function stuMakeTab(d,set){if(!set||set.read<set.np)return `<div class="stucard mt-3" style="text-align:center"><div style="font-size:34px">📂</div><div class="text-sm mt-1">First add your sample file and let me read it.</div><button class="btn btn-a mt-3 w-full" onclick="stuTab('sample')">Go to Samples</button></div>`;
- stuAssign(set);const run=stuRun(),reqs=stuReqs(set),folders=stuFolders(set),open=folders.includes(STU.fold)?STU.fold:'',live=set.items.filter(x=>!x.skip),gone=set.items.filter(x=>x.skip&&(!open||stuFolder(x)===open));
- const inF=open?live.filter(x=>stuFolder(x)===open):live,nGen=inF.filter(x=>x.cat==='General').length,sub=STU.sub||(nGen?'gen':'ind');
- const ready=inF.filter(x=>x.on&&x.tpl&&rpTpl(x.tpl)).length,waiting=inF.filter(x=>x.on).length-ready;
- const serials={};live.forEach(it=>stuDevs(it).forEach(v=>{const k=stuNorm2(v.serial);if(k&&it.cat!=='General')serials[k]=(serials[k]||0)+1}));
- const devLine=it=>{const v=stuDevs(it);return v.length>1?v.length+' devices':[v[0].machine,v[0].serial&&'S/N '+v[0].serial,v[0].location].filter(Boolean).map(esc).join(' · ')||'—'};
- const warn=it=>{if(it.cat==='General')return '';const v=stuDevs(it)[0],k=stuNorm2(v.serial);return !k?'No serial number read':serials[k]>1?'Same serial in '+serials[k]+' reports':''};
- const row=it=>{const w=warn(it);return `<div class="sturow"><label><input type="checkbox" ${it.on?'checked':''} onchange="stuTog('${it.id}')"><span><b>${esc(it.name||'Report '+(set.items.indexOf(it)+1))}</b><small>${devLine(it)}</small>${w?`<small class="w">⚠ ${w}</small>`:''}</span></label><button aria-label="Check this report" onclick="stuCheck('${it.id}')" ${it.tpl?'':'disabled'}>👁</button><button aria-label="Delete report" onclick="stuDel('${it.id}')">🗑</button></div>`};
- const slot=g=>{const i=reqs.indexOf(g),id=stuPaper(d,g.key,g.old),t=id&&d.tpls.find(x=>x.id===id),many=reqs.filter(x=>x.folder===g.folder&&x.gen===g.gen).length>1;
-  return `<div class="stucard ${t?'ok':'need'}"><div class="flex gap-2 items-center">${t?`<button class="stuthumb" data-thumb="${t.id}" aria-label="View paper" onclick="stuPaperView('${t.id}')">📄</button>`:'<span class="stuthumb">＋</span>'}<span style="flex:1;min-width:0"><b class="text-sm truncate" style="display:block">${t?'Paper is set':'Paper needed'}</b><small class="text-slate-500 truncate" style="display:block">${esc(many||!t?g.form:t.name)}</small><small class="text-slate-500" style="display:block">for ${g.items.length} report${g.items.length>1?'s':''}${g.np>1?' · '+g.np+' pages':''}</small></span></div>
-  ${t?`<button class="btn btn-a w-full mt-2" style="min-height:42px" onclick="stuCheck('${g.items[0].id}')">👁 See it filled</button><div class="mt-2">${stuBar([['🗂️','Change',`stuPick2(${i})`],['📐','Places',`stuFields('${t.id}')`],['✨','Read',`stuPaperAgain(${i})`],['🗑','Remove',`stuPaperDel(${i})`,1]])}</div>`
-  :`<div class="grid gap-2 mt-2" style="grid-template-columns:1fr 1fr"><button class="btn btn-a" style="min-height:44px" onclick="stuPick2(${i})">🗂️ Choose page</button><button class="btn btn-p" style="min-height:44px" onclick="stuPaperUp(${i})">⬆ Upload</button></div>`}</div>`};
- const cards=folders.map((f,n)=>{const items=live.filter(x=>stuFolder(x)===f),g=items.filter(x=>x.cat==='General').length,q=reqs.filter(x=>x.folder===f),have=q.filter(x=>stuPaper(d,x.key,x.old)).length,ok=have===q.length;
-  return `<button class="stufold" onclick="stuOpenFolder(${n})"><span class="ic">📁</span><span class="tx"><b>${esc(f)}</b><small>${items.length} report${items.length>1?'s':''} · ${g} general · ${items.length-g} individual</small><i class="${ok?'ok':'need'}">${ok?'✓ Paper ready':'Paper '+have+' of '+q.length}</i></span><span class="go">›</span></button>`}).join('');
- const shown=inF.filter(x=>(x.cat==='General')===(sub==='gen')),slots=open?reqs.filter(g=>g.folder===open&&g.gen===(sub==='gen')):[];
- const inside=open?`<div class="flex gap-2 items-center mt-3"><button class="stuico" aria-label="All folders" onclick="stuOpenFolder(-1)">‹</button><span style="flex:1;min-width:0"><b class="truncate" style="display:block;font-size:17px">📁 ${esc(open)}</b><small class="text-slate-500">${inF.length} report${inF.length>1?'s':''} from your sample</small></span><button class="stuico" aria-label="Rename folder" onclick="stuRenameFolder()">✎</button></div>
- <div class="mt-2">${stuSeg([['📋 General · '+nGen,sub==='gen',"stuSub('gen')"],['🧾 Individual · '+(inF.length-nGen),sub==='ind',"stuSub('ind')"]])}</div>
- ${slots.length?`<div class="grid gap-2 mt-2">${slots.map(slot).join('')}</div><div class="flex items-center gap-2 mt-3"><b class="text-sm" style="flex:1">Reports · ${shown.length}</b><button class="stulink" onclick="stuSelectSub(true)">Select all</button><button class="stulink" onclick="stuSelectSub(false)">None</button></div><div class="grid gap-2 mt-1">${shown.map(row).join('')}</div>`:`<div class="stucard mt-2 text-sm text-slate-500" style="text-align:center">No ${sub==='gen'?'general':'individual'} report in this folder.</div>`}`
- :`<div class="stuhead">Your folders</div><div class="grid gap-2">${cards||'<div class="stucard text-sm text-slate-500">No report left.</div>'}</div>`;
- const bin=gone.length?`<details class="stucard mt-3"><summary class="text-sm text-slate-500">Deleted reports (${gone.length})</summary><div class="grid gap-2 mt-2">${gone.map(it=>`<div class="sturow"><label style="cursor:default"><span><b>${esc(it.name||'Report '+(set.items.indexOf(it)+1))}</b><small>${devLine(it)}</small></span></label><button aria-label="Bring back" onclick="stuUndel('${it.id}')">↩</button></div>`).join('')}</div></details>`:'';
- const when=`<details class="stucard mt-3" ${STU.openW?'open':''} ontoggle="STU.openW=this.open"><summary class="text-sm"><b>📅 ${mLbl(run.month)}</b> · date and signature</summary><div class="grid gap-2 mt-2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label class="block" style="min-width:0"><span class="lb">Month</span><input id="stum" type="month" class="in" style="min-width:0;font-size:13px;padding:9px 6px" value="${run.month}" onchange="stuRunSet('month',this.value)"></label><label class="block" style="min-width:0"><span class="lb">Report date</span><input id="stud" type="date" class="in" style="min-width:0;font-size:13px;padding:9px 6px" value="${run.date}" onchange="stuRunSet('date',this.value)"></label></div>${stuSigPanel(d)}</details>`;
- const foot=`<button class="btn btn-a w-full mt-3 stugo" onclick="stuMake()" ${ready?'':'disabled'}>📄 Create ${open?'this folder':'all folders'} · ${ready} report${ready===1?'':'s'}</button>${waiting?`<div class="text-xs mt-1" style="color:#b45309;text-align:center">${waiting} report${waiting>1?'s':''} still need a paper</div>`:''}`;
- const more=!open&&d.tpls.length?`<button class="stulink mt-3" style="display:block;margin-left:auto;margin-right:auto;color:#b91c1c" onclick="stuPaperReset()">Remove all saved blank papers</button>`:'';
- setTimeout(stuThumbs);return (open?inside:when+inside)+foot+bin+more}
-async function stuThumbs(){for(const el of document.querySelectorAll('[data-thumb]')){const t=rpTpl(el.dataset.thumb),imgs=t&&await rpImgs(t);if(imgs&&el.isConnected)el.innerHTML=`<img src="${imgs[0]}" alt="">`}}
-function stuSub(v){STU.sub=v;stuRedraw()}
-function stuSelectSub(on){const set=stuSet(),open=stuFolders(set).includes(STU.fold)?STU.fold:'',inF=set.items.filter(x=>!x.skip&&(!open||stuFolder(x)===open)),sub=STU.sub||(inF.some(x=>x.cat==='General')?'gen':'ind');inF.forEach(it=>{if((it.cat==='General')===(sub==='gen'))it.on=on});save();stuRedraw()}
-async function stuDel(id){const it=stuItem(id);if(!it||!await stuConfirm('Delete this report?',`<b>${stuTitle(it)}</b><br>Your sample file stays safe and you can bring it back.`,'Delete',1))return;STU.sub=it.cat==='General'?'gen':'ind';it.skip=true;it.on=false;save();stuRedraw();toast('Report deleted')}
-function stuUndel(id){const it=stuItem(id);if(!it)return;STU.sub=it.cat==='General'?'gen':'ind';it.skip=false;it.on=true;save();stuAssign(stuSet());stuRedraw();toast('Report is back')}
-function vReports(){const p=rpP();if(!p)return vDash();const d=rpD(p),set=stuSet();
- const tab=STU.tab||(set&&set.ok?'make':'sample'),tb=(v,l)=>`<button onclick="stuTab('${v}')" class="btn ${tab===v?'btn-p':'btn-s'}" style="flex:1;padding:12px">${l}</button>`;
- const busy=STU.busy?`<div class="card mt-3" style="border:2px solid #fbbf24;background:#fffbeb"><div class="font-bold text-sm">⏳ ${esc(STU.msg||'Working…')}</div><div style="height:8px;background:#fde68a;border-radius:9px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${STU.total?Math.round((STU.done+.5)/STU.total*100):15}%;background:#d97706"></div></div><div class="text-xs text-slate-500 mt-1">Keep this screen open.</div></div>`:'';
- const err=STU.err?`<div class="card mt-3 text-sm" style="border:1px solid #fecaca;background:#fef2f2;color:#b91c1c">⚠ ${esc(STU.err)}</div>`:'';
- return crumbs(p,null,null,null,'Reports')+`<div class="flex gap-2">${tb('sample','① Samples')}${tb('make','② Create reports')}</div>`+busy+err+(tab==='make'?stuMakeTab(d,set):stuSampleTab(d,set))}
+ <div style="background:#fff;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))"><button class="btn btn-a w-full" style="padding:13px" onclick="stuSampleOk()">Done</button></div>`;document.body.appendChild(o)}
+function stuSampleOk(){const o=$('stuview');if(o)o.remove();stuRedraw()}
+const stuName2=(set,it)=>esc(it.name||'Report '+(set.items.indexOf(it)+1));
+const stuLine=it=>{const v=stuDevs(it);return v.length>1?v.length+' devices':[v[0].machine,v[0].serial&&'S/N '+v[0].serial,v[0].location].filter(Boolean).map(esc).join(' · ')||'—'};
+const stuPageThumb=(set,it)=>`<span class="stumini" data-page="${it.pages[0]}">📄</span>`;
+function stuPick1(files,into){stuTake(files,'',into)}
+function stuUpInto(i){const f=i<0?'':stuAllFolders()[i];stuPickFiles(true,x=>stuPick1(x,f))}
+/* screen 1: folders */
+function stuHome(d,set){const all=stuAllFolders(),live=set?set.items.filter(x=>!x.skip):[];
+ const cards=all.map((f,n)=>{const k=live.filter(x=>stuFolder(x)===f).length;return `<button class="stufold" onclick="stuOpenFolder(${n})"><span class="ic">📁</span><span class="tx"><b>${esc(f)}</b><small>${k} report${k===1?'':'s'}</small></span><span class="go">›</span></button>`}).join('');
+ const manage=set||d.tpls.length?`<details class="stumore"><summary>Manage files</summary><div class="mt-2">${stuBar([set&&['👁','Whole file','stuView()'],set&&['🔁','Replace','stuReplace()'],set&&['🗑','Delete file','stuDrop()',1],d.tpls.length&&['🧻','Clear papers','stuPaperReset()',1]])}</div></details>`:'';
+ return `${d.sets&&d.sets.length>1?`<select class="in mt-3" onchange="stuPick(this.value)">${d.sets.map(x=>`<option value="${x.id}"${x===set?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
+ <div class="grid gap-2 mt-3">${cards}<button class="stuadd" onclick="stuAddFolder()">＋ New folder</button></div>
+ <button class="btn btn-a w-full mt-3 stugo" onclick="stuUpInto(-1)">⬆ Upload mixed file</button>${manage}`}
+/* screen 2: the sample reports of one folder */
+function stuSampleTab(d,set,f){const items=set?set.items.filter(x=>!x.skip&&stuFolder(x)===f).sort((a,b)=>(b.cat==='General')-(a.cat==='General')):[],gone=set?set.items.filter(x=>x.skip&&stuFolder(x)===f):[],n=stuAllFolders().indexOf(f);
+ const cards=items.map(it=>`<button class="stuitem" onclick="stuEdit('${it.id}')">${stuPageThumb(set,it)}<span class="tx"><b>${stuName2(set,it)}</b><small>${stuLine(it)}</small></span><i class="${it.cat==='General'?'g':''}">${it.cat==='General'?'General':'Individual'}</i></button>`).join('');
+ return `${items.length?`<div class="stuhead">${items.length} report${items.length>1?'s':''} · tap one to edit</div>`:''}<div class="grid gap-2 mt-2">${cards}<button class="stuadd" onclick="stuUpInto(${n})">⬆ Add sample file</button></div>
+ ${gone.length?`<details class="stumore"><summary>Deleted reports (${gone.length})</summary><div class="grid gap-2 mt-2">${gone.map(it=>`<button class="stuitem" onclick="stuUndel('${it.id}')">${stuPageThumb(set,it)}<span class="tx"><b>${stuName2(set,it)}</b><small>${stuLine(it)}</small></span><i>↩ Bring back</i></button>`).join('')}</div></details>`:''}
+ ${!items.length&&!gone.length?`<button class="stulink" style="display:block;margin:14px auto 0;color:#b91c1c" onclick="stuDropFolder()">Delete this empty folder</button>`:''}`}
+/* screen 3: create for one folder */
+function stuMakeTab(d,set,f){const items=set?set.items.filter(x=>!x.skip&&stuFolder(x)===f).sort((a,b)=>(b.cat==='General')-(a.cat==='General')):[];
+ if(!items.length)return `<div class="stucard mt-3 text-sm text-slate-500" style="text-align:center">Add a sample file first.</div>`;
+ stuAssign(set);const run=stuRun(),reqs=stuReqs(set),slots=reqs.filter(g=>g.folder===f),ready=items.filter(x=>x.on&&x.tpl&&rpTpl(x.tpl)).length,waiting=items.filter(x=>x.on).length-ready;
+ const papers=slots.map(g=>{const i=reqs.indexOf(g),id=stuPaper(d,g.key,g.old),t=id&&d.tpls.find(x=>x.id===id),many=slots.filter(x=>x.gen===g.gen).length>1;
+  return `<button class="stuitem" onclick="${t?`stuPaperMenu(${i})`:`stuPick2(${i})`}">${t?`<span class="stumini" data-thumb="${t.id}">📄</span>`:'<span class="stumini add">＋</span>'}<span class="tx"><b>${g.gen?'General':'Individual'} paper</b><small class="${t?'ok':'need'}">${t?'✓ Ready':'Tap to choose'}${many?' · '+esc(g.form):''}</small></span><span class="go">›</span></button>`}).join('');
+ const rows=items.map(it=>`<label class="stuitem">${stuPageThumb(set,it)}<span class="tx"><b>${stuName2(set,it)}</b><small>${stuLine(it)}</small></span><input type="checkbox" ${it.on?'checked':''} onchange="stuTog('${it.id}')"></label>`).join('');
+ setTimeout(stuThumbs);
+ return `<details class="stucard mt-3" ${STU.openW?'open':''} ontoggle="STU.openW=this.open"><summary class="text-sm"><b>📅 ${mLbl(run.month)}</b> · date and signature</summary><div class="grid gap-2 mt-2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label class="block" style="min-width:0"><span class="lb">Month</span><input id="stum" type="month" class="in" style="min-width:0;font-size:13px;padding:9px 6px" value="${run.month}" onchange="stuRunSet('month',this.value)"></label><label class="block" style="min-width:0"><span class="lb">Report date</span><input id="stud" type="date" class="in" style="min-width:0;font-size:13px;padding:9px 6px" value="${run.date}" onchange="stuRunSet('date',this.value)"></label></div>${stuSigPanel(d)}</details>
+ <div class="stuhead">Blank papers</div><div class="grid gap-2">${papers}</div><div class="stuhead">Reports</div><div class="grid gap-2">${rows}</div>
+ <button class="btn btn-a w-full mt-3 stugo" onclick="stuMake()" ${ready?'':'disabled'}>📄 Create ${ready} report${ready===1?'':'s'}</button>${waiting?`<div class="text-xs mt-1" style="color:#b45309;text-align:center">${waiting} report${waiting>1?'s':''} still need a paper</div>`:''}`}
+function stuPaperMenu(i){const g=stuReqAt(i),t=g&&rpTpl(stuPaper(stuD(),g.key,g.old));if(!t)return;
+ stuPanel(`<h3>${g.gen?'General':'Individual'} paper</h3><button class="btn btn-a w-full stugo" onclick="stuPanelX();stuCheck('${g.items[0].id}')">👁 See it filled</button><div class="mt-2">${stuBar([['📄','View',`stuPanelX();stuPaperView('${t.id}')`],['🗂️','Change',`stuPanelX();stuPick2(${i})`],['📐','Places',`stuPanelX();stuFields('${t.id}')`],['✨','Read',`stuPanelX();stuPaperAgain(${i})`],['🗑','Remove',`stuPanelX();stuPaperDel(${i})`,1]])}</div>`)}
+async function stuThumbs(){const set=stuSet(),pages=set&&await rpImgs(set);for(const el of document.querySelectorAll('[data-page]'))if(pages&&pages[el.dataset.page])el.innerHTML=`<img src="${pages[el.dataset.page]}" alt="">`;
+ for(const el of document.querySelectorAll('[data-thumb]')){const t=rpTpl(el.dataset.thumb),imgs=t&&await rpImgs(t);if(imgs&&el.isConnected)el.innerHTML=`<img src="${imgs[0]}" alt="">`}}
+async function stuDel(id){const it=stuItem(id);if(!it||!await stuConfirm('Delete this report?',`<b>${stuTitle(it)}</b><br>Your sample file stays safe and you can bring it back.`,'Delete',1))return;it.fold=stuFolder(it);it.skip=true;it.on=false;save();stuCtlRefresh();toast('Report deleted')}
+function stuUndel(id){const it=stuItem(id);if(!it)return;it.skip=false;it.on=true;stuAssign(stuSet());save();stuRedraw();toast('Report is back')}
+function vReports(){const p=rpP();if(!p)return vDash();const d=rpD(p),set=stuSet(),f=STU.fold&&stuAllFolders().includes(STU.fold)?STU.fold:'',tab=STU.tab==='make'?'make':'sample';
+ const busy=STU.busy?`<div class="stucard need mt-3"><div class="font-bold text-sm">⏳ ${esc(STU.msg||'Working…')}</div><div style="height:8px;background:#fde68a;border-radius:9px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${STU.total?Math.round((STU.done+.5)/STU.total*100):15}%;background:#d97706"></div></div><div class="text-xs text-slate-500 mt-1">Keep this screen open.</div></div>`
+  :set&&set.read<set.np?`<button class="btn btn-a w-full mt-3 stugo" onclick="stuRead()">✨ ${set.read?'Continue reading':'Read with AI'}</button>`:'';
+ const err=STU.err?`<div class="stucard mt-3 text-sm" style="border-color:#fecaca;background:#fef2f2;color:#b91c1c">⚠ ${esc(STU.err)}</div>`:'';
+ if(!f){setTimeout(stuThumbs);return crumbs(p,null,null,null,'Reports')+busy+err+stuHome(d,set)}
+ setTimeout(stuThumbs);
+ return crumbs(p,null,null,null,'Reports')+`<div class="flex gap-2 items-center"><button class="stuico" aria-label="All folders" onclick="stuOpenFolder(-1)">‹</button><b class="truncate" style="flex:1;font-size:18px">${esc(f)}</b><button class="stuico" aria-label="Rename folder" onclick="stuRenameFolder()">✎</button></div>
+ <div class="mt-2">${stuSeg([['Sample',tab==='sample',"stuTab('sample')"],['Create',tab==='make',"stuTab('make')"]])}</div>`+busy+err+(tab==='make'?stuMakeTab(d,set,f):stuSampleTab(d,set,f))}
 /* ---- copy a change to other reports: choose which ---- */
 const STU_OWN=['machine','brand','model','serial','mach','loc','location'];
 function peApply(){const o=peSel(),c=peP();if(!o)return;const list=PE.pages.map((p,i)=>i).filter(i=>PE.pages[i]!==c&&PE.pages[i].layout===c.layout);if(!list.length)return toast('No other report uses this paper');
@@ -2006,7 +2032,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v141';
+const AZV='v142';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
