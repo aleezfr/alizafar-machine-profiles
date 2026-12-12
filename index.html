@@ -668,9 +668,9 @@ async function rpReadPage(t,im,i,G){const j=await rpGem([{text:RP_FORM_PROMPT(i+
 async function rpReadForm(t,quiet){RP.err='';if(!AIS.key){if(!quiet)toast('Add your Gemini key first (open the AI assistant ⚙)');RP.err='No Gemini key';return 0}const im=await rpImgs(t);if(!im){RP.err='PDF not on this phone';return 0}let n=0;
  for(let i=0;i<t.np;i++){toast('AI is reading “'+t.name+'” page '+(i+1)+'/'+t.np+'…');try{const img=await rpLoadImg(im[i]),G=rpGray(img,1000);t.flds=t.flds.filter(f=>!(f.pg===i&&f.ai));n+=await rpReadPage(t,im,i,G);toast('AI is checking the top part of page '+(i+1)+' closely…');try{n+=await rpDetectArea(t,i,img,G,{x:0,y:0,w:1,h:.42},1)}catch(e2){}}catch(e){RP.err=String(e.message||e).slice(0,120);toast('AI could not read page '+(i+1)+': '+RP.err.slice(0,60));break}}
  if(!n&&!RP.err)RP.err='AI answered but found no writing spaces';save();return n}
-async function rpGem(parts,sys,hist,signal){const body={contents:[...(hist||[]),{role:'user',parts}],generationConfig:{responseMimeType:'application/json',temperature:.2,maxOutputTokens:8192}};if(sys)body.systemInstruction={parts:[{text:sys}]};let r=null,used='';
- for(const mdl of [AIS.model,...AIM.filter(x=>x!==AIS.model)]){r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':AIS.key},body:JSON.stringify(body),signal});used=mdl;if(r.ok||r.status===400||r.status===401||r.status===429)break}
- if(!r.ok)throw new Error(r.status===429?'Free limit reached for now. Try again in a few minutes.':r.status===401||r.status===403?'The Gemini key was not accepted.':'Gemini error '+r.status);if(used!==AIS.model){AIS.model=used;try{aiSave()}catch(e){}}
+async function rpGem(parts,sys,hist,signal){const body={contents:[...(hist||[]),{role:'user',parts}],generationConfig:{responseMimeType:'application/json',temperature:.2,maxOutputTokens:8192}};if(sys)body.systemInstruction={parts:[{text:sys}]};let r=null,used='',full=false;
+ for(const mdl of [AIS.model,...AIM.filter(x=>x!==AIS.model)]){r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':AIS.key},body:JSON.stringify(body),signal});used=mdl;if(r.status===429)full=true;if(r.ok||r.status===400||r.status===401)break}
+ if(!r.ok)throw new Error(full||r.status===429?'Free limit reached for now. Try again in a few minutes.':r.status===401||r.status===403?'The Gemini key was not accepted.':'Gemini error '+r.status);if(used!==AIS.model){AIS.model=used;try{aiSave()}catch(e){}}
  const j=await r.json(),raw=(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(x=>x.text||'').join('');if(!raw){const c0=(j.candidates||[])[0]||{};throw new Error('AI gave no answer ('+(c0.finishReason||(j.promptFeedback&&j.promptFeedback.blockReason)||'empty')+')')}const cl=raw.replace(/^```json|```$/g,'').trim();try{return JSON.parse(cl)}catch(e){const fs=(cl.match(/\{[^{}]*"label"[^{}]*\}/g)||[]).map(x=>{try{return JSON.parse(x)}catch(z){return null}}).filter(Boolean);if(fs.length)return{fields:fs};return{reply:cl}}}
 function rpBg(x,W,H,bx,by,bw,bh){try{const g=Math.max(3,Math.round(W/300)),px=[],pick=(a,b,w,h)=>{a=Math.max(0,Math.round(a));b=Math.max(0,Math.round(b));w=Math.max(1,Math.min(W-a,Math.round(w)));h=Math.max(1,Math.min(H-b,Math.round(h)));const d=x.getImageData(a,b,w,h).data;for(let i=0;i<d.length;i+=16)px.push([d[i],d[i+1],d[i+2]])};
  pick(bx,by-g-2,bw,g);pick(bx,by+bh+2,bw,g);pick(bx-g-2,by,g,bh);pick(bx+bw+2,by,g,bh);if(px.length<8)return'#fff';
@@ -1190,12 +1190,17 @@ const stuNorm2=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const stuFolders=set=>[...new Set(set.items.filter(x=>!x.skip).map(stuFolder))].sort((a,b)=>(b==='General')-(a==='General')||a.localeCompare(b));
 const stuKey=it=>[it.cat,stuSubbed(it.cat)?stuNorm(it.sub):'',stuNorm(it.form||it.title),it.pages.length].join('|');
 const stuIc=c=>(STU_CATS.find(x=>x[0]===c)||[0,'📁'])[1];
-/* each folder has its own papers: folder + general/individual + printed form */
-const stuSlot=it=>[stuFolder(it),it.cat==='General'?'g':'i',stuNorm(it.form||it.title),it.pages.length].join('§');
-function stuReqs(set){const m=new Map();set.items.filter(it=>!it.skip).forEach(it=>{const k=stuSlot(it);let g=m.get(k);if(!g){g={key:k,old:stuKey(it),cat:it.cat,gen:it.cat==='General',folder:stuFolder(it),form:it.form||it.title||it.cat,np:it.pages.length,items:[]};m.set(k,g)}g.items.push(it)});
- return[...m.values()].sort((a,b)=>(b.folder==='General')-(a.folder==='General')||a.folder.localeCompare(b.folder)||b.gen-a.gen)}
-const stuPaper=(d,k,old)=>{const u=d.use||{},id=k in u?u[k]:u[old];return id&&d.tpls.some(t=>t.id===id)?id:''};
-function stuAssign(set){const d=stuD();set.items.forEach(it=>it.tpl=stuPaper(d,stuSlot(it),stuKey(it)))}
+/* each folder has its own papers: folder + general/individual + machine type + printed form */
+const stuType=it=>stuStr(it.type||it.sub||(stuDevs(it)[0]||{}).machine||(it.cat==='General'?'':it.cat)).replace(/[\s#\-]*\d+$/,'').slice(0,40);
+const stuTypeKey=it=>it.type?String(it.type).toLowerCase().replace(/\s+/g,''):stuNorm(stuType(it));
+const stuPrevSlot=it=>[stuFolder(it),it.cat==='General'?'g':'i',stuNorm(it.form||it.title),it.pages.length].join('§');
+const stuSlot=it=>[stuFolder(it),it.cat==='General'?'g':'i',stuTypeKey(it),stuNorm(it.form||it.title),it.pages.length].join('§');
+function stuReqs(set){const m=new Map(),prev=new Map();set.items.filter(it=>!it.skip).forEach(it=>{const k=stuSlot(it),p=stuPrevSlot(it);let g=m.get(k);if(!g){g={key:k,prev:p,legacy:stuKey(it),cat:it.cat,gen:it.cat==='General',folder:stuFolder(it),type:stuType(it),form:it.form||it.title||it.cat,np:it.pages.length,items:[]};m.set(k,g);prev.set(p,(prev.get(p)||0)+1)}g.items.push(it)});
+ /* an earlier choice is carried over only when it cannot belong to a different machine type */
+ m.forEach(g=>g.old=prev.get(g.prev)>1?[]:[g.prev,g.legacy]);
+ return[...m.values()].sort((a,b)=>(b.folder==='General')-(a.folder==='General')||a.folder.localeCompare(b.folder)||a.type.localeCompare(b.type)||b.gen-a.gen)}
+function stuPaper(d,k,old){const u=d.use||{},key=[k,...(old||[])].find(x=>x in u),id=key&&u[key];return id&&d.tpls.some(t=>t.id===id)?id:''}
+function stuAssign(set){const d=stuD();stuReqs(set).forEach(g=>{const id=stuPaper(d,g.key,g.old);g.items.forEach(it=>it.tpl=id)})}
 async function stuApplyUse(set){stuAssign(set);save()}
 /* learn from the sample where to write on a paper */
 async function stuStudy(t,it){if(!AIS.key)return toast('Add your Gemini key first (AI assistant ⚙), then tap “Read this paper again”');STU.busy=true;STU.msg='AI is studying your paper…';STU.total=1;STU.done=0;STU.err='';stuRedraw();
@@ -1212,7 +1217,7 @@ async function stuPick2(i,first){const g=stuReqAt(i);if(!g)return;const d=stuD()
  STU.pick={key:g.key,i,sel:[]};let html='';for(const t of files){const imgs=await rpImgs(t);html+=`<div style="display:flex;align-items:center;gap:8px;color:#e2e8f0;padding:6px 2px"><b class="truncate text-sm" style="flex:1">📄 ${esc(t.name)}</b><button onclick="stuFileDel('${t.id}')" style="border:0;background:rgba(255,255,255,.12);color:#fecaca;border-radius:8px;padding:5px 10px;font:700 12px system-ui">🗑 Remove file</button></div>`;
   html+=imgs?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:12px">${imgs.map((src,p)=>`<button class="stupg" data-k="${t.id}:${p}" onclick="stuPgTog(this)"><img loading="lazy" src="${src}" alt="Page ${p+1}"><span>Page ${p+1}</span><b></b></button>`).join('')}</div>`:'<div style="color:#fde68a;font-size:12px;margin-bottom:12px">Not on this device yet. Press Sync.</div>'}
  const o=document.createElement('div');o.id='stuview';o.className='stusheet';
- o.innerHTML=`<header><span style="flex:1;min-width:0"><b class="truncate" style="display:block">Choose the paper</b><small class="truncate" style="display:block">📁 ${esc(g.folder)} · ${g.gen?'General':'Individual'} · ${esc(g.form)}${g.np>1?' · '+g.np+' pages':''}</small></span><button aria-label="Close" onclick="$('stuview').remove()">✕</button></header>
+ o.innerHTML=`<header><span style="flex:1;min-width:0"><b class="truncate" style="display:block">Choose the paper</b><small class="truncate" style="display:block">📁 ${esc(g.folder)} · ${esc(g.type)} · ${g.gen?'General':'Individual'}${g.np>1?' · '+g.np+' pages':''}</small></span><button aria-label="Close" onclick="$('stuview').remove()">✕</button></header>
  <div class="stubody">${html||'<div style="color:#cbd5e1;text-align:center;padding:30px">No saved paper yet. Upload your file.</div>'}</div>
  <footer><button class="btn btn-s" onclick="stuPick2File()">⬆ Add file</button><button class="btn btn-a" id="stuuse" style="flex:1" onclick="stuPickDone()" disabled>Tap a page</button></footer>`;const old=$('stuview');if(old)old.remove();document.body.appendChild(o)}
 function stuPick2File(){const i=STU.pick.i;stuPickFiles(false,async f=>{const id=await rpImport(f[0],null);if(id){save();stuPick2(i,id)}})}
@@ -1259,6 +1264,7 @@ const stuSheetX=()=>{const w=$('sturp');if(w)w.remove()};
 /* one report: nothing changes until Save */
 function stuEdit(id){const it=stuItem(id);if(!it)return;STU.draft={id,gen:it.cat==='General',fold:stuFolder(it)};const all=[...new Set([...stuAllFolders(),STU.draft.fold])];
  stuSheet(`<h3>${stuTitle(it)}</h3><div id="stukind">${stuDraftKind()}</div>
+ <label><span>Machine type</span><input id="stuty" class="in" list="stutys" placeholder="e.g. Scale, Metal Detector" value="${esc(stuType(it))}"><datalist id="stutys">${[...new Set(stuSet().items.map(stuType))].filter(Boolean).map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
  <label><span>Name</span><input id="stunm" class="in" placeholder="e.g. Main gate general" value="${esc(it.name||'')}"></label>
  <label><span>Folder</span><select id="stufd" class="in">${all.map(n=>`<option value="${esc(n)}"${n===STU.draft.fold?' selected':''}>${esc(n)}</option>`).join('')}<option value="__new">＋ New folder…</option></select></label>
  <button class="btn btn-a w-full stugo" onclick="stuEditSave()">💾 Save</button>
@@ -1267,7 +1273,7 @@ const stuDraftKind=()=>stuSeg([['📋 General',STU.draft.gen,'stuDraftGen(1)'],[
 function stuDraftGen(v){STU.draft.gen=!!v;$('stukind').innerHTML=stuDraftKind()}
 function stuEditSave(){const D=STU.draft,it=stuItem(D.id);if(!it)return stuSheetX();let f=$('stufd').value;if(f==='__new'){f=stuNewFolder();if(!f)return}
  const was=stuFolder(it);it.fold=f;if(D.gen!==(it.cat==='General')){if(D.gen){it.dcat=it.cat;it.cat='General'}else it.cat=it.dcat||(STU_CATS.some(c=>c[0]===f&&f!=='General')?f:'Other')}
- it.name=stuStr($('stunm').value).slice(0,80);stuAssign(stuSet());stuSheetX();save();stuCtlRefresh();toast(f!==was?'Saved · moved to '+f:'Saved')}
+ const ty=stuStr($('stuty').value).slice(0,40);if(ty!==stuType(it))it.type=ty;it.name=stuStr($('stunm').value).slice(0,80);stuAssign(stuSet());stuSheetX();save();stuCtlRefresh();toast(f!==was?'Saved · moved to '+f:'Saved')}
 async function stuItemView(id){const set=stuSet(),it=stuItem(id),imgs=it&&await rpImgs(set);if(!imgs)return toast('This file is not on this device yet. Press Sync now.');stuSheetX();
  const o=document.createElement('div');o.id='stuview';o.className='stusheet';o.innerHTML=`<header><b style="flex:1">${stuTitle(it)}</b><button aria-label="Close" onclick="$('stuview').remove()">✕</button></header><div class="stubody">${it.pages.map(p=>`<img src="${imgs[p]}" alt="Page ${p+1}" style="width:100%;max-width:760px;display:block;margin:0 auto 12px;background:#fff;border-radius:8px">`).join('')}</div>`;document.body.appendChild(o)}
 /* leave a report of the file out altogether, or bring it back */
@@ -1284,7 +1290,7 @@ async function stuView(){const set=stuSet();if(!set)return;const imgs=await rpIm
  <div style="background:#fff;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))"><button class="btn btn-a w-full" style="padding:13px" onclick="stuSampleOk()">Done</button></div>`;document.body.appendChild(o)}
 function stuSampleOk(){const o=$('stuview');if(o)o.remove();stuRedraw()}
 const stuName2=(set,it)=>esc(it.name||'Report '+(set.items.indexOf(it)+1));
-const stuLine=it=>{const v=stuDevs(it);return v.length>1?v.length+' devices':[v[0].machine,v[0].serial&&'S/N '+v[0].serial,v[0].location].filter(Boolean).map(esc).join(' · ')||'—'};
+const stuLine=it=>{const v=stuDevs(it);return v.length>1?[esc(stuType(it)),v.length+' devices'].filter(Boolean).join(' · '):[stuType(it),v[0].machine!==stuType(it)&&v[0].machine,v[0].serial&&'S/N '+v[0].serial,v[0].location].filter(Boolean).map(esc).join(' · ')||'—'};
 const stuPageThumb=(set,it)=>`<span class="stumini" data-page="${it.pages[0]}">📄</span>`;
 function stuPick1(files,into){stuTake(files,'',into)}
 function stuUpInto(i){const f=i<0?'':stuAllFolders()[i];stuPickFiles(true,x=>stuPick1(x,f))}
@@ -1305,8 +1311,8 @@ function stuSampleTab(d,set,f){const items=set?set.items.filter(x=>!x.skip&&stuF
 function stuMakeTab(d,set,f){const items=set?set.items.filter(x=>!x.skip&&stuFolder(x)===f).sort((a,b)=>(b.cat==='General')-(a.cat==='General')):[];
  if(!items.length)return `<div class="stucard mt-3 text-sm text-slate-500" style="text-align:center">Add a sample file first.</div>`;
  stuAssign(set);const run=stuRun(),reqs=stuReqs(set),slots=reqs.filter(g=>g.folder===f),ready=items.filter(x=>x.on&&x.tpl&&rpTpl(x.tpl)).length,waiting=items.filter(x=>x.on).length-ready;
- const papers=slots.map(g=>{const i=reqs.indexOf(g),id=stuPaper(d,g.key,g.old),t=id&&d.tpls.find(x=>x.id===id),many=slots.filter(x=>x.gen===g.gen).length>1;
-  return `<button class="stuitem" onclick="${t?`stuPaperMenu(${i})`:`stuPick2(${i})`}">${t?`<span class="stumini" data-thumb="${t.id}">📄</span>`:'<span class="stumini add">＋</span>'}<span class="tx"><b>${g.gen?'General':'Individual'} paper</b><small class="${t?'ok':'need'}">${t?'✓ Ready':'Tap to choose'}${many?' · '+esc(g.form):''}</small></span><span class="go">›</span></button>`}).join('');
+ const papers=slots.map(g=>{const i=reqs.indexOf(g),id=stuPaper(d,g.key,g.old),t=id&&d.tpls.find(x=>x.id===id),many=slots.filter(x=>x.gen===g.gen&&x.type===g.type).length>1;
+  return `<button class="stuitem" onclick="${t?`stuPaperMenu(${i})`:`stuPick2(${i})`}">${t?`<span class="stumini" data-thumb="${t.id}">📄</span>`:'<span class="stumini add">＋</span>'}<span class="tx"><b>${esc(g.type||'Machine')} · ${g.gen?'General':'Individual'}</b><small class="${t?'ok':'need'}">${t?'✓ Paper ready':'Tap to choose paper'}${many?' · '+esc(g.form):''}</small></span><span class="go">›</span></button>`}).join('');
  const rows=items.map(it=>`<label class="stuitem">${stuPageThumb(set,it)}<span class="tx"><b>${stuName2(set,it)}</b><small>${stuLine(it)}</small></span><input type="checkbox" ${it.on?'checked':''} onchange="stuTog('${it.id}')"></label>`).join('');
  setTimeout(stuThumbs);
  return `<details class="stucard mt-3" ${STU.openW?'open':''} ontoggle="STU.openW=this.open"><summary class="text-sm"><b>📅 ${mLbl(run.month)}</b> · date, handwriting, signature</summary><div class="grid gap-2 mt-2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label class="block" style="min-width:0"><span class="lb">Month</span><input id="stum" type="month" class="in" style="min-width:0;font-size:13px;padding:9px 6px" value="${run.month}" onchange="stuRunSet('month',this.value)"></label><label class="block" style="min-width:0"><span class="lb">Report date</span><input id="stud" type="date" class="in" style="min-width:0;font-size:13px;padding:9px 6px" value="${run.date}" onchange="stuRunSet('date',this.value)"></label></div><div class="mt-2">${stuStyleRow(d)}</div>${stuSigPanel(d)}</details>
@@ -1316,7 +1322,7 @@ function stuStyleRow(d){const st=d.style||'type';setTimeout(rpFonts);
  return `<div><span class="lb">Writing style</span>${stuSeg([['Typed',st==='type',"stuStyle('type')"],['<span style="font-family:AZHand,cursive;font-size:17px">Handwriting</span>',st==='hand',"stuStyle('hand')"],['My font',st==='mine',"stuStyle('mine')"]])}<button class="stulink" onclick="rpFontFile()">＋ Add my own handwriting font file</button></div>`}
 async function stuStyle(v){await rpFonts();if(v==='mine'&&!RP.fnt.mine)return rpFontFile();stuOpt('style',v);toast('Writing style saved')}
 function stuPaperMenu(i){const g=stuReqAt(i),t=g&&rpTpl(stuPaper(stuD(),g.key,g.old));if(!t)return;
- stuSheet(`<h3>${g.gen?'General':'Individual'} paper</h3><button class="btn btn-a w-full stugo" onclick="stuSheetX();stuCheck('${g.items[0].id}')">👁 See it filled</button><div class="mt-2">${stuBar([['📄','View',`stuSheetX();stuPaperView('${t.id}')`],['🗂️','Change',`stuSheetX();stuPick2(${i})`],['📐','Places',`stuSheetX();stuFields('${t.id}')`],['✨','Read',`stuSheetX();stuPaperAgain(${i})`],['🗑','Remove',`stuSheetX();stuPaperDel(${i})`,1]])}</div>`)}
+ stuSheet(`<h3>${esc(g.type||'Machine')} · ${g.gen?'General':'Individual'} paper</h3><button class="btn btn-a w-full stugo" onclick="stuSheetX();stuCheck('${g.items[0].id}')">👁 See it filled</button><div class="mt-2">${stuBar([['📄','View',`stuSheetX();stuPaperView('${t.id}')`],['🗂️','Change',`stuSheetX();stuPick2(${i})`],['📐','Places',`stuSheetX();stuFields('${t.id}')`],['✨','Read',`stuSheetX();stuPaperAgain(${i})`],['🗑','Remove',`stuSheetX();stuPaperDel(${i})`,1]])}</div>`)}
 async function stuThumbs(){const set=stuSet(),pages=set&&await rpImgs(set);for(const el of document.querySelectorAll('[data-page]'))if(pages&&pages[el.dataset.page])el.innerHTML=`<img src="${pages[el.dataset.page]}" alt="">`;
  for(const el of document.querySelectorAll('[data-thumb]')){const t=rpTpl(el.dataset.thumb),imgs=t&&await rpImgs(t);if(imgs&&el.isConnected)el.innerHTML=`<img src="${imgs[0]}" alt="">`}}
 async function stuDel(id){const it=stuItem(id);if(!it||!await stuConfirm('Delete this report?',`<b>${stuTitle(it)}</b><br>Your sample file stays safe and you can bring it back.`,'Delete',1))return;it.fold=stuFolder(it);it.skip=true;it.on=false;save();stuCtlRefresh();toast('Report deleted')}
@@ -2043,7 +2049,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v144';
+const AZV='v145';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
