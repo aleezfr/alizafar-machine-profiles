@@ -1009,6 +1009,7 @@ async function stuRead(){const set=stuSet();if(!set||STU.busy)return;if(!AIS.key
    if(r.signs==='both'){it.gen=1;it.cat='General'}it.ticked=[...new Set([...(it.ticked||[]),...(Array.isArray(r.ticked)?r.ticked.map(stuStr).filter(Boolean):[])])].slice(0,60);
    const at=list.map(v=>{const k=stuDevKey(v);let n=k==='|'?(it.devs.length?0:-1):it.devs.findIndex(e=>stuDevKey(e)===k);if(n<0){n=it.devs.length;it.devs.push(v)}return n});
    boxes.forEach(b=>b.d=at[b.d]??at[0]??0);it.boxes.push(...boxes);['title','form','sub','region','remark'].forEach(k=>{if(!it[k])it[k]=stuStr(r[k])});stuMatch(it);set.read=i+1;save()}
+  set.items.forEach(stuRecall);
   await stuCarry(set);stuNextMonth(set);await stuApplyUse(set);STU.msg='';const p=stuPlan(set);toast(p.reports+' report'+(p.reports===1?'':'s')+' · '+p.devices+' device'+(p.devices===1?'':'s'));
   stuSay('ai','I read '+set.np+' page'+(set.np>1?'s':'')+' of “'+set.name+'”. This project needs '+p.reports+' report'+(p.reports===1?'':'s')+' ('+p.pages+' pages) covering '+p.devices+' device'+(p.devices===1?'':'s')+'.'+(p.missing.length?' '+p.missing.length+' machine(s) of this project have no report in this file.':''));save()}
  catch(e){console.error(e);STU.err=(e&&e.message)||'Reading stopped'}
@@ -1230,7 +1231,18 @@ const stuFolders=set=>[...new Set(set.items.filter(x=>!x.skip).map(stuFolder))].
 const stuKey=it=>[it.cat,stuSubbed(it.cat)?stuNorm(it.sub):'',stuNorm(it.form||it.title),it.pages.length].join('|');
 const stuIc=c=>(STU_CATS.find(x=>x[0]===c)||[0,'📁'])[1];
 /* each folder has its own papers: folder + general/individual + machine type + printed form */
-const stuType=it=>stuStr(it.type||it.sub||(stuDevs(it)[0]||{}).machine||(it.cat==='General'?'':it.cat)).replace(/[\s#\-]*\d+$/,'').slice(0,40);
+/* corrections are remembered by serial number (one machine) and by printed form (one kind of report) */
+const stuFormKey=it=>'f:'+stuNorm(it.form||it.title)+'|'+stuNorm(it.sub)+'|'+(it.gen?'g':'i');
+const stuSerKey=it=>{const v=stuDevs(it);return v.length===1&&nsn(v[0].serial)?'s:'+nsn(v[0].serial)+'|'+(it.gen?'g':'i'):''};
+function stuKnownType(it){const all=rpP()?machinesIn('project',rpP().id):[],found=new Set();
+ for(const d of stuDevs(it)){const n=nsn(d.serial),x=n&&all.find(y=>nsn(y.m.serial)===n);if(!x||!x.m.cat||/^Other/.test(x.m.cat))return'';found.add(x.m.cat)}
+ return found.size===1?[...found][0]:''}
+function stuRecall(it){const L=stuD().learn||{},f=L[stuFormKey(it)],n=L[stuSerKey(it)],r=Object.assign({},f,n);
+ if(r.fold)it.fold=r.fold;if(r.type)it.type=r.type;if(n&&n.name)it.name=n.name;
+ if(r.gen===true&&it.cat!=='General'){it.dcat=it.cat;it.cat='General'}else if(r.gen===false&&it.cat==='General')it.cat=it.dcat||'Other'}
+function stuLearn(it,r){const d=stuD(),L=d.learn=d.learn||{},ser=stuSerKey(it),f=Object.assign({},r);delete f.name;
+ L[stuFormKey(it)]=Object.assign({},L[stuFormKey(it)],f);if(ser)L[ser]=Object.assign({},L[ser],r)}
+const stuType=it=>stuStr(it.type||stuKnownType(it)||it.sub||(stuDevs(it)[0]||{}).machine||(it.cat==='General'?'':it.cat)).replace(/[\s#\-]*\d+$/,'').slice(0,40);
 const stuTypeKey=it=>it.type?String(it.type).toLowerCase().replace(/\s+/g,''):stuNorm(stuType(it));
 const stuPrevSlot=it=>[stuFolder(it),it.cat==='General'?'g':'i',stuNorm(it.form||it.title),it.pages.length].join('§');
 const stuSlot=it=>[stuFolder(it),it.cat==='General'?'g':'i',stuTypeKey(it),stuNorm(it.form||it.title),it.pages.length].join('§');
@@ -1294,7 +1306,7 @@ const stuAllFolders=()=>{const d=stuD(),set=stuSet();return[...new Set([...(d.fo
 function stuNewFolder(){const v=stuStr(prompt('Name of the new folder (e.g. Metal Detector)')||'').slice(0,50);if(!v||v==='__new')return'';const d=stuD();d.folders=[...new Set([...(d.folders||[]),v])];save();return v}
 function stuAddFolder(){const v=stuNewFolder();if(!v)return;STU.fold=v;STU.tab='sample';stuRedraw();window.scrollTo(0,0)}
 function stuRenameFolder(){const set=stuSet(),d=stuD(),old=STU.fold,v=stuStr(prompt('New name for this folder',old)||'').slice(0,50);if(!v||v===old||v==='__new')return;if(set){set.items.filter(x=>stuFolder(x)===old).forEach(x=>x.fold=v);(set.parts||[]).forEach(q=>{if(q.into===old)q.into=v})}
- d.folders=[...new Set([...(d.folders||[]).filter(n=>n!==old),v])];const u=d.use||{};Object.keys(u).forEach(k=>{if(k.startsWith(old+'§')){u[v+k.slice(old.length)]=u[k];delete u[k]}});STU.fold=v;save();stuRedraw()}
+ d.folders=[...new Set([...(d.folders||[]).filter(n=>n!==old),v])];const u=d.use||{};Object.keys(u).forEach(k=>{if(k.startsWith(old+'§')){u[v+k.slice(old.length)]=u[k];delete u[k]}});Object.values(d.learn||{}).forEach(r=>{if(r.fold===old)r.fold=v});STU.fold=v;save();stuRedraw()}
 function stuDropFolder(){const d=stuD();d.folders=(d.folders||[]).filter(n=>n!==STU.fold);STU.fold='';save();stuRedraw()}
 function stuOpenFolder(i){STU.fold=i<0?'':stuAllFolders()[i];STU.tab='sample';stuRedraw();window.scrollTo(0,0)}
 const stuTitle=it=>esc(it.name||'Report '+(stuSet().items.indexOf(it)+1));
@@ -1311,8 +1323,10 @@ function stuEdit(id){const it=stuItem(id);if(!it)return;STU.draft={id,gen:it.cat
 const stuDraftKind=()=>stuSeg([['📋 General',STU.draft.gen,'stuDraftGen(1)'],['🧾 Individual',!STU.draft.gen,'stuDraftGen(0)']]);
 function stuDraftGen(v){STU.draft.gen=!!v;$('stukind').innerHTML=stuDraftKind()}
 function stuEditSave(){const D=STU.draft,it=stuItem(D.id);if(!it)return stuSheetX();let f=$('stufd').value;if(f==='__new'){f=stuNewFolder();if(!f)return}
- const was=stuFolder(it);it.fold=f;if(D.gen!==(it.cat==='General')){if(D.gen){it.dcat=it.cat;it.cat='General'}else it.cat=it.dcat||(STU_CATS.some(c=>c[0]===f&&f!=='General')?f:'Other')}
- const ty=stuStr($('stuty').value).slice(0,40);if(ty!==stuType(it))it.type=ty;it.name=stuStr($('stunm').value).slice(0,80);stuAssign(stuSet());stuSheetX();save();stuCtlRefresh();toast(f!==was?'Saved · moved to '+f:'Saved')}
+ const was=stuFolder(it),wasType=stuType(it),wasGen=it.cat==='General',wasName=it.name||'';it.fold=f;if(D.gen!==(it.cat==='General')){if(D.gen){it.dcat=it.cat;it.cat='General'}else it.cat=it.dcat||(STU_CATS.some(c=>c[0]===f&&f!=='General')?f:'Other')}
+ const ty=stuStr($('stuty').value).slice(0,40);if(ty!==stuType(it))it.type=ty;it.name=stuStr($('stunm').value).slice(0,80);
+ const fix={};if(f!==was)fix.fold=f;if(ty!==wasType)fix.type=ty;if(D.gen!==wasGen)fix.gen=D.gen;if(it.name!==wasName)fix.name=it.name;if(Object.keys(fix).length)stuLearn(it,fix);
+ stuAssign(stuSet());stuSheetX();save();stuCtlRefresh();toast(f!==was?'Saved · moved to '+f:'Saved')}
 async function stuItemView(id){const set=stuSet(),it=stuItem(id),imgs=it&&await rpImgs(set);if(!imgs)return toast('This file is not on this device yet. Press Sync now.');stuSheetX();
  const o=document.createElement('div');o.id='stuview';o.className='stusheet';o.innerHTML=`<header><b style="flex:1">${stuTitle(it)}</b><button aria-label="Close" onclick="$('stuview').remove()">✕</button></header><div class="stubody">${it.pages.map(p=>`<img src="${imgs[p]}" alt="Page ${p+1}" style="width:100%;max-width:760px;display:block;margin:0 auto 12px;background:#fff;border-radius:8px">`).join('')}</div>`;document.body.appendChild(o)}
 /* leave a report of the file out altogether, or bring it back */
@@ -2101,7 +2115,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v146';
+const AZV='v147';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
