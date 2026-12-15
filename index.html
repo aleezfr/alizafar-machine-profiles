@@ -1201,7 +1201,7 @@ async function stuTake(files,old,into){if(STU.busy)return;const d=stuD();d.sets=
   await stuRead()}
  catch(e){console.error(e);STU.busy=false;STU.err=(e&&e.message)||'Could not open the file';stuRedraw()}}
 async function stuAppend(set,files,into){STU.busy=true;STU.err='';STU.done=0;STU.total=0;
- try{const imgs=[...((await rpImgs(set))||[])];{while(imgs.length<set.np)imgs.push('');imgs.length=set.np;const need=stuNeeded(set),lost=[];for(const q of need)if(!imgs[q]||imgs[q].length<2000)lost.push(q+1);if(lost.length)throw new Error('Pictures of page '+lost.slice(0,8).join(', ')+(lost.length>8?'…':'')+' are missing on this phone, so more pages cannot be added yet. Tap “Choose the same PDF file(s) again” on the Reports screen first, then add the new file.')}const tx=(await IDB.get('rptx:'+set.id))||[];while(tx.length<imgs.length)tx.push([]);
+ try{const imgs=[...((await rpImgs(set))||[])];{while(imgs.length<set.np)imgs.push('');imgs.length=set.np}const tx=(await IDB.get('rptx:'+set.id))||[];while(tx.length<imgs.length)tx.push([]);
   const parts=[...(set.parts||[])],dims=[...(set.dims||[])],srcs=[];for(const f of files){const r=await stuLoadFile(f);srcs.push(await srcEntry(f,imgs.length,r.imgs.length));parts.push({name:f.name.replace(/\.[a-z0-9]+$/i,''),from:imgs.length,...(into?{into}:{})});imgs.push(...r.imgs);dims.push(...r.dims);tx.push(...r.tx)}
   await IDB.set('rpt:'+set.id,imgs);await IDB.set('rptv:'+set.id,String(Date.now()));await IDB.set('rptx:'+set.id,tx);await srcPut(set.id,srcs);RP.im[set.id]=imgs;set.parts=parts;set.dims=dims;set.np=imgs.length;save();STU.busy=false;
   if(!AIS.key){stuRedraw();return toast('File added. Add your Gemini key (AI assistant ⚙), then tap “Read with AI”')}
@@ -1736,13 +1736,13 @@ function vReports(){const p=rpP();if(!p)return vDash();const d=rpD(p),set=stuSet
   :set&&set.read<set.np?`${set.read?`<div class="stucard need mt-3 text-sm">⚠ Only ${set.read} of ${set.np} pages are read.</div>`:''}<button class="btn btn-a w-full mt-3 stugo" onclick="stuRead()">✨ ${set.read?'Continue reading':'Read with AI'}</button>`:'';
  const bad=set&&!STU.busy?stuBadCheck(set):[],miss=set?set.items.filter(x=>x.unread&&!x.skip).length:0;
  const fixes=STU.busy?'':(bad.length?`<div class="stucard need mt-3 text-sm">⚠ ${bad.length} page${bad.length>1?'s have':' has'} no picture on this phone (page ${bad.slice(0,12).map(i=>i+1).join(', ')}${bad.length>12?'…':''}).<button class="btn btn-a w-full mt-2" onclick="stuRepair()">🔧 Choose the same PDF file(s) again to put them back</button><div class="text-xs text-slate-500 mt-1">Your folders, names and edits are kept. Nothing needs to be read by AI again.</div><button class="btn w-full mt-2" onclick="stuCut()">✂ Keep the good pages, remove only the empty ones</button><button class="stulink" style="display:block;margin:10px auto 0;color:#b91c1c" onclick="stuDrop()">Delete the whole sample instead</button><div class="text-xs text-slate-500 mt-1">This sample has ${set.np} pages and ${set.items.filter(x=>!x.skip).length} reports. Deleting reports one by one does not remove pages.</div></div>`:'')+(miss&&set.read>=set.np&&miss>bad.length?`<button class="btn w-full mt-2" onclick="stuReadMissed()">✨ Read the ${miss} missed page${miss>1?'s':''} again</button>`:'');
- const err=STU.err?`<div class="stucard mt-3 text-sm" style="border-color:#fecaca;background:#fef2f2;color:#b91c1c">⚠ ${esc(STU.err)}</div>`:'';
+ const err=STU.err?`<div class="stucard mt-3 text-sm" style="border-color:#fecaca;background:#fef2f2;color:#b91c1c">⚠ ${esc(STU.err)}<div style="margin-top:8px"><button class="stulink" onclick="STU.err='';stuRedraw()">✕ Close this message</button></div></div>`:'';
  if(STU.arch&&!SHARE){setTimeout(arcThumbs);return vArch(p)}
  if(!f){setTimeout(stuThumbs);return crumbs(p,null,null,null,'Reports')+busy+err+fixes+stuHome(d,set)}
  setTimeout(stuThumbs);
  return crumbs(p,null,null,null,'Reports')+`<div class="flex gap-2 items-center"><button class="stuico" aria-label="All folders" onclick="stuOpenFolder(-1)">‹</button><b class="truncate" style="flex:1;font-size:18px">${esc(f)}</b><button class="stuico" aria-label="Rename folder" onclick="stuRenameFolder()">✎</button><button class="stuico" aria-label="Delete folder" onclick="stuFolderDelete()">🗑</button></div>
  ${set&&stuInFolder(set,f).length?`<div class="stutwo"><button onclick="stuMan(STU.fold)">☑ Select · Move · Delete</button><button onclick="stuFolderPdf()">📤 PDF / Share</button></div>`:''}
- <div class="mt-2">${stuSeg([['Sample',tab==='sample',"stuTab('sample')"],['Create',tab==='make',"stuTab('make')"]])}</div>`+busy+err+(tab==='make'?stuMakeTab(d,set,f):stuSampleTab(d,set,f))}
+ <div class="mt-2">${stuSeg([['Sample',tab==='sample',"stuTab('sample')"],['Create',tab==='make',"stuTab('make')"]])}</div>`+busy+err+fixes+(tab==='make'?stuMakeTab(d,set,f):stuSampleTab(d,set,f))}
 /* ---- Done reports: keep finished, signed reports here (import or scan) ---- */
 const ARC_TH=new Map();
 const arcList=()=>{const d=stuD();return d.arch=d.arch||[]};
@@ -2507,7 +2507,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v178';
+const AZV='v179';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
