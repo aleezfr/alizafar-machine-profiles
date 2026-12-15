@@ -1189,7 +1189,7 @@ async function stuLoadFile(file){const imgs=[],dims=[],tx=[];
   try{await pdf.destroy()}catch(e){}}
  return{imgs,dims,tx}}
 function stuPickFiles(multi,then){const i=document.createElement('input');i.type='file';i.accept='application/pdf,image/*,.pdf,.jpg,.jpeg,.png,.webp';i.multiple=multi;i.onchange=()=>{if(i.files.length)then([...i.files])};i.click()}
-function stuAdd(){stuPickFiles(true,f=>stuTake(f))}
+function stuAdd(){const into=STU.fold&&stuAllFolders().includes(STU.fold)?STU.fold:'';stuPickFiles(true,f=>stuTake(f,'',into))}
 function stuReplace(){const set=stuSet();if(set)stuPickFiles(true,f=>stuTake(f,set.id))}
 async function stuTake(files,old,into){if(STU.busy)return;const d=stuD();d.sets=d.sets||[];const add=!old&&stuSet();
  if(add)return stuAppend(add,files,into);STU.busy=true;STU.err='';STU.done=0;STU.total=0;
@@ -1604,7 +1604,7 @@ function stuSmall(src,w){const k=w+'|'+src.length+'|'+src.slice(-48);if(STU_SMAL
  return STU_Q=STU_Q.catch(()=>{}).then(async()=>{if(STU_SMALL.has(k))return STU_SMALL.get(k);const im=await rpLoadImg(src),c=document.createElement('canvas');c.width=Math.min(w,im.width);c.height=Math.round(im.height*c.width/im.width);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);const out=c.toDataURL('image/jpeg',.82);c.width=c.height=1;if(out.length<1500)throw new Error('empty');STU_SMALL.set(k,out);if(STU_SMALL.size>160)STU_SMALL.delete(STU_SMALL.keys().next().value);return out})}
 /* the place for a page; its picture is made only when it scrolls near */
 const stuPh=(i,dim,extra)=>`<img data-lp="${i}" alt="Page ${i+1}" ${extra||''} style="width:100%;max-width:760px;display:block;margin:0 auto;background:#fff;border-radius:8px;aspect-ratio:${dim?dim[0]+'/'+dim[1]:'595/842'}">`;
-function stuLazy(box,imgs){const io=new IntersectionObserver(es=>es.forEach(e=>{const el=e.target;el.dataset.near=e.isIntersecting?'1':'';if(!e.isIntersecting)return el.removeAttribute('src');const src=imgs[+el.dataset.lp],bad=()=>{const d=document.createElement('div');d.className='stubadpg';d.style.aspectRatio=el.style.aspectRatio;d.innerHTML='<b>⚠ Page '+(+el.dataset.lp+1)+' has no picture</b><span>This page was saved empty or damaged, so nothing can be read from it. Delete this sample file and add the PDF again.</span>';el.replaceWith(d)};if(!src)return bad();stuSmall(src,900).then(u=>{if(el.dataset.near){el.onerror=bad;el.src=u}}).catch(bad)}),{root:box.querySelector('.stubody')||box.children[1],rootMargin:'900px 0px'});box.querySelectorAll('img[data-lp]').forEach(el=>io.observe(el))}
+function stuLazy(box,imgs){const io=new IntersectionObserver(es=>es.forEach(e=>{const el=e.target;el.dataset.near=e.isIntersecting?'1':'';if(!e.isIntersecting)return el.removeAttribute('src');const src=imgs[+el.dataset.lp],bad=()=>{const d=document.createElement('div');d.className='stubadpg';d.style.aspectRatio=el.style.aspectRatio;d.innerHTML='<b>⚠ Page '+(+el.dataset.lp+1)+' has no picture</b><span>This page was saved empty or damaged, so nothing can be read from it. Delete this sample file and add the PDF again.</span>';el.replaceWith(d)};if(!src)return bad();const show=u=>{if(el.dataset.near){el.onerror=bad;el.src=u}},again=async()=>{await new Promise(r=>setTimeout(r,500));try{return show(await stuSmall(src,900))}catch(e){}const s=stuSet();try{if(s&&await srcHeal(s)){const im=RP.im[s.id],ix=+el.dataset.lp;if(im&&im[ix])return show(await stuSmall(im[ix],900))}}catch(e){}bad()};stuSmall(src,900).then(show).catch(again)}),{root:box.querySelector('.stubody')||box.children[1],rootMargin:'900px 0px'});box.querySelectorAll('img[data-lp]').forEach(el=>io.observe(el))}
 async function stuItemView(id){const set=stuSet(),it=stuItem(id),imgs=it&&await rpImgs(set);if(!imgs)return toast('This file is not on this device yet. Press Sync now.');stuSheetX();
  const o=document.createElement('div');o.id='stuview';o.className='stusheet';o.innerHTML=`<header><b style="flex:1">${stuTitle(it)}</b><button aria-label="Close" onclick="$('stuview').remove()">✕</button></header><div class="stubody">${it.pages.map(p=>`<div style="margin-bottom:12px">${stuPh(p,set.dims&&set.dims[p])}</div>`).join('')}</div>`;document.body.appendChild(o);stuLazy(o,imgs)}
 /* leave a report of the file out altogether, or bring it back */
@@ -2504,7 +2504,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v175';
+const AZV='v176';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
