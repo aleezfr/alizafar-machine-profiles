@@ -738,9 +738,9 @@ async function rpReadPage(t,im,i,G){const j=await rpGem([{text:RP_FORM_PROMPT(i+
 async function rpReadForm(t,quiet){RP.err='';if(!AIS.key){if(!quiet)toast('Add your Gemini key first (open the AI assistant ⚙)');RP.err='No Gemini key';return 0}const im=await rpImgs(t);if(!im){RP.err='PDF not on this phone';return 0}let n=0;
  for(let i=0;i<t.np;i++){toast('AI is reading “'+t.name+'” page '+(i+1)+'/'+t.np+'…');try{const img=await rpLoadImg(im[i]),G=rpGray(img,1000);t.flds=t.flds.filter(f=>!(f.pg===i&&f.ai));n+=await rpReadPage(t,im,i,G);toast('AI is checking the top part of page '+(i+1)+' closely…');try{n+=await rpDetectArea(t,i,img,G,{x:0,y:0,w:1,h:.42},1)}catch(e2){}}catch(e){RP.err=String(e.message||e).slice(0,120);toast('AI could not read page '+(i+1)+': '+RP.err.slice(0,60));break}}
  if(!n&&!RP.err)RP.err='AI answered but found no writing spaces';save();return n}
-async function rpGem(parts,sys,hist,signal){const body={contents:[...(hist||[]),{role:'user',parts}],generationConfig:{responseMimeType:'application/json',temperature:.2,maxOutputTokens:8192}};if(sys)body.systemInstruction={parts:[{text:sys}]};let r=null,used='',full=false;
- for(const mdl of [AIS.model,...AIM.filter(x=>x!==AIS.model)]){r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':AIS.key},body:JSON.stringify(body),signal});used=mdl;if(r.status===429)full=true;if(r.ok||r.status===400||r.status===401)break}
- if(!r.ok)throw new Error(full||r.status===429?'Free limit reached for now. Try again in a few minutes.':r.status===401||r.status===403?'The Gemini key was not accepted.':'Gemini error '+r.status);if(used!==AIS.model){AIS.model=used;try{aiSave()}catch(e){}}
+async function rpGem(parts,sys,hist,signal){const body={contents:[...(hist||[]),{role:'user',parts}],generationConfig:{responseMimeType:'application/json',temperature:.2,maxOutputTokens:8192}};if(sys)body.systemInstruction={parts:[{text:sys}]};let r=null,used='',full=false,daily=0,busy=0;
+ for(const mdl of [AIS.model,...AIM.filter(x=>x!==AIS.model)]){r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':AIS.key},body:JSON.stringify(body),signal});used=mdl;if(r.status===429){full=true;busy++;try{if(/PerDay/i.test(await r.clone().text()))daily++}catch(e){}}if(r.ok||r.status===400||r.status===401)break}
+ if(!r.ok&&busy&&daily===busy)throw new Error('Today’s free AI limit of your Gemini key is finished. Everything read so far is saved. Tap “Continue reading” tomorrow, or use a key with billing turned on.');if(!r.ok)throw new Error(full||r.status===429?'Free limit reached for now. Try again in a few minutes.':r.status===401||r.status===403?'The Gemini key was not accepted.':'Gemini error '+r.status);if(used!==AIS.model){AIS.model=used;try{aiSave()}catch(e){}}
  const j=await r.json(),raw=(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(x=>x.text||'').join('');if(!raw){const c0=(j.candidates||[])[0]||{};throw new Error('AI gave no answer ('+(c0.finishReason||(j.promptFeedback&&j.promptFeedback.blockReason)||'empty')+')')}const cl=raw.replace(/^```json|```$/g,'').trim();try{return JSON.parse(cl)}catch(e){const fs=(cl.match(/\{[^{}]*"label"[^{}]*\}/g)||[]).map(x=>{try{return JSON.parse(x)}catch(z){return null}}).filter(Boolean);if(fs.length)return{fields:fs};return{reply:cl}}}
 function rpBg(x,W,H,bx,by,bw,bh){try{const g=Math.max(3,Math.round(W/300)),px=[],pick=(a,b,w,h)=>{a=Math.max(0,Math.round(a));b=Math.max(0,Math.round(b));w=Math.max(1,Math.min(W-a,Math.round(w)));h=Math.max(1,Math.min(H-b,Math.round(h)));const d=x.getImageData(a,b,w,h).data;for(let i=0;i<d.length;i+=16)px.push([d[i],d[i+1],d[i+2]])};
  pick(bx,by-g-2,bw,g);pick(bx,by+bh+2,bw,g);pick(bx-g-2,by,g,bh);pick(bx+bw+2,by,g,bh);if(px.length<8)return'#fff';
@@ -750,7 +750,7 @@ const rpPI=new Map();
 /* glyph boxes of the printed text on a page picture (table lines removed), as fractions of the page */
 function rpGlyphs(img){const key=img.src;if(rpPI.has(key))return rpPI.get(key);
  const W=Math.min(1240,img.width),H=Math.round(img.height*W/img.width),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,W,H);
- const d=x.getImageData(0,0,W,H).data,m=new Uint8Array(W*H);for(let i=0;i<W*H;i++)m[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11<150?1:0;
+ const d=x.getImageData(0,0,W,H).data,m=new Uint8Array(W*H);for(let i=0;i<W*H;i++)m[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11<150?1:0;c.width=c.height=1;
  const L=Math.round(W*.045),cut=new Uint8Array(W*H);
  for(let y=0;y<H;y++)for(let a=0,n=0;a<=W;a++){if(a<W&&m[y*W+a])n++;else{if(n>L)for(let k=a-n;k<a;k++)cut[y*W+k]=1;n=0}}
  for(let a=0;a<W;a++)for(let y=0,n=0;y<=H;y++){if(y<H&&m[y*W+a])n++;else{if(n>L)for(let k=y-n;k<y;k++)cut[k*W+a]=1;n=0}}
@@ -1120,11 +1120,40 @@ function stuPlan(set){const items=set.items.filter(x=>x.on),devs=new Map(),cats=
  const missing=rpMachines(rpP()).filter(m=>nsn(m.serial)&&!have.has(nsn(m.serial)));
  return{reports:items.length,pages,devices:devs.size,cats,missing,multi:items.filter(stuMulti).map(it=>({n:set.items.indexOf(it)+1,count:it.devs.length})),repeat:[...devs.values()].filter(e=>e.n.length>1)}}
 /* ---- last month's file: add, read, replace ---- */
+/* a picture with nothing on it */
+function stuIsBlank(src){const c=document.createElement('canvas');c.width=90;c.height=127;const x=c.getContext('2d',{willReadFrequently:true});if(!x)return false;x.fillStyle='#fff';x.fillRect(0,0,90,127);x.drawImage(src,0,0,90,127);const d=x.getImageData(0,0,90,127).data;c.width=c.height=1;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]*.3+d[i+1]*.59+d[i+2]*.11<246&&++n>3)return false;return true}
+async function stuPdfPage(pdf,i){let best='',dim=[595,842],tx=[];
+ for(const W of [1400,1100,850]){try{const pg=await pdf.getPage(i),v=pg.getViewport({scale:1}),vp=pg.getViewport({scale:W/v.width}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;
+   const url=c.toDataURL('image/jpeg',.88),good=url.length>2000,empty=good&&stuIsBlank(c);c.width=c.height=1;dim=[Math.round(v.width),Math.round(v.height)];tx=(await rpPageText(pg)).slice(0,400);pg.cleanup();if(good)best=url;if(good&&!empty)break}catch(e){console.error('page '+i,e)}
+  await new Promise(r=>setTimeout(r,250))}
+ if(!best){const c=document.createElement('canvas');c.width=595;c.height=842;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,595,842);best=c.toDataURL('image/jpeg',.8);c.width=c.height=1}
+ return{img:best,dim,tx}}
+/* the stored picture of a page, or null when it is empty or damaged */
+async function stuGoodImg(src){try{if(!src||src.length<200)return null;const im=await rpLoadImg(src);return im.width>8&&!stuIsBlank(im)?im:null}catch(e){return null}}
+/* pages of the sample that have no picture, checked once in the background */
+function stuBadCheck(set){const k=set.id+':'+set.np+':'+((set.src||{}).at||0)+':'+(set.fixed||0);STU.bad=STU.bad||{};if(STU.bad[k])return STU.bad[k].list;const e=STU.bad[k]={list:[]};
+ setTimeout(async()=>{const imgs=await rpImgs(set);if(!imgs)return;for(let i=0;i<imgs.length;i++){if(!await stuGoodImg(imgs[i]))e.list.push(i);await new Promise(r=>setTimeout(r))}if(e.list.length&&!STU.busy)stuRedraw()},50);return e.list}
+/* put fresh pictures in from the same file, keeping folders, names and changes */
+function stuRepair(){stuPickFiles(true,async files=>{const set=stuSet();if(!set||STU.busy)return;STU.busy=true;STU.err='';STU.total=0;stuRedraw();let done=0;
+ try{const imgs=[...(await rpImgs(set))],tx=(await IDB.get('rptx:'+set.id))||[],parts=set.parts&&set.parts.length?set.parts:[{name:set.name,from:0}];
+  for(const f of files){const r=await stuLoadFile(f),name=f.name.replace(/\.[a-z0-9]+$/i,''),sized=parts.map((q,k)=>({q,n:(k+1<parts.length?parts[k+1].from:set.np)-q.from})).filter(x=>x.n===r.imgs.length),hit=sized.find(x=>x.q.name===name)||(sized.length===1?sized[0]:null);
+   if(!hit)continue;for(let i=0;i<r.imgs.length;i++){const at=hit.q.from+i;imgs[at]=r.imgs[i];tx[at]=r.tx[i];if(set.dims)set.dims[at]=r.dims[i]}done+=r.imgs.length}
+  if(!done)throw new Error('This is not the same file. Choose the PDF you added first (same number of pages).');
+  await IDB.set('rpt:'+set.id,imgs);await IDB.set('rptv:'+set.id,String(Date.now()));await IDB.set('rptx:'+set.id,tx);RP.im[set.id]=imgs;STU_SMALL.clear();set.fixed=Date.now();save();STU.busy=false;STU.msg='';stuRedraw();toast(done+' page pictures put back');if(set.items.some(x=>x.unread))await stuReadMissed()}
+ catch(e){console.error(e);STU.busy=false;STU.msg='';STU.err=e.message||'Could not open the file';stuRedraw()}})}
+/* why a page could not be read, as a report he can see, move or delete */
+function stuMissed(set,i,why){const part=[...(set.parts||[])].reverse().find(q=>q.from<=i);return{id:uid(),pages:[i],cat:'Other',title:'',name:'Page '+(i+1)+' ('+(why==='img'?'no picture':'not read')+')',region:'',remark:'',machine:'',brand:'',model:'',serial:'',location:'',devs:[],boxes:[],on:false,set:{},unread:why,fold:(part&&part.into)||'Not read'}}
+async function stuReadMissed(){const set=stuSet();if(!set||STU.busy)return;if(!AIS.key)return toast('Add your Gemini key first (open the AI assistant ⚙)');const imgs=await rpImgs(set),l=set.items.filter(x=>x.unread&&!x.skip);if(!imgs||!l.length)return;STU.busy=true;STU.err='';STU.stop=false;STU.total=l.length;stuAwake(true);let ok=0,empty=0;
+ try{for(let n=0;n<l.length;n++){const old=l[n],i=old.pages[0];STU.done=n;STU.msg='AI is reading page '+(i+1);stuRedraw();const im=await stuGoodImg(imgs[i]);if(!im){empty++;continue}const r=await stuPageAI(stuPageParts(set,i,im));if(!r)continue;const at=set.items.indexOf(old);set.items.splice(at,1);const it=stuAddPage(set,i,r,im,true);set.items.splice(set.items.indexOf(it),1);set.items.splice(at,0,it);if(old.fold&&old.fold!=='Not read')it.fold=old.fold;stuRecall(it);ok++;save()}
+  stuAssign(set);save();toast(ok+' page'+(ok===1?'':'s')+' read'+(empty?' · '+empty+' have no picture: add the same PDF again':''))}
+ catch(e){console.error(e);STU.err=e.message||'Reading stopped'}
+ STU.busy=false;STU.msg='';stuAwake(false);stuRedraw()}
 async function stuLoadFile(file){const imgs=[],dims=[],tx=[];
  if(/^image\//.test(file.type)||/\.(jpe?g|png|webp)$/i.test(file.name)){const a=await rpFileImgs(file),im=await rpLoadImg(a[0]);imgs.push(a[0]);dims.push([595,Math.round(595*im.height/im.width)]);tx.push([])}
  else{if(!await needPdfJs())throw new Error('PDF reader could not load (internet needed the first time)');const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
   if(pdf.numPages>150)toast('Only the first 150 pages are used');
-  for(let i=1;i<=Math.min(150,pdf.numPages);i++){STU.msg='Opening page '+i+' of '+pdf.numPages;stuRedraw();const pg=await pdf.getPage(i),v=pg.getViewport({scale:1}),vp=pg.getViewport({scale:1400/v.width}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;imgs.push(c.toDataURL('image/jpeg',.88));c.width=c.height=1;dims.push([Math.round(v.width),Math.round(v.height)]);tx.push((await rpPageText(pg)).slice(0,400));pg.cleanup()}}
+  for(let i=1;i<=Math.min(150,pdf.numPages);i++){STU.msg='Opening page '+i+' of '+Math.min(150,pdf.numPages);stuMsg();const P=await stuPdfPage(pdf,i);imgs.push(P.img);dims.push(P.dim);tx.push(P.tx)}
+  try{await pdf.destroy()}catch(e){}}
  return{imgs,dims,tx}}
 function stuPickFiles(multi,then){const i=document.createElement('input');i.type='file';i.accept='application/pdf,image/*,.pdf,.jpg,.jpeg,.png,.webp';i.multiple=multi;i.onchange=()=>{if(i.files.length)then([...i.files])};i.click()}
 function stuAdd(){stuPickFiles(true,f=>stuTake(f))}
@@ -1167,24 +1196,29 @@ async function stuAwake(on){try{if(on)STU.lock=await navigator.wakeLock.request(
 async function stuPageAI(parts){for(let t=0;t<3;t++){try{const r=await stuAskAI(parts);if(r&&Array.isArray(r.boxes))return r}catch(e){if(!/no answer|Gemini error 400/.test(e.message))throw e}}return null}
 const stuStr=v=>String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,160);
 const STU_KINDS=['date','from','to','period','machine','brand','model','serial','region','location','remark','customer'];
-async function stuRead(){const set=stuSet();if(!set||STU.busy)return;if(!AIS.key)return toast('Add your Gemini key first (open the AI assistant ⚙)');STU.busy=true;STU.err='';STU.stop=false;STU.total=set.np;stuAwake(true);
- try{const imgs=await rpImgs(set);if(!imgs)throw new Error('This file is not on this device yet. Press Sync now, or add the file again.');
-  for(let i=set.read||0;i<set.np;i++){STU.done=i;STU.msg='AI is reading page '+(i+1)+' of '+set.np;STU.thumb=imgs[i];stuRedraw();
-   const im=await rpLoadImg(imgs[i]),r=await stuPageAI([{text:STU_PROMPT(i+1,set.np)+(set.items.length?' Forms and kinds already seen (reuse exactly the same spelling when it is the same): '+JSON.stringify([...new Set(set.items.map(x=>(x.form||'')+' / '+(x.sub||'')))].slice(0,30)):'')},{inlineData:{mimeType:'image/jpeg',data:rpDownJ(im,1200)}}]);
-   if(!r){const it={id:uid(),pages:[i],cat:'Other',title:'',name:'Page '+(i+1)+' (not read)',region:'',remark:'',machine:'',brand:'',model:'',serial:'',location:'',devs:[],boxes:[],on:false,set:{},unread:1};const part=[...(set.parts||[])].reverse().find(q=>q.from<=i);it.fold=(part&&part.into)||'Not read';set.items.push(it);set.read=i+1;save();continue}
+const stuPageParts=(set,i,im)=>[{text:STU_PROMPT(i+1,set.np)+(set.items.length?' Forms and kinds already seen (reuse exactly the same spelling when it is the same): '+JSON.stringify([...new Set(set.items.map(x=>(x.form||'')+' / '+(x.sub||'')))].slice(0,30)):'')},{inlineData:{mimeType:'image/jpeg',data:rpDownJ(im,1200)}}];
+/* one page's answer becomes a report, or a further page of the one before */
+function stuAddPage(set,i,r,im,fresh){
    const boxes=r.boxes.map(b=>{const q=(b&&b.box)||[],y0=+q[0]/1000,x0=+q[1]/1000,y1=+q[2]/1000,x1=+q[3]/1000;if(!STU_KINDS.includes(b&&b.kind)||!(x1>x0&&y1>y0&&x0>=0&&y0>=0&&x1<=1.001&&y1<=1.001))return null;
      const box={pg:i,kind:b.kind,d:Math.max(0,+b.d|0),x:x0,y:y0,w:x1-x0,h:y1-y0,old:stuStr(b.text)};return b.kind==='customer'?box:Object.assign(box,stuTight(im,box))}).filter(Boolean);
    let list=(Array.isArray(r.devices)&&r.devices.length?r.devices:[r]).slice(0,60).map(v=>STU_DEV.reduce((o,k)=>(o[k]=stuStr(v&&v[k]),o),{set:{}})).filter((v,k,a)=>k===0||stuDevKey(v)!=='|');
-   let it=set.items[set.items.length-1],isNew=r.new_report!==false||!it||it.unread||(set.parts||[]).some(f=>f.from===i);
+   let it=set.items[set.items.length-1],isNew=fresh||r.new_report!==false||!it||it.unread||(set.parts||[]).some(f=>f.from===i);
    if(isNew){it={id:uid(),pages:[],cat:STU_CATS.some(c=>c[0]===r.type)?r.type:'Other',title:'',region:'',remark:'',machine:'',brand:'',model:'',serial:'',location:'',devs:[],boxes:[],on:true,set:{}};const part=[...(set.parts||[])].reverse().find(q=>q.from<=i);if(part&&part.into)it.fold=part.into;set.items.push(it)}
    it.pages.push(i);
    if(r.signs==='both'){it.gen=1;it.cat='General'}it.ticked=[...new Set([...(it.ticked||[]),...(Array.isArray(r.ticked)?r.ticked.map(stuStr).filter(Boolean):[])])].slice(0,60);
    const at=list.map(v=>{const k=stuDevKey(v);let n=k==='|'?(it.devs.length?0:-1):it.devs.findIndex(e=>stuDevKey(e)===k);if(n<0){n=it.devs.length;it.devs.push(v)}return n});
-   boxes.forEach(b=>b.d=at[b.d]??at[0]??0);it.boxes.push(...boxes);['title','form','sub','region','remark'].forEach(k=>{if(!it[k])it[k]=stuStr(r[k])});stuMatch(it);set.read=i+1;save()}
+   boxes.forEach(b=>b.d=at[b.d]??at[0]??0);it.boxes.push(...boxes);['title','form','sub','region','remark'].forEach(k=>{if(!it[k])it[k]=stuStr(r[k])});stuMatch(it);return it}
+async function stuRead(){const set=stuSet();if(!set||STU.busy)return;if(!AIS.key)return toast('Add your Gemini key first (open the AI assistant ⚙)');STU.busy=true;STU.err='';STU.stop=false;STU.total=set.np;stuAwake(true);
+ try{const imgs=await rpImgs(set);if(!imgs)throw new Error('This file is not on this device yet. Press Sync now, or add the file again.');
+  for(let i=set.read||0;i<set.np;i++){STU.done=i;STU.msg='AI is reading page '+(i+1)+' of '+set.np;STU.thumb=imgs[i];stuRedraw();
+   const im=await stuGoodImg(imgs[i]);if(!im){set.items.push(stuMissed(set,i,'img'));set.read=i+1;save();continue}
+   let r=null;try{r=await stuPageAI(stuPageParts(set,i,im))}catch(e){if(STU.stop||/limit|key|busy|fetch|network|Gemini error/i.test(String(e&&e.message)))throw e;console.error(e)}
+   if(r)try{stuAddPage(set,i,r,im)}catch(e){console.error(e);r=null}
+   if(!r)set.items.push(stuMissed(set,i,'ai'));set.read=i+1;save()}
   set.items.forEach(stuRecall);
   await stuCarry(set);stuNextMonth(set);await stuApplyUse(set);STU.msg='';const p=stuPlan(set);toast(p.reports+' report'+(p.reports===1?'':'s')+' · '+p.devices+' device'+(p.devices===1?'':'s'));
   stuSay('ai','I read '+set.np+' page'+(set.np>1?'s':'')+' of “'+set.name+'”. This project needs '+p.reports+' report'+(p.reports===1?'':'s')+' ('+p.pages+' pages) covering '+p.devices+' device'+(p.devices===1?'':'s')+'.'+(p.missing.length?' '+p.missing.length+' machine(s) of this project have no report in this file.':''));save()}
- catch(e){console.error(e);STU.err=((e&&e.message)||'Reading stopped')+(set.read<set.np?' · '+set.read+' of '+set.np+' pages are read and saved. Tap “Continue reading” for the rest.':'')}
+ catch(e){console.error(e);STU.err=(/fetch|network/i.test(String(e&&e.message))?'No internet connection':(e&&e.message)||'Reading stopped')+(set.read<set.np?' · '+set.read+' of '+set.np+' pages are read and saved. Tap “Continue reading” for the rest.':'')}
  STU.busy=false;STU.thumb='';stuAwake(false);stuRedraw()}
 /* the new reports are for the month after the one in the file */
 function stuNextMonth(set){let last='';set.items.forEach(it=>it.boxes.forEach(b=>{if(!['date','from','to','period'].includes(b.kind))return;for(const m of stuAr(b.old).matchAll(/(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})/g)){const k=m[3]+'-'+String(+m[2]).padStart(2,'0');if(+m[2]>=1&&+m[2]<=12&&k>last)last=k}}));
@@ -1642,8 +1676,10 @@ function stuUndel(id){const it=stuItem(id);if(!it)return;it.skip=false;it.on=tru
 function vReports(){const p=rpP();if(!p)return vDash();const d=rpD(p),set=stuSet(),f=STU.fold&&stuAllFolders().includes(STU.fold)?STU.fold:'',tab=STU.tab==='make'?'make':'sample';
  const busy=STU.busy?`<div class="stucard need mt-3"><div class="font-bold text-sm" id="stumsg">⏳ ${esc(STU.msg||'Working…')}</div><div style="height:8px;background:#fde68a;border-radius:9px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${STU.total?Math.round((STU.done+.5)/STU.total*100):15}%;background:#d97706"></div></div><div class="text-xs text-slate-500 mt-1">Keep this screen open. ${STU.total>1?`<button class="stulink" onclick="stuStop()">⏹ Stop</button>`:''}</div></div>`
   :set&&set.read<set.np?`${set.read?`<div class="stucard need mt-3 text-sm">⚠ Only ${set.read} of ${set.np} pages are read.</div>`:''}<button class="btn btn-a w-full mt-3 stugo" onclick="stuRead()">✨ ${set.read?'Continue reading':'Read with AI'}</button>`:'';
+ const bad=set&&!STU.busy?stuBadCheck(set):[],miss=set?set.items.filter(x=>x.unread&&!x.skip).length:0;
+ const fixes=STU.busy?'':(bad.length?`<div class="stucard need mt-3 text-sm">⚠ ${bad.length} page${bad.length>1?'s have':' has'} no picture (page ${bad.slice(0,12).map(i=>i+1).join(', ')}${bad.length>12?'…':''}).<button class="btn btn-a w-full mt-2" onclick="stuRepair()">🔧 Choose the same PDF again to put them back</button></div>`:'')+(miss&&set.read>=set.np&&miss>bad.length?`<button class="btn w-full mt-2" onclick="stuReadMissed()">✨ Read the ${miss} missed page${miss>1?'s':''} again</button>`:'');
  const err=STU.err?`<div class="stucard mt-3 text-sm" style="border-color:#fecaca;background:#fef2f2;color:#b91c1c">⚠ ${esc(STU.err)}</div>`:'';
- if(!f){setTimeout(stuThumbs);return crumbs(p,null,null,null,'Reports')+busy+err+stuHome(d,set)}
+ if(!f){setTimeout(stuThumbs);return crumbs(p,null,null,null,'Reports')+busy+err+fixes+stuHome(d,set)}
  setTimeout(stuThumbs);
  return crumbs(p,null,null,null,'Reports')+`<div class="flex gap-2 items-center"><button class="stuico" aria-label="All folders" onclick="stuOpenFolder(-1)">‹</button><b class="truncate" style="flex:1;font-size:18px">${esc(f)}</b><button class="stuico" aria-label="Rename folder" onclick="stuRenameFolder()">✎</button><button class="stuico" aria-label="Delete folder" onclick="stuFolderDelete()">🗑</button></div>
  ${set&&stuInFolder(set,f).length?`<div class="stutwo"><button onclick="stuMan(STU.fold)">☑ Select · Move · Delete</button><button onclick="stuFolderPdf()">📤 PDF / Share</button></div>`:''}
@@ -2375,7 +2411,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v161';
+const AZV='v162';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
