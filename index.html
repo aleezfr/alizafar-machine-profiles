@@ -1175,7 +1175,7 @@ function stuRepair(){stuPickFiles(true,async files=>{const set=stuSet();if(!set|
   await IDB.set('rpt:'+set.id,imgs);await IDB.set('rptv:'+set.id,String(Date.now()));await IDB.set('rptx:'+set.id,tx);await srcPut(set.id,srcs);RP.im[set.id]=imgs;STU_SMALL.clear();set.fixed=Date.now();save();STU.busy=false;STU.msg='';stuRedraw();toast(done+' page pictures put back. The file is now kept on this phone, so this cannot happen again.');if(set.items.some(x=>x.unread))await stuReadMissed()}
  catch(e){console.error(e);STU.busy=false;STU.msg='';STU.err=e.message||'Could not open the file';stuRedraw()}})}
 /* why a page could not be read, as a report he can see, move or delete */
-function stuMissed(set,i,why){const part=[...(set.parts||[])].reverse().find(q=>q.from<=i);return{id:uid(),pages:[i],cat:'Other',title:'',name:'Page '+(i+1)+' ('+(why==='img'?'no picture':'not read')+')',region:'',remark:'',machine:'',brand:'',model:'',serial:'',location:'',devs:[],boxes:[],on:false,set:{},unread:why,fold:(part&&part.into)||'Not read'}}
+function stuMissed(set,i,why,msg){const part=[...(set.parts||[])].reverse().find(q=>q.from<=i);return{id:uid(),pages:[i],cat:'Other',title:'',name:'Page '+(i+1)+' ('+(why==='img'?'no picture':'not read'+(msg?': '+msg:''))+')',region:'',remark:'',machine:'',brand:'',model:'',serial:'',location:'',devs:[],boxes:[],on:false,set:{},unread:why,fold:(part&&part.into)||'Not read'}}
 async function stuReadMissed(){const set=stuSet();if(!set||STU.busy)return;if(!AIS.key)return toast('Add your Gemini key first (open the AI assistant ⚙)');const imgs=await rpImgs(set),l=set.items.filter(x=>x.unread&&!x.skip);if(!imgs||!l.length)return;STU.busy=true;STU.err='';STU.stop=false;STU.total=l.length;stuAwake(true);let ok=0,empty=0;
  try{for(let n=0;n<l.length;n++){const old=l[n],i=old.pages[0];STU.done=n;STU.msg='AI is reading page '+(i+1);stuRedraw();const im=await stuGoodImg(imgs[i]);if(!im){empty++;continue}const r=await stuPageAI(stuPageParts(set,i,im));if(!r)continue;const at=set.items.indexOf(old);set.items.splice(at,1);const it=stuAddPage(set,i,r,im,true);set.items.splice(set.items.indexOf(it),1);set.items.splice(at,0,it);if(old.fold&&old.fold!=='Not read')it.fold=old.fold;stuRecall(it);ok++;save()}
   stuAssign(set);save();toast(ok+' page'+(ok===1?'':'s')+' read'+(empty?' · '+empty+' have no picture: add the same PDF again':''))}
@@ -1253,7 +1253,7 @@ const STU_KINDS=['date','from','to','period','machine','brand','model','serial',
 const stuPageParts=(set,i,im)=>[{text:STU_PROMPT(i+1,set.np)+(set.items.length?' Forms and kinds already seen (reuse exactly the same spelling when it is the same): '+JSON.stringify([...new Set(set.items.map(x=>(x.form||'')+' / '+(x.sub||'')))].slice(0,30)):'')},{inlineData:{mimeType:'image/jpeg',data:rpDownJ(im,1200)}}];
 /* one page's answer becomes a report, or a further page of the one before */
 function stuAddPage(set,i,r,im,fresh){
-   const boxes=r.boxes.map(b=>{const q=(b&&b.box)||[],y0=+q[0]/1000,x0=+q[1]/1000,y1=+q[2]/1000,x1=+q[3]/1000;if(!STU_KINDS.includes(b&&b.kind)||!(x1>x0&&y1>y0&&x0>=0&&y0>=0&&x1<=1.001&&y1<=1.001))return null;
+   const boxes=(Array.isArray(r.boxes)?r.boxes:[]).map(b=>{const q=(b&&b.box)||[],y0=+q[0]/1000,x0=+q[1]/1000,y1=+q[2]/1000,x1=+q[3]/1000;if(!STU_KINDS.includes(b&&b.kind)||!(x1>x0&&y1>y0&&x0>=0&&y0>=0&&x1<=1.001&&y1<=1.001))return null;
      const box={pg:i,kind:b.kind,d:Math.max(0,+b.d|0),x:x0,y:y0,w:x1-x0,h:y1-y0,old:stuStr(b.text)};return b.kind==='customer'?box:Object.assign(box,stuTight(im,box))}).filter(Boolean);
    let list=(Array.isArray(r.devices)&&r.devices.length?r.devices:[r]).slice(0,60).map(v=>STU_DEV.reduce((o,k)=>(o[k]=stuStr(v&&v[k]),o),{set:{}})).filter((v,k,a)=>k===0||stuDevKey(v)!=='|');
    let it=set.items[set.items.length-1],isNew=fresh||r.new_report!==false||!it||it.unread||(set.parts||[]).some(f=>f.from===i);
@@ -1266,9 +1266,8 @@ async function stuRead(){const set=stuSet();if(!set||STU.busy)return;if(!AIS.key
  try{const imgs=await rpImgs(set);if(!imgs)throw new Error('This file is not on this device yet. Press Sync now, or add the file again.');
   for(let i=set.read||0;i<set.np;i++){STU.done=i;STU.msg='AI is reading page '+(i+1)+' of '+set.np;STU.thumb=imgs[i];stuRedraw();
    const im=await stuGoodImg(imgs[i]);if(!im){set.items.push(stuMissed(set,i,'img'));set.read=i+1;save();continue}
-   let r=null;try{r=await stuPageAI(stuPageParts(set,i,im))}catch(e){if(STU.stop||/limit|key|busy|fetch|network|Gemini error/i.test(String(e&&e.message)))throw e;console.error(e)}
-   if(r)try{stuAddPage(set,i,r,im)}catch(e){console.error(e);r=null}
-   if(!r)set.items.push(stuMissed(set,i,'ai'));set.read=i+1;save()}
+   let r=null,why='';for(let a=0;a<3&&!r;a++){try{r=await stuPageAI(stuPageParts(set,i,im));if(r&&typeof r==='object'&&!Array.isArray(r)){try{stuAddPage(set,i,r,im)}catch(e2){console.error(e2);why=String(e2&&e2.message||'').slice(0,50);r=null}}else r=null}catch(e){if(STU.stop||/limit|key|busy|fetch|network|Gemini error/i.test(String(e&&e.message)))throw e;why=String(e&&e.message||'').slice(0,50);console.error(e)}if(!r)await new Promise(z=>setTimeout(z,1200))}
+   if(!r)set.items.push(stuMissed(set,i,'ai',why));set.read=i+1;save()}
   set.items.forEach(stuRecall);
   await stuCarry(set);stuNextMonth(set);await stuApplyUse(set);STU.msg='';const p=stuPlan(set);toast(p.reports+' report'+(p.reports===1?'':'s')+' · '+p.devices+' device'+(p.devices===1?'':'s'));
   stuSay('ai','I read '+set.np+' page'+(set.np>1?'s':'')+' of “'+set.name+'”. This project needs '+p.reports+' report'+(p.reports===1?'':'s')+' ('+p.pages+' pages) covering '+p.devices+' device'+(p.devices===1?'':'s')+'.'+(p.missing.length?' '+p.missing.length+' machine(s) of this project have no report in this file.':''));save()}
@@ -2508,7 +2507,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v177';
+const AZV='v178';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
