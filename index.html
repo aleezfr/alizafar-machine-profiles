@@ -1164,13 +1164,13 @@ async function stuPdfPage(pdf,i){let best='',dim=[595,842],tx=[];
 async function stuGoodImg(src){try{if(!src||src.length<200)return null;const im=await rpLoadImg(src);return im.width>8&&!stuIsBlank(im)?im:null}catch(e){return null}}
 /* pages of the sample that have no picture, checked once in the background */
 function stuBadCheck(set){const k=set.id+':'+set.np+':'+((set.src||{}).at||0)+':'+(set.fixed||0);STU.bad=STU.bad||{};if(STU.bad[k])return STU.bad[k].list;const e=STU.bad[k]={list:[]};
- setTimeout(async()=>{const imgs=await rpImgs(set);if(!imgs)return;for(let i=0;i<imgs.length;i++){if(!await stuGoodImg(imgs[i]))e.list.push(i);await new Promise(r=>setTimeout(r))}if(e.list.length&&!STU.busy)stuRedraw()},50);return e.list}
+ setTimeout(async()=>{const imgs=await rpImgs(set)||[];for(let i=0;i<set.np;i++){if(!await stuGoodImg(imgs[i]))e.list.push(i);await new Promise(r=>setTimeout(r))}if(e.list.length&&!STU.busy)stuRedraw()},50);return e.list}
 /* put fresh pictures in from the same file, keeping folders, names and changes */
 function stuRepair(){stuPickFiles(true,async files=>{const set=stuSet();if(!set||STU.busy)return;STU.busy=true;STU.err='';STU.total=0;stuRedraw();let done=0;
- try{const imgs=[...(await rpImgs(set))],tx=(await IDB.get('rptx:'+set.id))||[],parts=set.parts&&set.parts.length?set.parts:[{name:set.name,from:0}];
+ try{const imgs=[...((await rpImgs(set))||[])],tx=(await IDB.get('rptx:'+set.id))||[],parts=set.parts&&set.parts.length?set.parts:[{name:set.name,from:0}];
   for(const f of files){const r=await stuLoadFile(f),name=f.name.replace(/\.[a-z0-9]+$/i,''),sized=parts.map((q,k)=>({q,n:(k+1<parts.length?parts[k+1].from:set.np)-q.from})).filter(x=>x.n===r.imgs.length),hit=sized.find(x=>x.q.name===name)||(sized.length===1?sized[0]:null);
    if(!hit)continue;for(let i=0;i<r.imgs.length;i++){const at=hit.q.from+i;imgs[at]=r.imgs[i];tx[at]=r.tx[i];if(set.dims)set.dims[at]=r.dims[i]}done+=r.imgs.length}
-  if(!done)throw new Error('This is not the same file. Choose the PDF you added first (same number of pages).');
+  if(!done)throw new Error('This is not the same file. Choose the PDF you added first (same number of pages).');for(let i=0;i<set.np;i++)if(typeof imgs[i]!=='string')imgs[i]='';
   await IDB.set('rpt:'+set.id,imgs);await IDB.set('rptv:'+set.id,String(Date.now()));await IDB.set('rptx:'+set.id,tx);RP.im[set.id]=imgs;STU_SMALL.clear();set.fixed=Date.now();save();STU.busy=false;STU.msg='';stuRedraw();toast(done+' page pictures put back');if(set.items.some(x=>x.unread))await stuReadMissed()}
  catch(e){console.error(e);STU.busy=false;STU.msg='';STU.err=e.message||'Could not open the file';stuRedraw()}})}
 /* why a page could not be read, as a report he can see, move or delete */
@@ -1200,7 +1200,7 @@ async function stuTake(files,old,into){if(STU.busy)return;const d=stuD();d.sets=
   await stuRead()}
  catch(e){console.error(e);STU.busy=false;STU.err=(e&&e.message)||'Could not open the file';stuRedraw()}}
 async function stuAppend(set,files,into){STU.busy=true;STU.err='';STU.done=0;STU.total=0;
- try{const imgs=[...((await rpImgs(set))||[])];if(imgs.length!==set.np||!imgs.every(u=>u&&u.length>2000))throw new Error('Some page pictures of this sample are missing on this phone, so more pages cannot be added to it. Delete this sample file (Select, Move, Delete), then add all its PDFs again.');const tx=(await IDB.get('rptx:'+set.id))||[];while(tx.length<imgs.length)tx.push([]);
+ try{const imgs=[...((await rpImgs(set))||[])];if(imgs.length!==set.np||!imgs.every(u=>u&&u.length>2000))throw new Error('Some page pictures of this sample are missing on this phone, so more pages cannot be added to it. Tap “Choose the same PDF file(s) again” on the Reports screen first, then add the new file.');const tx=(await IDB.get('rptx:'+set.id))||[];while(tx.length<imgs.length)tx.push([]);
   const parts=[...(set.parts||[])],dims=[...(set.dims||[])];for(const f of files){const r=await stuLoadFile(f);parts.push({name:f.name.replace(/\.[a-z0-9]+$/i,''),from:imgs.length,...(into?{into}:{})});imgs.push(...r.imgs);dims.push(...r.dims);tx.push(...r.tx)}
   await IDB.set('rpt:'+set.id,imgs);await IDB.set('rptv:'+set.id,String(Date.now()));await IDB.set('rptx:'+set.id,tx);RP.im[set.id]=imgs;set.parts=parts;set.dims=dims;set.np=imgs.length;save();STU.busy=false;
   if(!AIS.key){stuRedraw();return toast('File added. Add your Gemini key (AI assistant ⚙), then tap “Read with AI”')}
@@ -1710,7 +1710,7 @@ function vReports(){const p=rpP();if(!p)return vDash();const d=rpD(p),set=stuSet
  const busy=STU.busy?`<div class="stucard need mt-3"><div class="font-bold text-sm" id="stumsg">⏳ ${esc(STU.msg||'Working…')}</div><div style="height:8px;background:#fde68a;border-radius:9px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${STU.total?Math.round((STU.done+.5)/STU.total*100):15}%;background:#d97706"></div></div><div class="text-xs text-slate-500 mt-1">Keep this screen open. ${STU.total>1?`<button class="stulink" onclick="stuStop()">⏹ Stop</button>`:''}</div></div>`
   :set&&set.read<set.np?`${set.read?`<div class="stucard need mt-3 text-sm">⚠ Only ${set.read} of ${set.np} pages are read.</div>`:''}<button class="btn btn-a w-full mt-3 stugo" onclick="stuRead()">✨ ${set.read?'Continue reading':'Read with AI'}</button>`:'';
  const bad=set&&!STU.busy?stuBadCheck(set):[],miss=set?set.items.filter(x=>x.unread&&!x.skip).length:0;
- const fixes=STU.busy?'':(bad.length?`<div class="stucard need mt-3 text-sm">⚠ ${bad.length} page${bad.length>1?'s have':' has'} no picture (page ${bad.slice(0,12).map(i=>i+1).join(', ')}${bad.length>12?'…':''}).<button class="btn btn-a w-full mt-2" onclick="stuRepair()">🔧 Choose the same PDF again to put them back</button></div>`:'')+(miss&&set.read>=set.np&&miss>bad.length?`<button class="btn w-full mt-2" onclick="stuReadMissed()">✨ Read the ${miss} missed page${miss>1?'s':''} again</button>`:'');
+ const fixes=STU.busy?'':(bad.length?`<div class="stucard need mt-3 text-sm">⚠ ${bad.length} page${bad.length>1?'s have':' has'} no picture on this phone (page ${bad.slice(0,12).map(i=>i+1).join(', ')}${bad.length>12?'…':''}).<button class="btn btn-a w-full mt-2" onclick="stuRepair()">🔧 Choose the same PDF file(s) again to put them back</button><div class="text-xs text-slate-500 mt-1">Your folders, names and edits are kept. Nothing needs to be read by AI again.</div></div>`:'')+(miss&&set.read>=set.np&&miss>bad.length?`<button class="btn w-full mt-2" onclick="stuReadMissed()">✨ Read the ${miss} missed page${miss>1?'s':''} again</button>`:'');
  const err=STU.err?`<div class="stucard mt-3 text-sm" style="border-color:#fecaca;background:#fef2f2;color:#b91c1c">⚠ ${esc(STU.err)}</div>`:'';
  if(STU.arch&&!SHARE){setTimeout(arcThumbs);return vArch(p)}
  if(!f){setTimeout(stuThumbs);return crumbs(p,null,null,null,'Reports')+busy+err+fixes+stuHome(d,set)}
@@ -2482,7 +2482,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v170';
+const AZV='v171';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
