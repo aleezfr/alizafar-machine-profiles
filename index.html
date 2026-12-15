@@ -1247,7 +1247,7 @@ function stuStop(){STU.stop=true;STU.msg='Stopping…';stuMsg()}
 /* keep the phone awake while a long file is read */
 async function stuAwake(on){try{if(on)STU.lock=await navigator.wakeLock.request('screen');else if(STU.lock){STU.lock.release();STU.lock=null}}catch(e){}}
 /* one page, tried again if the answer is unusable; null means "could not read this page" */
-async function stuPageAI(parts){for(let t=0;t<3;t++){try{const r=await stuAskAI(parts);if(r&&Array.isArray(r.boxes))return r}catch(e){if(!/no answer|Gemini error 400/.test(e.message))throw e}}return null}
+async function stuPageAI(parts){for(let t=0;t<3;t++){try{const r=await stuAskAI(parts);if(r&&typeof r==='object'&&!Array.isArray(r)&&(Array.isArray(r.boxes)||r.type||r.form||r.title||Array.isArray(r.devices)||r.new_report!==undefined)){if(!Array.isArray(r.boxes))r.boxes=[];return r}}catch(e){if(!/no answer|Gemini error 400/.test(e.message))throw e}}return null}
 const stuStr=v=>String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,160);
 const STU_KINDS=['date','from','to','period','machine','brand','model','serial','region','location','remark','customer'];
 const stuPageParts=(set,i,im)=>[{text:STU_PROMPT(i+1,set.np)+(set.items.length?' Forms and kinds already seen (reuse exactly the same spelling when it is the same): '+JSON.stringify([...new Set(set.items.map(x=>(x.form||'')+' / '+(x.sub||'')))].slice(0,30)):'')},{inlineData:{mimeType:'image/jpeg',data:rpDownJ(im,1200)}}];
@@ -2507,7 +2507,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v179';
+const AZV='v180';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
