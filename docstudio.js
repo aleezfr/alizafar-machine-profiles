@@ -82,7 +82,7 @@ async function dxPlace(){if(!PE||!S.sig)return;await peSigReload();PE.place='sig
 /* put the signature where the page was tapped, in the chosen size, on this page or all pages */
 function dxStampSig(P,fx,fy){const o=sigOpt(),im=P.sigEl;if(!im)return toast('Draw or import your signature first');
  const box=q=>{const w=SIG_W[o.size]||.24,h=Math.min(.45,w*im.height/im.width*q.img.width/q.img.height);return{x:Math.max(0,Math.min(1-w,fx-w/2)),y:Math.max(0,Math.min(1-h,fy-h/2)),w,h}};
- peSnapAll();const op=pePut(P,'sig',box(P));if(o.all)PE.pages.forEach(q=>{if(q!==P)pePut(q,'sig',box(q))});PE.place='';PE.sel=op.id;peShow();toast((o.all?'Signed on all '+PE.pages.length+' pages':'Signed')+'. Use Move and Size to adjust.')}
+ peSnapAll();const op=pePut(P,'sig',box(P));if(o.all)PE.pages.forEach(q=>{if(q!==P)pePut(q,'sig',box(q))});PE.place='';PE.sel=op.id;peShow();if(!o.all&&PE.pages.length>1)return peApply();toast((o.all?'Signed on all '+PE.pages.length+' pages':'Signed')+'. Use Move and Size to adjust.')}
 /* sign any PDF the app has made (machine report, statistics, overtime …) */
 async function dxSignPdf(blob,title){if(!dxAllowed())return;try{pdfPvClose();toast('Opening for signature…');await rpFonts();const name=String(title||'report').replace(/\.pdf$/i,''),pages=await dxPages([new File([blob],name+'.pdf',{type:'application/pdf'})]);PE=pdfState(uid(),name,pages);peShow();await peSigReload();pdfSave(true);dxSign()}catch(e){console.error(e);toast((e&&e.message)||'Could not open the PDF')}}
 
@@ -185,7 +185,7 @@ function dxHit(P,p,c){const s=peSel(),r=c.getBoundingClientRect();if(s&&s.sig&&!
  const o=[...P.ops].reverse().find(o=>{if(!dxMovable(o))return false;const b=peBox(P,o);return p.x>=b.x-.01&&p.x<=b.x+b.w+.01&&p.y>=b.y-.008&&p.y<=b.y+b.h+.008});return o?{o}:null}
 function dxSigSize(f){const o=peSel();if(!o||!o.sig)return;peSnap();const g=Math.max(.06/o.w,Math.min(.9/o.w,f));o.w*=g;o.h*=g;o.sx=1;pePaint()}
 function dxSigFat(d){const o=peSel();if(!o||!o.sig)return;peSnap();o.fat=Math.max(0,Math.min(5,(o.fat||0)+d));pePaint();toast('Boldness '+o.fat+' of 5')}
-function dxSigAll(){const o=peSel();if(!o)return;PE.hist=[];PE.pages.forEach(q=>{if(q===peP())return;q.ops=q.ops.filter(x=>x.id!==o.id).concat({...clone(o),h:o.h*(q.img.width/q.img.height)/(peP().img.width/peP().img.height)})});pdfSave(true);toast('Same place on all '+PE.pages.length+' pages')}
+function dxSigAll(){peApply()}
 
 /* ---------- signature editor: crop, clean, darken, sharpen, thicken, ink colour ---------- */
 let SG=null;

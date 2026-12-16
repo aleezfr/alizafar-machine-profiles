@@ -866,9 +866,7 @@ function peDraw(c,P,marks){const x=c.getContext('2d'),W=c.width,H=c.height;x.dra
   const txt=String(o.text||'');if(!txt.trim())return;const sz=o.s*W,rtl=PE_RTL.test(txt);x.save();x.fillStyle=o.ink;x.textBaseline='alphabetic';x.direction=rtl?'rtl':'ltr';x.textAlign=rtl?'right':'left';x.font=peFontStr(o,W);x.translate(o.tx*W,o.ty*H);x.scale(o.sx||1,1);txt.split('\n').forEach((l,i)=>x.fillText(l,0,i*sz*1.25));x.restore()});
  if(marks&&PE.free){const s=P.ops.find(q=>q.id===PE.sel&&q.sig&&!q.lock);if(s){const b=peBox(P,s),r=Math.max(9,W*.014);x.save();x.fillStyle='#f59e0b';x.strokeStyle='#fff';x.lineWidth=r*.3;x.beginPath();x.arc((b.x+b.w)*W,(b.y+b.h)*H,r,0,7);x.fill();x.stroke();x.restore()}}
  if(marks)for(const o of P.ops.filter(q=>PE.sel==='*'?!q.sig&&!q.chk&&String(q.text||'').trim():q.id===PE.sel)){const b=peBox(P,o);x.save();x.strokeStyle='#d97706';x.lineWidth=Math.max(2,W/500);x.setLineDash([W/150,W/220]);x.strokeRect(b.x*W-3,b.y*H-3,b.w*W+6,b.h*H+6);x.restore()}}
-/* signature and name sit at the same spot on every report that shares the layout */
-function peSync(){const c=peP();if(!c.layout)return;const st=c.ops.filter(o=>o.stamp);PE.pages.forEach(p=>{if(p!==c&&p.layout===c.layout)p.ops=p.ops.filter(o=>!o.stamp).concat(clone(st))})}
-function pePaint(){const c=$('pec');if(!c||!PE)return;peSync();const P=peP();c.width=P.img.width;c.height=P.img.height;c.style.width=(PE.zoom*100)+'%';c.style.touchAction=PE.tool==='erase'||PE.tool==='copy'?'none':'auto';if(PE.free){clearTimeout(PE.timer);PE.timer=setTimeout(()=>pdfSave(true),900)}if(PE.orig)c.getContext('2d').drawImage(P.img,0,0,c.width,c.height);else peDraw(c,P,true);if(PE.list&&!PE.orig){const x=c.getContext('2d'),r=Math.max(9,c.width*.012);x.save();x.font='bold '+r*1.15+'px sans-serif';x.textAlign='center';x.textBaseline='middle';peRows().forEach((o,i)=>{const b=peBox(P,o);if(o.id===PE.hl){x.fillStyle='rgba(251,191,36,.35)';x.fillRect(b.x*c.width-3,b.y*c.height-3,b.w*c.width+6,b.h*c.height+6)}const cx=Math.max(r,b.x*c.width-r-2),cy=(b.y+b.h/2)*c.height;x.beginPath();x.arc(cx,cy,r,0,7);x.fillStyle='#d97706';x.fill();x.fillStyle='#fff';x.fillText(i+1,cx,cy)});x.restore()}}
+function pePaint(){const c=$('pec');if(!c||!PE)return;const P=peP();c.width=P.img.width;c.height=P.img.height;c.style.width=(PE.zoom*100)+'%';c.style.touchAction=PE.tool==='erase'||PE.tool==='copy'?'none':'auto';if(PE.free){clearTimeout(PE.timer);PE.timer=setTimeout(()=>pdfSave(true),900)}if(PE.orig)c.getContext('2d').drawImage(P.img,0,0,c.width,c.height);else peDraw(c,P,true);if(PE.list&&!PE.orig){const x=c.getContext('2d'),r=Math.max(9,c.width*.012);x.save();x.font='bold '+r*1.15+'px sans-serif';x.textAlign='center';x.textBaseline='middle';peRows().forEach((o,i)=>{const b=peBox(P,o);if(o.id===PE.hl){x.fillStyle='rgba(251,191,36,.35)';x.fillRect(b.x*c.width-3,b.y*c.height-3,b.w*c.width+6,b.h*c.height+6)}const cx=Math.max(r,b.x*c.width-r-2),cy=(b.y+b.h/2)*c.height;x.beginPath();x.arc(cx,cy,r,0,7);x.fillStyle='#d97706';x.fill();x.fillStyle='#fff';x.fillText(i+1,cx,cy)});x.restore()}}
 /* tick: put a mark in the form's square without covering anything */
 const PE_TICK=/^\s*[✓✔☑√]\s*$/;
 /* the printed empty square at or next to this point (fractions of the page), or null */
@@ -908,7 +906,7 @@ function peSnapAll(){PE.hist.push({all:PE.pages.map(p=>JSON.stringify(p.ops))});
 function peTap(fx,fy){const P=peP();
  if(PE.tool==='tick')return peTickTap(P,fx,fy);
  if(PE.place==='sig'&&PE.free)return dxStampSig(P,fx,fy);
- if(PE.place){const type=PE.place,w=type==='sig'?.2:.22,h=type==='sig'?.055:.02;peSnapAll();const o=pePut(P,type,{x:Math.max(0,Math.min(1-w,fx-w/2)),y:Math.max(0,Math.min(1-h,fy-h/2)),w,h});PE.place='';PE.sel=o.id;peShow();const n=P.layout?PE.pages.filter(p=>p.layout===P.layout).length:1;return toast('Placed'+(n>1?' on all '+n+' pages of this kind':'')+'. Use the arrows to adjust.')}
+ if(PE.place){const type=PE.place,w=type==='sig'?.2:.22,h=type==='sig'?.055:.02;peSnapAll();const o=pePut(P,type,{x:Math.max(0,Math.min(1-w,fx-w/2)),y:Math.max(0,Math.min(1-h,fy-h/2)),w,h});PE.place='';PE.sel=o.id;PE.was={id:'',json:''};peShow();if(PE.pages.length>1)return peApply();return toast('Placed. Use the arrows to adjust.')}
  const inB=b=>fx>=b.x-.004&&fx<=b.x+b.w+.004&&fy>=b.y-.003&&fy<=b.y+b.h+.003;
  const old=[...P.ops].reverse().find(o=>inB(peBox(P,o))||inB(o));if(old){PE.sel=old.id;return peShow()}
  peSnap();let o;const t=(P.tx||[]).find(t=>fx>=t[0]&&fx<=t[0]+t[3]&&Math.abs(fy-t[1])<=t[2]*P.img.width/P.img.height*.75);
@@ -951,14 +949,18 @@ function peSelPanel(s,P,n){if(s.lock)return `<div class="plock"><b>🔒 Locked</
  if(!s.sig)tabs.push(['colour','Colour',peInks(s.ink)+(text?`<label class="pchk"><input type="checkbox" ${s.erase?'checked':''} onchange="peErase(this.checked)"> Remove old writing under it</label>`:'')]);
  return `${text?`<textarea id="pet" rows="2" dir="auto" class="ptext" placeholder="Write here · Enter = new line · leave empty to only erase" oninput="peText(this.value)">${esc(s.text)}</textarea>`:''}
  <div id="pewarn" class="text-xs" style="color:#b91c1c;display:${peClash(P,s)?'block':'none'}">⚠ This text touches other writing. Move it, make it smaller or narrower.</div>
- ${s.erase&&!String(s.text).trim()&&text?peB('✨ Get old text','peOld()'):''}${peTabs(tabs)}<div class="pacts2">${peB(PE.free?dxIc('lock')+'<span>Lock</span>':'🔒 Lock','peLock(true)')}${n>1&&!s.stamp?peB(PE.free?dxIc('spread')+'<span>Other pages</span>':'⧉ Other pages','peApply()'):''}${peB(PE.free?dxIc('trash')+'<span>Delete</span>':'🗑 Delete','peRemove()')}${peB(PE.free?dxIc('ok')+'<span>Done</span>':'✓ Done','peDone()',1)}</div>`}
-function peDone(){PE.sel=null;peShow()}
+ ${s.erase&&!String(s.text).trim()&&text?peB('✨ Get old text','peOld()'):''}${peTabs(tabs)}<div class="pacts2">${peB(PE.free?dxIc('lock')+'<span>Lock</span>':'🔒 Lock','peLock(true)')}${n>1?peB(PE.free?dxIc('spread')+'<span>Other pages</span>':'⧉ Other pages','peApply()'):''}${peB(PE.free?dxIc('trash')+'<span>Delete</span>':'🗑 Delete','peRemove()')}${peB(PE.free?dxIc('ok')+'<span>Done</span>':'✓ Done','peDone()',1)}</div>`}
+const peMark=o=>JSON.stringify([o.x,o.y,o.text,o.tx,o.ty,o.s,o.sx,o.ink,o.bold,o.fam,o.w,o.h,o.fat]);
+function peDone(){const o=peSel();
+ /* something was changed on a file with several pages: ask where else it belongs */
+ if(o&&!o.lock&&PE.pages.length>1&&PE.was&&PE.was.id===o.id&&PE.was.json!==peMark(o)&&(o.sig||o.chk||String(o.text||'').trim())){PE.was=null;return peApply()}
+ PE.sel=null;peShow()}
 function peFam(v){if(PE.sel==='*')return peGroupDo(o=>o.fam=v);const o=peSel();if(o){peSnap();o.fam=v;peShow()}}
 /* locked writing stays exactly as it is until it is unlocked */
 function peLock(v){const o=peSel();if(!o)return;peSnap();o.lock=v;peShow();toast(v?'Locked':'Unlocked')}
 function peLockAll(v){const l=(PE.sel==='*'&&PE.wide?PE.pages:[peP()]).flatMap(p=>p.ops.filter(o=>!!o.lock!==v&&(o.chk||o.sig||String(o.text||'').trim())));if(!l.length)return toast(v?'There is no new writing here to lock':'Nothing here is locked');peSnapAll();l.forEach(o=>o.lock=v);PE.sel=null;peShow();toast(l.length+(v?' locked':' unlocked'))}
 function peShow(focus){if(!RP.fnt.done)rpFonts().then(()=>{if(PE)peShow()});let o=$('pedit');const sc=o?[o.querySelector('#peb').scrollTop,o.querySelector('#peb').scrollLeft]:[0,0],pn=o&&o.querySelector('.ppanel'),ps=pn&&pn.dataset.sel===String(PE.sel)?pn.scrollTop:0;if(o)o.remove();o=document.createElement('div');o.id='pedit';o.style.cssText='position:fixed;inset:0;z-index:99985;background:#e2e8f0;display:flex;flex-direction:column';
- const s=peSel(),P=peP(),tb=(k,l,fn,on,t)=>`<button class="ptool${on?' on':''}" aria-pressed="${!!on}" ${t?`title="${t}"`:''} onclick="${fn}">${peIc(k)}<span>${l}</span></button>`,b=(l,fn,on,t)=>`<button class="btn pb ${on?'btn-p':'btn-s'}" ${t?`title="${t}" aria-label="${t}"`:''} onclick="${fn}">${l}</button>`,n=PE.pages.length;
+ const s=peSel(),P=peP();if(s&&(!PE.was||PE.was.id!==s.id))PE.was={id:s.id,json:peMark(s)};if(!s)PE.was=null;const tb=(k,l,fn,on,t)=>`<button class="ptool${on?' on':''}" aria-pressed="${!!on}" ${t?`title="${t}"`:''} onclick="${fn}">${peIc(k)}<span>${l}</span></button>`,b=(l,fn,on,t)=>`<button class="btn pb ${on?'btn-p':'btn-s'}" ${t?`title="${t}" aria-label="${t}"`:''} onclick="${fn}">${l}</button>`,n=PE.pages.length;
  const clash=n>1?PE.pages.map((p,i)=>p.ops.some(q=>peClash(p,q))||p.warn?i:-1).filter(i=>i>=0):[];
  const pages=`${P.warn?`<div class="text-xs" style="background:#fef3c7;color:#92400e;padding:6px 10px">⚠ ${esc(P.warn)}</div>`:''}
  <div style="flex:1;min-height:0;position:relative;display:flex;flex-direction:column"><div id="peb" style="flex:1;overflow:auto;padding:8px 8px 58px"><canvas id="pec" style="display:block;margin:0 auto;height:auto;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.25)"></canvas></div>
@@ -1050,7 +1052,7 @@ function peMatch(){const o=peSel();if(!o)return;peSnap();if(o.m)Object.assign(o,
 function peBold(){if(PE.sel==='*'){const v=!peGroup().every(x=>x.o.bold);return peGroupDo(o=>o.bold=v)}const o=peSel();if(o){peSnap();o.bold=!o.bold;peShow()}}
 function peFont(){if(PE.sel==='*'){const l=['','serif','mono','hand'].concat(RP.fnt.mine?['mine']:[]),v=l[(l.indexOf((peGroup()[0]||{o:{}}).o.fam||'')+1)%l.length];return peGroupDo(o=>o.fam=v)}const o=peSel();if(o){const l=['','serif','mono','hand'].concat(RP.fnt.mine?['mine']:[]);peSnap();o.fam=l[(l.indexOf(o.fam||'')+1)%l.length];peShow()}}
 function peInk(c){const o=peSel();PE.ink=c;if(PE.sel==='*')return peGroupDo(q=>q.ink=c);if(o){peSnap();o.ink=c;peShow()}}
-function peRemove(){const o=peSel();if(!o)return;if(o.stamp&&peP().layout&&PE.pages.filter(p=>p.layout===peP().layout).length>1&&!confirm('Remove your '+(o.stamp==='sig'?'signature':'name')+' from all reports of this kind?'))return;peSnapAll();peP().ops=peP().ops.filter(x=>x!==o);PE.sel=null;peShow()}
+function peRemove(){const o=peSel();if(!o)return;peSnapAll();peP().ops=peP().ops.filter(x=>x!==o);PE.sel=null;peShow()}
 function peUndo(){const h=PE.hist.pop();if(!h)return toast('Nothing to undo');if(h.all){h.all.forEach((j,i)=>PE.pages[i].ops=JSON.parse(j));PE.sel=null;return peShow()}PE.pg=h.pg;peP().ops=JSON.parse(h.ops);PE.sel=null;peShow()}
 function peTool(t){PE.tool=t;PE.sel=null;peShow()}
 function peZoom(d){PE.zoom=Math.max(1,Math.min(4,PE.zoom+d));pePaint()}
@@ -1316,7 +1318,7 @@ async function stuRead(){const set=stuSet();if(!set||STU.busy)return;if(!AIS.key
   await stuCarry(set);stuNextMonth(set);await stuApplyUse(set);STU.msg='';const p=stuPlan(set);toast(p.reports+' report'+(p.reports===1?'':'s')+' · '+p.devices+' device'+(p.devices===1?'':'s'));
   stuSay('ai','I read '+set.np+' page'+(set.np>1?'s':'')+' of “'+set.name+'”. This project needs '+p.reports+' report'+(p.reports===1?'':'s')+' ('+p.pages+' pages) covering '+p.devices+' device'+(p.devices===1?'':'s')+'.'+(p.missing.length?' '+p.missing.length+' machine(s) of this project have no report in this file.':''));save()}
  catch(e){console.error(e);dlog('READING STOPPED: '+(e&&e.message));STU.err=(/fetch|network/i.test(String(e&&e.message))?'No internet connection':(e&&e.message)||'Reading stopped')+(set.read<set.np?' · '+set.read+' of '+set.np+' pages are read and saved. Tap “Continue reading” for the rest.':'')}
- STU.busy=false;STU.thumb='';stuAwake(false);stuRedraw()}
+ STU.busy=false;STU.thumb='';stuAwake(false);stuRedraw();if(STU.agent&&set.read>=set.np){STU.agent=0;setTimeout(stuAgent,300)}}
 /* the new reports are for the month after the one in the file */
 function stuNextMonth(set){let last='';set.items.forEach(it=>it.boxes.forEach(b=>{if(!['date','from','to','period'].includes(b.kind))return;for(const m of stuAr(b.old).matchAll(/(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})/g)){const k=m[3]+'-'+String(+m[2]).padStart(2,'0');if(+m[2]>=1&&+m[2]<=12&&k>last)last=k}}));
  if(!last)return;const n=new Date(+last.slice(0,4),+last.slice(5,7),1),r=stuRun();r.month=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');r.date='';stuRun();save()}
@@ -1390,27 +1392,57 @@ function stuDiff(auto,ops,run){const a=new Map(auto.filter(o=>!o.stamp).map(o=>[
  const have=new Set(ops.map(o=>o.id));return{k:stuStamp(run),mod,add,del:[...a.keys()].filter(id=>!have.has(id))}}
 /* where the signature and name were placed, per layout */
 const stuStampData=ops=>ops.filter(o=>o.stamp).map(o=>({id:o.stamp,x:o.x,y:o.y,w:o.w,h:o.h,tx:o.tx,ty:o.ty,s:o.s,sx:o.sx,ink:o.ink,bold:o.bold,fam:o.fam||''}));
-function stuStampOps(layout){const d=stuD(),out=[];((d.stamps||{})[layout]||[]).forEach(g=>{if(g.id==='sig'?!S.sig:!d.rep)return;const o={...g,id:'g'+g.id,stamp:g.id,k:g.id,erase:false,text:g.id==='rep'?d.rep:''};if(g.id==='sig')o.sig=true;o.m={s:o.s,sx:o.sx,tx:o.tx,ty:o.ty,ink:o.ink};out.push(o)});return out}
+function stuStampOps(layout,own){const d=stuD(),out=[];(own||(d.stamps||{})[layout]||[]).forEach(g=>{if(g.id==='sig'?!S.sig:!d.rep)return;const o={...g,id:'g'+g.id,stamp:g.id,k:g.id,erase:false,text:g.id==='rep'?d.rep:''};if(g.id==='sig')o.sig=true;o.m={s:o.s,sx:o.sx,tx:o.tx,ty:o.ty,ink:o.ink};out.push(o)});return out}
 async function stuPages(set,it,run){await rpFonts();const t=it.tpl&&rpTpl(it.tpl),n=set.items.indexOf(it)+1,name=it.name?it.name:stuMulti(it)?it.devs.length+' devices':[stuVal(it,'machine')||it.title||it.cat,stuVal(it,'serial')].filter(Boolean).join(' · ');
  const imgs=await rpImgs(t||set);if(!imgs)throw new Error(t?'The blank form “'+t.name+'” is not on this device. Press Sync now, or replace it.':'Last month’s file is not on this device yet. Press Sync now, or replace it.');
  const tx=t?[]:((await IDB.get('rptx:'+set.id))||[]);let sigEl=null;if(S.sig)try{sigEl=await rpLoadImg(S.sig)}catch(e){}
  const idx=t?imgs.map((_,i)=>i):it.pages,pages=[];
- for(const i of idx){const img=await rpLoadImg(imgs[i]),warn=[],layout=stuLayout(it,t,pages.length),marks=stuStampOps(layout),has=new Set(marks.map(o=>o.k)),auto=(t?stuBlankOps(img,t,it,i,run,warn).filter(o=>!has.has(o.k)):stuSrcOps(img,it,i,run,warn)).concat(marks),key=(t?t.id:'src')+':'+i,P={layout,img,tx:tx[i]||[],wpt:t?t.wpt:set.dims[i][0],hpt:t?t.hpt:set.dims[i][1],auto,key,rid:it.id,sigEl,warn:'',gen:it.cat==='General',label:'Report '+n+' · '+name+(idx.length>1?' · page '+(pages.length+1):'')};
+ for(const i of idx){const img=await rpLoadImg(imgs[i]),warn=[],layout=stuLayout(it,t,pages.length),marks=stuStampOps(layout,((it.edit||{})[(t?t.id:'src')+':'+i]||{}).st),has=new Set(marks.map(o=>o.k)),auto=(t?stuBlankOps(img,t,it,i,run,warn).filter(o=>!has.has(o.k)):stuSrcOps(img,it,i,run,warn)).concat(marks),key=(t?t.id:'src')+':'+i,P={layout,img,tx:tx[i]||[],wpt:t?t.wpt:set.dims[i][0],hpt:t?t.hpt:set.dims[i][1],auto,key,rid:it.id,sigEl,warn:'',gen:it.cat==='General',label:'Report '+n+' · '+name+(idx.length>1?' · page '+(pages.length+1):'')};
   if(t&&!t.flds.length)warn.push('this blank form has no places marked: open “Places” under Blank forms');
   auto.forEach(o=>{stuSit(img,o);if(o.m&&!o.stamp)o.m.ty=o.ty});const ink=stuD().ink;if(ink)auto.forEach(o=>{if(o.sig)return;o.ink=ink;if(o.m)o.m.ink=ink});P.ops=stuApply(auto,(it.edit||{})[key],run);P.warn=[...new Set(warn)].join(' · ');pages.push(P)}
  it.w=pages.map(p=>p.warn).filter(Boolean).join(' · ');return pages}
 /* the review file: every chosen report, editable page by page */
 async function stuReview(cat,only){const set=stuSet(),run=stuRun();if(!set||STU.busy)return;const order=STU_CATS.map(c=>c[0]);
- stuAssign(set);const list=only?set.items.filter(x=>x.id===only):set.items.filter(it=>!it.skip&&it.on&&it.tpl&&rpTpl(it.tpl)&&(!cat||stuFolder(it)===cat));if(!only){const fs=stuFolders(set);list.sort((a,b)=>fs.indexOf(stuFolder(a))-fs.indexOf(stuFolder(b))||(b.cat==='General')-(a.cat==='General'))}
+ stuAssign(set);const list=only?set.items.filter(x=>x.id===only):set.items.filter(it=>!it.skip&&it.on&&!it.unread&&(!cat||stuFolder(it)===cat));if(!only){const fs=stuFolders(set);list.sort((a,b)=>fs.indexOf(stuFolder(a))-fs.indexOf(stuFolder(b))||(b.cat==='General')-(a.cat==='General'))}
  if(!list.length)return toast('Select at least one report');STU.busy=true;STU.total=list.length;STU.err='';
- try{const pages=[];for(let n=0;n<list.length;n++){STU.done=n;STU.msg='Writing report '+(n+1)+' of '+list.length;stuRedraw();pages.push(...await stuPages(set,list[n],run))}
+ try{const pages=[];for(let n=0;n<list.length;n++){STU.done=n;STU.msg='Writing report '+(n+1)+' of '+list.length;stuRedraw();const it=list[n],t=it.tpl;if(!stuPaperOk(it))it.tpl='';try{pages.push(...await stuPages(set,it,run))}finally{it.tpl=t}}
   STU.busy=false;STU.msg='';save();stuRedraw();
   const title=rpP().name+' '+(only?(stuVal(list[0],'serial')||'report'):(cat||'Reports'))+' '+mLbl(run.month);
-  const keep=ps=>{const d=stuD();d.stamps=d.stamps||{};const done=new Set();ps.forEach(P=>{const it=set.items.find(x=>x.id===P.rid);if(!it)return;it.edit=it.edit||{};it.edit[P.key]=stuDiff(P.auto,P.ops,run);it.seen=run.month;
-    const now=stuStampData(P.ops);if(!done.has(P.layout)&&JSON.stringify(now)!==JSON.stringify(stuStampData(P.auto))){d.stamps[P.layout]=now;done.add(P.layout)}});if(!only)set.approved=Date.now();save()};
+  const keep=ps=>{const d=stuD();d.stamps=d.stamps||{};const done=new Set(),data=ps.map(P=>stuStampData(P.ops)),moved=ps.some((P,i)=>JSON.stringify(data[i])!==JSON.stringify(stuStampData(P.auto)));
+   /* each page remembers its own signature and name; a new file of the same kind starts from the first of them */
+   ps.forEach((P,i)=>{const it=set.items.find(x=>x.id===P.rid);if(!it)return;it.edit=it.edit||{};const before=(it.edit[P.key]||{}).st,e=stuDiff(P.auto,P.ops,run);if(moved)e.st=data[i];else if(before)e.st=before;it.edit[P.key]=e;it.seen=run.month;
+    if(moved&&data[i].length&&!done.has(P.layout)){d.stamps[P.layout]=data[i];done.add(P.layout)}});
+   if(moved)ps.forEach(P=>{if(!done.has(P.layout))d.stamps[P.layout]=[]});if(!only)set.approved=Date.now();save()};
   PE={name:only?'Check report':'Review file · '+list.length+' report'+(list.length>1?'s':'')+' · '+mLbl(run.month),pages,pg:0,tool:'edit',sel:null,ink:'#111111',zoom:1,hist:[],keep,pdf:title,report:true,keepLabel:'✓ Save changes'};peShow()}
  catch(e){console.error(e);STU.busy=false;STU.msg='';STU.err=e.message||'Could not make the review file';stuRedraw()}}
 const stuCheck=id=>stuReview('',id);
+/* ===== Monthly report agent: last month's PDF in, this month's print-ready PDF out ===== */
+const stuPaperOk=it=>{const t=it.tpl&&rpTpl(it.tpl);return!!(t&&t.flds&&t.flds.length>=3)};
+/* a chosen blank form is used only when it has places to write on; otherwise last month's own page is used */
+const stuList=set=>set.items.filter(it=>!it.skip&&it.on&&!it.unread);
+async function stuWrite(set,list,run){stuAssign(set);const pages=[],order=stuFolders(set);list=[...list].sort((a,b)=>order.indexOf(stuFolder(a))-order.indexOf(stuFolder(b))||(b.cat==='General')-(a.cat==='General'));
+ for(let n=0;n<list.length;n++){const it=list[n],t=it.tpl;STU.done=n;STU.total=list.length;STU.msg='Writing report '+(n+1)+' of '+list.length;stuMsg();if(!stuPaperOk(it))it.tpl='';try{pages.push(...await stuPages(set,it,run))}finally{it.tpl=t}}
+ return pages}
+function stuAgent(){const set=stuSet(),run=stuRun();let body;
+ const btn=(t,d,fn,off)=>`<button class="dxt main" ${off?'disabled style="opacity:.5"':''} onclick="${fn}"><i style="font-style:normal;font-size:20px">✨</i><span><b>${t}</b><small>${d}</small></span></button>`;
+ if(!set)body=`<div class="dxnote">Step 1 of 3. Give me last month’s filled report as one PDF. I read it once and remember your machines.</div>${btn('Choose last month’s PDF','I read it by myself, then come back here',"stuSheetX();STU.agent=1;stuUpInto(-1)")}`;
+ else if(set.read<set.np)body=`<div class="dxnote">Step 2 of 3. The file has ${set.np} pages${set.read?', '+set.read+' are read':''}. Keep the screen open while I read them.</div>${btn(set.read?'Continue reading':'Read my report','Needed only once for this file',"stuSheetX();stuRead().then(()=>{const s=stuSet();if(s&&s.read>=s.np)stuAgent()})")}`;
+ else{const all=set.items.filter(it=>!it.skip),good=all.filter(it=>!it.unread),bad=all.length-good.length,on=stuList(set).length,nodate=good.filter(it=>it.on&&!stuPaperOk(it)&&!it.boxes.some(b=>STU_DATE.includes(b.kind)));
+  body=`<div class="grid gap-2" style="grid-template-columns:1fr 1fr"><label class="block" style="min-width:0"><span class="lb">Month</span><input type="month" class="in" style="min-width:0;font-size:13px" value="${run.month}" onchange="stuRunSet('month',this.value);stuAgent()"></label><label class="block" style="min-width:0"><span class="lb">Report date</span><input type="date" class="in" style="min-width:0;font-size:13px" value="${run.date}" onchange="stuRunSet('date',this.value);stuAgent()"></label></div>
+  <div class="dxnote" style="text-align:left">Ticked reports will be made. Untick any machine you did <b>not</b> check this month.</div>
+  <div style="display:grid;gap:6px;max-height:30vh;overflow:auto">${good.map(it=>`<label class="dxswitch"><span><b>${stuName2(set,it)}</b><small>${esc([(stuDevs(it)[0]||{}).serial,(stuDevs(it)[0]||{}).location,stuFolder(it)].filter(Boolean).join(' · '))}</small></span><input type="checkbox" ${it.on?'checked':''} onchange="stuAgentTog('${it.id}',this.checked)"></label>`).join('')}</div>
+  ${bad?`<div class="dxnote" style="color:#b45309">⚠ ${bad} page${bad>1?'s were':' was'} not read and will not be in the file. Close this and open “Manage files”.</div>`:''}
+  ${nodate.length?`<div class="dxnote" style="color:#b45309">⚠ No date place was found on ${nodate.length} report${nodate.length>1?'s':''}. Check the date on the preview.</div>`:''}
+  <label class="dxswitch" style="border-color:#f59e0b"><span><b>I checked the ticked machines</b><small>Old ticks and remarks stay on the page</small></span><input type="checkbox" id="stuok2" onchange="$('stugo2').disabled=!this.checked;$('stugo2').style.opacity=this.checked?1:.5"></label>
+  <button id="stugo2" class="dxt main" disabled style="opacity:.5;justify-content:center" onclick="stuAgentMake()"><span><b id="stun2">Make ${on} report${on===1?'':'s'} (PDF to print)</b></span></button>
+  <button class="stulink" onclick="stuSheetX();stuReview('')">✏ Correct something on the pages first</button>`}
+ dxSheet('Monthly report agent',body)}
+function stuAgentTog(id,v){const set=stuSet(),it=set.items.find(x=>x.id===id);if(!it)return;it.on=v;save();const n=stuList(set).length;$('stun2').textContent='Make '+n+' report'+(n===1?'':'s')+' (PDF to print)'}
+async function stuAgentMake(){const set=stuSet(),run=stuRun(),list=stuList(set);if(!list.length)return toast('Tick at least one report');if(STU.busy)return;stuSheetX();
+ const wait=document.createElement('div');wait.style.cssText='position:fixed;inset:0;z-index:100003;background:rgba(2,6,23,.85);color:#fff;display:flex;align-items:center;justify-content:center;font:700 16px system-ui';wait.innerHTML='<span id="stumsg">Writing your reports…</span>';STU.busy=true;const old=$('stumsg');if(old)old.removeAttribute('id');document.body.appendChild(wait);
+ try{const pages=await stuWrite(set,list,run),blob=pePdfBlob(pages),title=rpP().name+' Reports '+mLbl(run.month);list.forEach(it=>it.seen=run.month);set.approved=Date.now();save();
+  wait.remove();STU.busy=false;STU.msg='';await pdfPreview(blob,title.replace(/[\\/:*?"<>|]/g,' ')+'.pdf',title,()=>stuAgent());toast('Check the pages: date, serials, and no old customer signature')}
+ catch(e){console.error(e);wait.remove();STU.busy=false;STU.msg='';STU.err=e.message||'Could not make the reports';stuRedraw();toast(STU.err)}}
 /* ---- the agent ---- */
 function stuChatBody(){const msgs=STU.chatOf===R.id?STU.chat:[];
  return `<div id="stulog" style="max-height:42vh;overflow:auto;display:grid;gap:8px;align-content:start">${msgs.map(m=>`<div style="justify-self:${m.role==='user'?'end':'start'};max-width:88%;padding:9px 12px;border-radius:14px;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere;background:${m.role==='user'?'#14202e':'#f1f5f9'};color:${m.role==='user'?'#fff':'#0f172a'}">${esc(m.text)}</div>`).join('')||'<div style="font-size:12.5px;color:#64748b">Bolein ya likhein, maslan: “sab files apne apne folder mein daal do”, “report 2 aur 3 ko RTT mein move karo”, “Scale folder ki PDF banao”, “January 2027 ki reports banao”.</div>'}${STU.ask?'<div style="font-size:13px;color:#b45309">Working…</div>':''}</div>`}
@@ -1724,14 +1756,14 @@ async function stuSort(){const set=stuSet(),folders=stuAllFolders(),plan=set.ite
 async function stuSamplePdf(set,items){const imgs=await rpImgs(set);if(!imgs)throw new Error('This file is not on this device yet. Press Sync now.');const pages=[];
  for(const it of items)for(const p of it.pages){const im=await rpLoadImg(imgs[p]),c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);const bin=atob(c.toDataURL('image/jpeg',.9).split(',')[1]),a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);const d=(set.dims||[])[p]||[595,842];pages.push({data:a,w:c.width,h:c.height,wpt:d[0],hpt:d[1]});c.width=c.height=1}
  return rpPdfBuild(pages)}
-async function stuNewPdf(set,items){const run=stuRun(),pages=[];stuAssign(set);const l=items.filter(x=>x.on&&x.tpl&&rpTpl(x.tpl));if(!l.length)throw new Error('Choose the blank paper first (Create tab of the folder).');
- for(const it of l)pages.push(...await stuPages(set,it,run));return{blob:pePdfBlob(pages),skipped:items.length-l.length}}
+async function stuNewPdf(set,items){const l=items.filter(x=>x.on&&!x.unread&&!x.skip);if(!l.length)throw new Error('Tick at least one report first.');
+ const pages=await stuWrite(set,l,stuRun());STU.msg='';return{blob:pePdfBlob(pages),skipped:items.length-l.length}}
 const stuFile=(set,name,kind)=>(rpP().name+' '+name+(kind==='new'?' '+mLbl(stuRun().month):' sample')).replace(/[\\/:*?"<>|]/g,' ');
 function stuPdfPick(items,name){STU.pdf={ids:items.map(x=>x.id),name};stuSheet(`<h3>PDF · ${esc(name)}</h3><p class="text-sm text-slate-500">${items.length} report${items.length===1?'':'s'}. You can view it, then download or share.</p><button class="btn btn-a w-full stugo" onclick="stuPdfGo('new')">📄 New reports (${mLbl(stuRun().month)})</button><button class="btn w-full mt-2" onclick="stuPdfGo('sample')">🗂 Sample pages as they are</button>`)}
 async function stuPdfGo(kind){const set=stuSet(),P=STU.pdf;stuSheetX();const items=set.items.filter(x=>P.ids.includes(x.id));toast('Making the PDF…');
  try{const title=stuFile(set,P.name,kind);let blob,skipped=0;if(kind==='new')({blob,skipped}=await stuNewPdf(set,items));else blob=await stuSamplePdf(set,items);
   await pdfPreview(blob,title+'.pdf',title);
-  if(skipped)toast(skipped+' report(s) have no blank paper yet and are not in this PDF')}catch(e){console.error(e);toast(e.message||'Could not make the PDF')}}
+  if(skipped)toast(skipped+' report(s) are not ticked and are not in this PDF')}catch(e){console.error(e);toast(e.message||'Could not make the PDF')}}
 function stuFolderPdf(){const set=stuSet(),l=set?stuInFolder(set,STU.fold):[];if(!l.length)return toast('This folder has no reports');stuPdfPick(l.sort((a,b)=>(b.cat==='General')-(a.cat==='General')),STU.fold)}
 function stuShareAll(){stuSheet(`<h3>📤 One PDF for each folder</h3><p class="text-sm text-slate-500">Every folder becomes its own file.</p><button class="btn btn-a w-full stugo" onclick="stuShareGo('new')">📄 New reports (${mLbl(stuRun().month)})</button><button class="btn w-full mt-2" onclick="stuShareGo('sample')">🗂 Sample pages as they are</button>`)}
 async function stuShareGo(kind){const set=stuSet();stuSheetX();toast('Making the PDFs…');const files=[],missed=[];
@@ -1743,7 +1775,7 @@ async function stuSendFiles(){const files=STU.files;if(navigator.canShare&&navig
 function stuHome(d,set){const all=stuAllFolders(),live=set?set.items.filter(x=>!x.skip):[];
  const cards=all.map((f,n)=>{const k=live.filter(x=>stuFolder(x)===f).length;return `<button class="stufold" onclick="stuOpenFolder(${n})"><span class="ic">📁</span><span class="tx"><b>${esc(f)}</b><small>${k} report${k===1?'':'s'}</small></span><span class="go">›</span></button>`}).join('');
  const manage=set||d.tpls.length?`<details class="stumore"><summary>Manage files</summary><div class="mt-2">${stuBar([set&&['👁','Whole file','stuView()'],set&&['🔁','Replace','stuReplace()'],set&&['🗑','Delete file','stuDrop()',1],d.tpls.length&&['🧻','Clear papers','stuPaperReset()',1]])}</div></details>`:'';
- return `${arcCard(d)}${d.sets&&d.sets.length>1?`<select class="in mt-3" onchange="stuPick(this.value)">${d.sets.map(x=>`<option value="${x.id}"${x===set?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
+ return `<button class="dxt main w-full mt-3" style="min-height:76px" onclick="stuAgent()"><i style="font-style:normal;font-size:24px">📅</i><span><b style="font-size:16px">Make this month’s report</b><small>PDF ready to print and sign</small></span></button>${arcCard(d)}${d.sets&&d.sets.length>1?`<select class="in mt-3" onchange="stuPick(this.value)">${d.sets.map(x=>`<option value="${x.id}"${x===set?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
  <div class="grid gap-2 mt-3">${cards}<button class="stuadd" onclick="stuAddFolder()">＋ New folder</button></div>
  ${live.length?`<div class="stutwo"><button onclick="stuMan()">☑ Select · Move · Delete</button><button onclick="stuShareAll()">📤 PDF by folder</button></div>`:''}<button class="btn btn-a w-full mt-3 stugo" onclick="stuUpInto(-1)">⬆ Upload mixed file</button>${manage}`}
 /* screen 2: the sample reports of one folder */
@@ -1755,13 +1787,13 @@ function stuSampleTab(d,set,f){const items=set?set.items.filter(x=>!x.skip&&stuF
 /* screen 3: create for one folder */
 function stuMakeTab(d,set,f){const items=set?set.items.filter(x=>!x.skip&&stuFolder(x)===f).sort((a,b)=>(b.cat==='General')-(a.cat==='General')):[];
  if(!items.length)return `<div class="stucard mt-3 text-sm text-slate-500" style="text-align:center">Add a sample file first.</div>`;
- stuAssign(set);const run=stuRun(),reqs=stuReqs(set),slots=reqs.filter(g=>g.folder===f),ready=items.filter(x=>x.on&&x.tpl&&rpTpl(x.tpl)).length,waiting=items.filter(x=>x.on).length-ready;
+ stuAssign(set);const run=stuRun(),reqs=stuReqs(set),slots=reqs.filter(g=>g.folder===f),ready=items.filter(x=>x.on&&!x.unread).length,waiting=0;
  const papers=slots.map(g=>{const i=reqs.indexOf(g),id=stuPaper(d,g.key,g.old),t=id&&d.tpls.find(x=>x.id===id),many=slots.filter(x=>x.gen===g.gen&&x.type===g.type).length>1;
-  return `<button class="stuitem" onclick="${t?`stuPaperMenu(${i})`:`stuPick2(${i})`}">${t?`<span class="stumini" data-thumb="${t.id}">📄</span>`:'<span class="stumini add">＋</span>'}<span class="tx"><b>${esc(g.type||'Machine')} · ${g.gen?'General':'Individual'}</b><small class="${t?'ok':'need'}">${t?'✓ Paper ready':'Tap to choose paper'}${many?' · '+esc(g.form):''}</small></span><span class="go">›</span></button>`}).join('');
+  return `<button class="stuitem" onclick="${t?`stuPaperMenu(${i})`:`stuPick2(${i})`}">${t?`<span class="stumini" data-thumb="${t.id}">📄</span>`:'<span class="stumini add">＋</span>'}<span class="tx"><b>${esc(g.type||'Machine')} · ${g.gen?'General':'Individual'}</b><small class="${t?'ok':'need'}">${t?'✓ Paper ready':'Optional · now uses last month’s page'}${many?' · '+esc(g.form):''}</small></span><span class="go">›</span></button>`}).join('');
  const rows=items.map(it=>`<label class="stuitem">${stuPageThumb(set,it)}<span class="tx"><b>${stuName2(set,it)}</b><small>${stuLine(it)}</small></span><input type="checkbox" ${it.on?'checked':''} onchange="stuTog('${it.id}')"></label>`).join('');
  setTimeout(stuThumbs);
  return `<details class="stucard mt-3" ${STU.openW?'open':''} ontoggle="STU.openW=this.open"><summary class="text-sm"><b>📅 ${mLbl(run.month)}</b> · date, handwriting, signature</summary><div class="grid gap-2 mt-2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label class="block" style="min-width:0"><span class="lb">Month</span><input id="stum" type="month" class="in" style="min-width:0;font-size:13px;padding:9px 6px" value="${run.month}" onchange="stuRunSet('month',this.value)"></label><label class="block" style="min-width:0"><span class="lb">Report date</span><input id="stud" type="date" class="in" style="min-width:0;font-size:13px;padding:9px 6px" value="${run.date}" onchange="stuRunSet('date',this.value)"></label></div><div class="mt-2">${stuStyleRow(d)}</div>${stuSigPanel(d)}</details>
- <div class="stuhead">Blank papers</div><div class="grid gap-2">${papers}</div><div class="stuhead">Reports</div><div class="grid gap-2">${rows}</div>
+ <div class="stuhead">Blank papers (optional)</div><div class="grid gap-2">${papers}</div><div class="stuhead">Reports</div><div class="grid gap-2">${rows}</div>
  <button class="btn btn-a w-full mt-3 stugo" onclick="stuMake()" ${ready?'':'disabled'}>📄 Create ${ready} report${ready===1?'':'s'}</button>${waiting?`<div class="text-xs mt-1" style="color:#b45309;text-align:center">${waiting} report${waiting>1?'s':''} still need a paper</div>`:''}`}
 const STU_INKS={black:'#111111',blue:'#1a3a8a',red:'#b91c1c',green:'#166534'};
 function stuSetInk(v){const d=stuD();d.ink=v;d.sets.forEach(x=>x.items.forEach(it=>Object.values(it.edit||{}).forEach(e=>Object.values(e.mod||{}).forEach(m=>{if(!m.lock)delete m.ink}))));save();stuRedraw();toast('Writing colour saved')}
@@ -1831,16 +1863,31 @@ async function arcShare(id){const x=arcList().find(q=>q.id===id),b=x&&await arcB
 async function arcDel(id){const x=arcList().find(q=>q.id===id);if(!x)return;if(!await stuConfirm('Delete this saved report?','<b>'+esc(x.name)+'</b><br>'+(x.np?x.np+' pages · ':'')+arcSize(x.size||0)+'<br>It is removed from this phone. Share it first if you need a copy.','Delete',1))return;const d=stuD();d.arch=d.arch.filter(q=>q.id!==id);await IDB.set('arc:'+id,null);ARC_TH.delete(id);save();stuSheetX();stuRedraw();toast('Deleted')}
 /* ---- copy a change to other reports: choose which ---- */
 const STU_OWN=['machine','brand','model','serial','mach','loc','location'];
-function peApply(){const o=peSel(),c=peP();if(!o)return;const list=PE.pages.map((p,i)=>i).filter(i=>PE.pages[i]!==c&&PE.pages[i].layout===c.layout);if(!list.length)return toast('No other report uses this paper');
+/* put one change on other pages: he chooses the pages; it lands on the very same spot.
+   Writing that belongs to one machine (serial, model, location…) keeps each page's own words. */
+const peSameOp=(p,o)=>o.stamp?p.ops.findIndex(q=>q.stamp===o.stamp):/^[bf]/.test(o.id)&&o.k?p.ops.findIndex(q=>q.k===o.k&&(q.d||0)===(o.d||0)):p.ops.findIndex(q=>q.id===o.id);
+function peApply(){const o=peSel(),c=peP();if(!o||!c)return;const list=PE.pages.map((p,i)=>i).filter(i=>PE.pages[i]!==c);if(!list.length)return toast('There is only one page');
+ const own=STU_OWN.includes(o.k),what=o.sig?'the signature':o.chk?'this tick':own?'this place and size':'“'+String(o.text||'').slice(0,30)+'”';
  const w=document.createElement('div');w.id='peapply';w.style.cssText='position:fixed;inset:0;z-index:99995;background:rgba(2,6,23,.6);display:flex;align-items:flex-end;justify-content:center';
- w.innerHTML=`<div style="background:#fff;border-radius:18px 18px 0 0;padding:12px;width:min(560px,100%);max-height:80vh;display:flex;flex-direction:column;gap:8px"><b>Apply this change to…</b><div class="flex gap-2"><button class="btn btn-s" style="flex:1" onclick="peTickAll(true)">All</button><button class="btn btn-s" style="flex:1" onclick="peTickAll(false)">None</button></div><div style="overflow:auto;display:grid;gap:4px">${list.map(i=>`<label class="flex gap-2 items-center text-sm" style="background:#f8fafc;border-radius:8px;padding:7px 9px"><input type="checkbox" data-i="${i}" checked> ${esc(PE.pages[i].label)}</label>`).join('')}</div><div class="flex gap-2"><button class="btn btn-s" onclick="$('peapply').remove()">Cancel</button><button class="btn btn-d" onclick="peApplyDo(true)">Delete it there</button><button class="btn btn-a" style="flex:1" onclick="peApplyDo(false)">✓ Apply</button></div></div>`;document.body.appendChild(w)}
-function peTickAll(v){document.querySelectorAll('#peapply input').forEach(x=>x.checked=v)}
+ w.innerHTML=`<div style="background:#fff;border-radius:24px 24px 0 0;padding:16px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom));width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;gap:9px;color:#14202e"><b style="font-size:17px">Put ${esc(what)} on which pages?</b><div class="dxnote" style="text-align:left">Same spot as on page ${PE.pg+1}.${own?' Each page keeps its own machine details.':''}</div>
+ <div class="dxseg"><button onclick="peTickAll(true)">All ${list.length} other pages</button><button onclick="peTickAll(false)">Clear, I will choose</button></div>
+ <div style="overflow:auto;display:grid;gap:5px;flex:1;min-height:0">${list.map(i=>`<label class="dxswitch"><span><b>Page ${i+1}</b><small>${esc(PE.pages[i].label||'')}</small></span><input type="checkbox" data-i="${i}" checked onchange="peCount()"></label>`).join('')}</div>
+ <button id="peapgo" class="dxt main" style="justify-content:center" onclick="peApplyDo()"><span><b></b></span></button>
+ <div style="display:flex;gap:8px"><button class="btn btn-s" style="flex:1" onclick="$('peapply').remove()">Only this page</button><button class="btn btn-s btn-d" onclick="peApplyDo(true)">Remove from ticked</button></div></div>`;
+ document.body.appendChild(w);peCount()}
+function peCount(){const n=document.querySelectorAll('#peapply input:checked').length;const b=$('peapgo');if(!b)return;b.querySelector('b').textContent=n?'Apply to '+n+' page'+(n>1?'s':''):'Tick the pages';b.disabled=!n;b.style.opacity=n?1:.5}
+function peTickAll(v){document.querySelectorAll('#peapply input').forEach(x=>x.checked=v);peCount()}
 function peApplyDo(del){const o=peSel(),c=peP(),ids=[...document.querySelectorAll('#peapply input:checked')].map(x=>+x.dataset.i);$('peapply').remove();if(!o||!ids.length)return;peSnapAll();
- const base=(c.auto||[]).find(q=>q.id===o.id),newText=base&&base.text!==o.text&&!STU_OWN.includes(o.k)&&!o.dt;
- ids.forEach(i=>{const p=PE.pages[i],j=p.ops.findIndex(q=>q.id===o.id);if(j>=0&&p.ops[j].lock)return;if(del){if(j>=0)p.ops.splice(j,1);return}
-  if(j<0){p.ops.push(clone(o));return}const q=p.ops[j],keep=(base&&!newText)?q.text:o.text,m=q.m;Object.assign(q,clone(o),{text:keep,m});
-  if(o.m&&m){q.tx=m.tx+(o.tx-o.m.tx);q.ty=m.ty+(o.ty-o.m.ty);q.s=m.s*o.s/o.m.s;q.sx=(m.sx||1)*(o.sx||1)/(o.m.sx||1)}});
- pePaint();toast((del?'Deleted on ':'Applied to ')+ids.length+' other page'+(ids.length>1?'s':''))}
+ let done=0,skipped=0;
+ ids.forEach(i=>{const p=PE.pages[i],j=peSameOp(p,o);if(j>=0&&p.ops[j].lock){skipped++;return}if(del){if(j>=0){p.ops.splice(j,1);done++}return}
+  const q=j>=0?p.ops[j]:null,own=STU_OWN.includes(o.k);if(own&&!q){skipped++;return}
+  const n=clone(o),k=(c.img.width/c.img.height)/(p.img.width/p.img.height);
+  /* the same spot measured across and down the page */
+  if(Math.abs(k-1)>.02)n.h=o.h/k;
+  /* the white patch that hides that page's old value stays where that old value is */
+  if(q&&q.erase){n.x=q.x;n.y=q.y;n.w=q.w;n.h=q.h}
+  if(q){n.id=q.id;n.m=q.m;if(own)n.text=q.text;p.ops[j]=n}else{delete n.m;p.ops.push(n)}done++});
+ pePaint();toast((del?'Removed from ':'Put on ')+done+' page'+(done===1?'':'s')+(skipped?' · '+skipped+' left as they were (locked or no such place)':''))}
 let rpVis={};const rpMem=(p,id)=>{const r=rpD(p);r.mem=r.mem||{};return r.mem[id]||{}};
 const rpMachines=p=>{const o=[];(p.locations||[]).forEach(l=>(l.subs||[]).forEach(sb=>(sb.machines||[]).forEach(m=>{const mm=rpMem(p,m.id);o.push({id:m.id,name:m.name||'',brand:m.brand||'',model:m.model||'',serial:m.serial||'',region:mm.reg||'Riyadh',loc:mm.loc||[sb.name,m.placement].filter((x,i,a)=>x&&a.indexOf(x)===i).join(' - ')})})));return o};
 /* ---- signature pad ---- */
@@ -2624,7 +2671,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v195';
+const AZV='v196';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
