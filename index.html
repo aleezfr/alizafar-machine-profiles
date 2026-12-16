@@ -1425,7 +1425,7 @@ async function stuReview(cat,only){const set=stuSet(),run=stuRun();if(!set||STU.
    if(moved)ps.forEach(P=>{if(!done.has(P.layout))d.stamps[P.layout]=[]});if(!only)set.approved=Date.now();save()};
   PE={name:only?'Check report':'Review file · '+list.length+' report'+(list.length>1?'s':'')+' · '+mLbl(run.month),pages,pg:0,tool:'edit',sel:null,ink:'#111111',zoom:1,hist:[],keep,pdf:title,report:true,keepLabel:'✓ Save changes'};peShow()}
  catch(e){console.error(e);STU.busy=false;STU.msg='';STU.err=e.message||'Could not make the review file';stuRedraw()}}
-const stuCheck=id=>stuReview('',id);
+async function stuCheck(id){const it=stuItem(id);if(!it||!it.on||it.unread||it.skip)return stuReview('',id);await stuReview(stuFolder(it));const i=PE?PE.pages.findIndex(p=>p.rid===id):-1;if(i>0)peGo(i)}
 /* ---- check against the sample: his original page above, the new one below, and what the AI read ---- */
 let CMP=null;
 const cmpInfo=()=>{const set=stuSet(),P=peP(),it=set&&set.items.find(x=>x.id===P.rid);if(!it)return null;const [from,n]=String(P.key).split(':'),i=from==='src'?+n:it.pages[Math.min(+n,it.pages.length-1)];return{set,P,it,i}};
@@ -1736,7 +1736,15 @@ function stuSmall(src,w){const k=w+'|'+src.length+'|'+src.slice(-48);if(STU_SMAL
 const stuPh=(i,dim,extra)=>`<img data-lp="${i}" alt="Page ${i+1}" ${extra||''} style="width:100%;max-width:760px;display:block;margin:0 auto;background:#fff;border-radius:8px;aspect-ratio:${dim?dim[0]+'/'+dim[1]:'595/842'}">`;
 function stuLazy(box,imgs){const io=new IntersectionObserver(es=>es.forEach(e=>{const el=e.target;el.dataset.near=e.isIntersecting?'1':'';if(!e.isIntersecting)return el.removeAttribute('src');const src=imgs[+el.dataset.lp],bad=()=>{const d=document.createElement('div');d.className='stubadpg';d.style.aspectRatio=el.style.aspectRatio;d.innerHTML='<b>⚠ Page '+(+el.dataset.lp+1)+' has no picture</b><span>The picture of this page is empty. Close this and tap “Choose the same PDF file(s) again”. Your reports and changes stay.</span>';el.replaceWith(d)};if(!src)return bad();const show=u=>{if(el.dataset.near){el.onerror=bad;el.src=u}},again=async()=>{await new Promise(r=>setTimeout(r,500));try{return show(await stuSmall(src,900))}catch(e){}const s=stuSet();try{if(s&&await srcHeal(s)){const im=RP.im[s.id],ix=+el.dataset.lp;if(im&&im[ix])return show(await stuSmall(im[ix],900))}}catch(e){}bad()};stuSmall(src,900).then(show).catch(again)}),{root:box.querySelector('.stubody')||box.children[1],rootMargin:'900px 0px'});box.querySelectorAll('img[data-lp]').forEach(el=>io.observe(el))}
 async function stuItemView(id){const set=stuSet(),it=stuItem(id),imgs=it&&await rpImgs(set);if(!imgs)return toast('This file is not on this device yet. Press Sync now.');stuSheetX();
- const o=document.createElement('div');o.id='stuview';o.className='stusheet';o.innerHTML=`<header><b style="flex:1">${stuTitle(it)}</b><button aria-label="Close" onclick="$('stuview').remove()">✕</button></header><div class="stubody">${it.pages.map(p=>`<div style="margin-bottom:12px">${stuPh(p,set.dims&&set.dims[p])}</div>`).join('')}</div>`;document.body.appendChild(o);stuLazy(o,imgs)}
+ /* every report of the same folder in one scroll, opened at the one he tapped */
+ const f=stuFolder(it),list=it.skip?[it]:stuInFolder(set,f);
+ const o=document.createElement('div');o.id='stuview';o.className='stusheet';o.innerHTML=`<header><b style="flex:1">${esc(f)} · ${list.length} report${list.length>1?'s':''}</b><button aria-label="Close" onclick="$('stuview').remove()">✕</button></header><div class="stubody">${list.map(x=>`<div id="stuv_${x.id}" style="margin-bottom:6px"><div style="color:#fcd34d;font-weight:800;font-size:13px;padding:6px 2px">${stuTitle(x)} · ${esc([(stuDevs(x)[0]||{}).serial,(stuDevs(x)[0]||{}).location].filter(Boolean).join(' · '))}</div>${x.pages.map(p=>`<div style="margin-bottom:12px">${stuPh(p,set.dims&&set.dims[p])}</div>`).join('')}</div>`).join('')}</div>`;document.body.appendChild(o);stuLazy(o,imgs);
+ const at=$('stuv_'+id);if(at&&list[0].id!==id)at.scrollIntoView({block:'start'})}
+/* swipe the page to the left or right for the next or the previous one */
+let peSw=null;
+document.addEventListener('touchstart',e=>{peSw=null;if(!PE||e.touches.length!==1||!e.target.closest||!e.target.closest('#peb')||PE.pages.length<2||PE.zoom>1||PE.sel||PE.place||PE.list||PE.ai||PE.tool==='erase'||PE.tool==='copy')return;const t=e.touches[0],c=$('pec');
+ if(PE.free&&c&&e.target===c){const b=c.getBoundingClientRect();if(dxHit(peP(),{x:(t.clientX-b.left)/b.width,y:(t.clientY-b.top)/b.height},c))return}peSw={x:t.clientX,y:t.clientY}},{passive:true});
+document.addEventListener('touchend',e=>{const a=peSw;peSw=null;if(!a||!PE||PE.sel)return;const t=e.changedTouches[0],dx=t.clientX-a.x,dy=t.clientY-a.y;if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6)return;const n=PE.pg+(dx<0?1:-1);if(n>=0&&n<PE.pages.length)peGo(n)},{passive:true});
 /* leave a report of the file out altogether, or bring it back */
 async function stuKeepRep(id,on,el){const it=stuItem(id);
  if(!await stuConfirm(on?'Keep this report?':'Leave this report out?',`<b>${stuTitle(it)}</b><br>${on?'It will be created with the others.':'It will not be created. You can bring it back.'}`,on?'Keep':'Leave out')){if(el)el.checked=!on;return}it.skip=!on;it.on=on;save();stuRedraw();document.querySelectorAll('#stuview [data-rid="'+id+'"]').forEach(x=>x.style.opacity=on?1:.35)}
@@ -2725,7 +2733,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v200';
+const AZV='v201';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
