@@ -444,7 +444,7 @@ const ctxOf=c=>[c.p.name,c.l.name,subLbl(c.s)].filter(Boolean).map(esc).join(' �
 /* the phone's Back button: close the screen on top, and stay on the page under it */
 function closeTop(){const has=id=>!!document.getElementById(id);
  if(has('stuok')){document.getElementById('stuok').cancel();return true}
- if(has('sturp')&&!has('stuview')&&!has('pedit')){document.getElementById('sturp').remove();return true}
+ if(has('sturp')&&!has('stuview')&&(!has('pedit')||has('pvw'))){document.getElementById('sturp').remove();return true}
  if(has('pvw')){const b=document.getElementById('pvk');b?b.click():pdfPvClose();return true}
  for(const id of ['sigedit','peapply','rpsig'])if(has(id)){document.getElementById(id).remove();return true}
  if(has('cropov')){cropClose();return true}
@@ -2100,6 +2100,19 @@ function download(name,text,mime){const a=document.createElement('a');a.href=URL
 function exportHTML(lv,id,o){download(`AliZafar_${slug(scopeInfo(lv,id).title)}.html`,buildPage(lv,id,o),'text/html');toast('HTML file downloaded')}
 function saveBlob(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
 async function needPdf(){if(window.html2pdf)return true;try{await new Promise((res,rej)=>{const s=document.createElement('script');s.src='html2pdf.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}catch(e){}return !!window.html2pdf}
+/* one place for every finished file: send it, put it in a phone folder, or keep it in the app */
+let OUT=null;
+const outCan=f=>{try{return!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){return false}};
+function outSheet(blob,name){const file=new File([blob],name,{type:blob.type}),pdf=/\.pdf$/i.test(name),send=outCan(file),pick=!!window.showSaveFilePicker;OUT={blob,name,file};
+ const t=(ic,a,d,fn,cls)=>`<button class="dxt ${cls||''}" onclick="${fn}"><i style="font-style:normal;font-size:20px">${ic}</i><span><b>${a}</b><small>${d}</small></span></button>`;
+ stuSheet(`<h3>Your file is ready</h3><div class="dxsheet"><div class="dxnote" style="overflow-wrap:anywhere"><b>${esc(name)}</b> · ${Math.max(1,Math.round(blob.size/1024))} KB</div>
+ ${send?t('📤','WhatsApp, email, Drive…','Your phone shows the apps',"outSend()",'main'):`<div class="dxnote">This phone’s browser cannot send this kind of file straight to WhatsApp. Save it first, then attach it there.</div>`}
+ ${t('📁',pick?'Save in a folder':'Save to phone',pick?'You choose the folder and name':'It goes to the Downloads folder',"outSave()",send?'':'main')}
+ ${pdf&&!SHARE&&rpP()?t('🗂','Keep in the app','Find it later in your saved reports',"outKeep()"):''}</div>`);$('sturp').style.zIndex=100002}
+async function outSend(){const o=OUT;try{await navigator.share({files:[o.file]});stuSheetX()}catch(e){if(e&&e.name!=='AbortError'){toast('Sending did not open. Use “Save”, then attach the file.')}}}
+async function outSave(){const o=OUT;if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:o.name}),w=await h.createWritable();await w.write(o.blob);await w.close();stuSheetX();return toast('Saved in your folder')}catch(e){if(e&&e.name==='AbortError')return}}
+ saveBlob(o.blob,o.name);stuSheetX();toast('Saved in Downloads: '+o.name)}
+async function outKeep(){try{await arcSaveOne(OUT.blob,OUT.name.replace(/\.pdf$/i,''),'pdf',0);stuSheetX();toast('Kept in the app')}catch(e){toast('Could not keep it. Save it to the phone instead.')}}
 /* One preview for every PDF: shows the real finished PDF first. Share or Download only after the person has looked at it. */
 async function needPdfJs(){if(window.pdfjsLib)return true;try{await new Promise((res,rej)=>{const t=document.createElement('script');t.src='pdf.min.js';t.onload=res;t.onerror=rej;document.head.appendChild(t)});pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js'}catch(e){}return !!window.pdfjsLib}
 function pdfPvClose(){const e=$('pvw');if(e)e.remove();document.body.style.overflow=''}
@@ -2108,12 +2121,12 @@ async function pdfPreview(blob,name,title,back,re,labels){pdfPvClose();let cur=b
  const bs='border:0;border-radius:12px;padding:11px 14px;font-weight:700;font-size:14px;cursor:pointer;';
  ov.innerHTML=`<div style="background:#14202e;color:#fde68a;padding:12px 14px;display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Preview · ${esc(title)}</b><span id="pvn" style="font-size:12px;color:#cbd5e1"></span><button aria-label="Close preview" onclick="pdfPvClose()" style="background:none;border:0;color:#cbd5e1;font-size:20px;cursor:pointer">✕</button></div>
  <div id="pvb" style="flex:1;overflow:auto;padding:12px;-webkit-overflow-scrolling:touch"><div id="pvl" style="text-align:center;padding:40px 0;color:#475569;font-weight:600">Loading preview…</div></div>
- <div style="background:#fff;border-top:1px solid #cbd5e1;padding:8px 12px 0;display:flex;align-items:center;gap:6px"><span style="font-size:12px;font-weight:700;color:#475569">✏ File name</span><input id="pvfn" type="text" value="${esc(String(name).replace(/\.pdf$/i,''))}" autocomplete="off" style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:14px;color:#14202e"><span style="font-size:12px;color:#64748b">.pdf</span>${SHARE?'':'<button id="pvsg" style="border:1px solid #f59e0b;background:#fffbeb;color:#14202e;border-radius:10px;padding:8px 10px;font-weight:700;font-size:13px;cursor:pointer">✍ Sign</button>'}</div><div style="background:#fff;padding:8px 12px 10px;display:flex;gap:8px;padding-bottom:max(10px,env(safe-area-inset-bottom))"><button id="pvk" style="${bs}background:#f1f5f9;color:#14202e">← Back / Edit</button><button id="pvd" style="${bs}background:#f1f5f9;color:#14202e;flex:1">⬇ Download</button><button id="pvs" style="${bs}background:#14202e;color:#fde68a;flex:1">Share</button></div>`;
+ <div style="background:#fff;border-top:1px solid #cbd5e1;padding:8px 12px 0;display:flex;align-items:center;gap:6px"><span style="font-size:12px;font-weight:700;color:#475569">✏ File name</span><input id="pvfn" type="text" value="${esc(String(name).replace(/\.pdf$/i,''))}" autocomplete="off" style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:14px;color:#14202e"><span style="font-size:12px;color:#64748b">.pdf</span>${SHARE||PE?'':'<button id="pvsg" style="border:1px solid #f59e0b;background:#fffbeb;color:#14202e;border-radius:10px;padding:8px 10px;font-weight:700;font-size:13px;cursor:pointer">✍ Sign</button>'}</div><div style="background:#fff;padding:8px 12px 10px;display:flex;gap:8px;padding-bottom:max(10px,env(safe-area-inset-bottom))"><button id="pvk" style="${bs}background:#f1f5f9;color:#14202e;min-height:50px">← Back / Edit</button><button id="pvs" style="${bs}background:linear-gradient(135deg,#fcd34d,#f59e0b);color:#111b2b;min-height:50px;flex:1;font-size:15px">Save or send →</button></div>`;
  document.body.appendChild(ov);document.body.style.overflow='hidden';
  const pvName=()=>{let v=($('pvfn')&&$('pvfn').value||'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim().replace(/\.pdf$/i,'').trim();return (v||String(name).replace(/\.pdf$/i,''))+'.pdf'};
  if($('pvsg'))$('pvsg').onclick=()=>{if(PVB)return toast('Updating pages… wait a moment');dxSignPdf(cur,pvName())};
- $('pvk').onclick=()=>{pdfPvClose();if(back)back()};$('pvd').onclick=()=>{if(PVB)return toast('Updating pages… wait a moment');saveBlob(cur,pvName());toast('PDF downloaded')};
- let PVB=false;$('pvs').onclick=async()=>{if(PVB)return toast('Updating pages… wait a moment');const fn=pvName(),file=new File([cur],fn,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:fn.replace(/\.pdf$/i,'')})}catch(e){if(e&&e.name!=='AbortError')saveBlob(cur,fn)}}else{saveBlob(cur,fn);toast('PDF downloaded')}};
+ $('pvk').onclick=()=>{pdfPvClose();if(back)back()};
+ let PVB=false;$('pvs').onclick=()=>{if(PVB)return toast('Updating pages… wait a moment');outSheet(cur,pvName())};
  let pvT=null,pvN=0;const pvSel=()=>{const bx=[...document.querySelectorAll('#pvb input[data-pg]')];let keep=bx.filter(x=>x.checked).map(x=>+x.dataset.pg);if(!keep.length){const f=bx.find(x=>document.activeElement===x)||bx[0];f.checked=true;toast('Keep at least one page');keep=bx.filter(x=>x.checked).map(x=>+x.dataset.pg)}bx.forEach(x=>{const c=document.querySelector('#pvb canvas[data-pg="'+x.dataset.pg+'"]');if(c)c.style.opacity=x.checked?1:.3});$('pvn').textContent=keep.length===bx.length?bx.length+' pages':keep.length+' of '+bx.length+' pages selected';clearTimeout(pvT);PVB=true;pvT=setTimeout(async()=>{const my=++pvN;try{const nb=await re(keep.length===bx.length?null:keep);if(my===pvN&&$('pvw'))cur=nb}catch(e){toast('Could not update pages')}if(my===pvN)PVB=false},500)};
  const ok=await needPdfJs();const box=$('pvb');if(!box)return;
  if(!ok){$('pvl').innerHTML='Preview could not load (internet needed the first time).<br>You can still Download or Share the PDF.';return}
@@ -2590,7 +2603,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v193';
+const AZV='v194';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}

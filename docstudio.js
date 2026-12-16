@@ -166,8 +166,8 @@ async function dxOut(kind){if(!PE||!dxAllowed())return;stuSheetX();toast('Prepar
   else{const{all,missed}=await dxRowsAll();if(kind==='xlsx'&&!all.some(r=>r.length))return toast(AIS.key?'No text was found in this file':'This is a scanned file. Add your Gemini key (AI assistant ⚙) so it can be read.');
     if(missed)note=missed+' page(s) could not be read as text'+(kind==='docx'?', so they are in the file as pictures.':'.')+(AIS.key?'':' Add your Gemini key to read scanned pages.');
     blob=kind==='xlsx'?await dxXlsx(all):await dxDocx(all,false)}
-  DX.out={blob,file:name+'.'+ext,title:name};
-  stuSheet(`<h3>Your file is ready</h3><div style="overflow-wrap:anywhere"><b>${esc(DX.out.file)}</b> · ${Math.max(1,Math.round(blob.size/1024))} KB</div>${note?`<div style="font-size:12px;color:#92400e">${esc(note)}</div>`:''}<button class="btn btn-a w-full stugo" onclick="sendBlob(DX.out.blob,DX.out.file,DX.out.title)">📤 Share</button><button class="btn w-full stugo" onclick="saveBlob(DX.out.blob,DX.out.file)">⬇ Download</button>`);$('sturp').style.zIndex=99995}
+  const file=name+'.'+ext;if(ext==='pdf')return pdfPreview(blob,file,name);
+  outSheet(blob,file);if(note)toast(note)}
  catch(e){console.error(e);toast((e&&e.message)||'Could not make the file')}}
 
 /* ---------- move and resize on the page with a finger ---------- */
