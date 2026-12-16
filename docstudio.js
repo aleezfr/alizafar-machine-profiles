@@ -21,17 +21,17 @@ async function dxSlice(el,wpt,hpt){const W=el.offsetWidth,PH=Math.round(W*hpt/wp
  const boxes=lines.map(l=>[l.y,l.y+l.h]).concat([...el.querySelectorAll('tr,img,svg,canvas')].map(e=>{const b=e.getBoundingClientRect();return[b.top-base.top,b.bottom-base.top]}));
  const pad=Math.min(96,parseFloat(el.ownerDocument.defaultView.getComputedStyle(el).paddingTop)||0),pages=[];
  /* the app's own image styling would push every line of the capture downwards */
- const fix=document.createElement('style');fix.textContent='img{display:inline-block!important}';document.head.appendChild(fix);let shot;try{const o={scale:2,backgroundColor:'#ffffff',logging:false};
+ const fix=document.createElement('style');fix.textContent='img{display:inline-block!important}';document.head.appendChild(fix);let shot;try{const o={scale:3,backgroundColor:'#ffffff',logging:false};
   /* right-to-left writing is only shaped and spaced correctly when the browser itself draws it */
   if(PE_RTL.test(el.textContent)){try{shot=await html2canvas(el,{...o,foreignObjectRendering:true});if(stuIsBlank(shot))shot=null}catch(e){shot=null}}
   if(!shot)shot=await html2canvas(el,o)}finally{fix.remove()}
  let y=0;
  while(y<H-4&&pages.length<60){const top=pages.length?pad:0,room=PH-top-(pages.length||H>PH+4?pad:0);let cut=y+(H<=PH+4&&!pages.length?PH:room);
   if(cut<H){for(let k=0;k<6;k++){const hit=boxes.filter(b=>b[0]<cut&&b[1]>cut&&b[0]>y+40);if(!hit.length)break;cut=Math.min(...hit.map(b=>b[0]))-1}}
-  const h=Math.min(cut,H)-y,c=document.createElement('canvas');c.width=W*2;c.height=PH*2;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
-  if(h>0)x.drawImage(shot,0,y*2,shot.width,Math.min(h*2,shot.height-y*2),0,top*2,W*2,Math.min(h*2,shot.height-y*2));
+  const h=Math.min(cut,H)-y,c=document.createElement('canvas');c.width=W*3;c.height=PH*3;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  if(h>0)x.drawImage(shot,0,y*3,shot.width,Math.min(h*3,shot.height-y*3),0,top*3,W*3,Math.min(h*3,shot.height-y*3));
   const tx=lines.filter(l=>l.y>=y-2&&l.y<y+h-2).map(l=>{const ly=l.y-y+top;return[l.x/W,(ly+l.h*.5)/PH,l.fs/W,l.w/W,l.s,(ly+l.h*.8)/PH]});
-  pages.push({src:c.toDataURL('image/jpeg',.9),dim:[wpt,hpt],tx});y=Math.min(cut,H)}
+  pages.push({src:c.toDataURL('image/jpeg',.92),dim:[wpt,hpt],tx});y=Math.min(cut,H)}
  return pages}
 async function dxOffice(file){const n=file.name.toLowerCase(),pages=[];await dxScript('html2canvas.min.js',()=>window.html2canvas);let f;
  try{if(n.endsWith('.docx')){await loadZip();await dxScript('docx-preview.min.js',()=>window.docx);
@@ -48,7 +48,15 @@ async function dxOffice(file){const n=file.name.toLowerCase(),pages=[];await dxS
 /* any supported file -> [{src,dim,tx}] */
 async function dxLoad(file){const n=file.name.toLowerCase();if(/\.(doc|xls|ppt|pptx)$/.test(n))throw new Error('Old or unsupported type. Save it as .docx, .xlsx or PDF first.');
  if(/\.(docx|xlsx|csv|txt)$/.test(n))return dxOffice(file);
+ if(/\.pdf$/.test(n)||file.type==='application/pdf'){const l=await dxPdfPages(file);if(l)return l}
+ if(/^image\//.test(file.type)||/\.(jpe?g|png|webp)$/.test(n))return dxPhoto(file);
  const r=await stuLoadFile(file);return r.imgs.map((src,i)=>({src,dim:r.dims[i],tx:r.tx[i]||[]}))}
+/* pages are drawn large (about 300 dpi for short files) so that zooming in stays clear */
+async function dxPdfPages(file){if(!await needPdfJs())return null;const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),disableFontFace:true,standardFontDataUrl:'stdfonts/',isEvalSupported:false}).promise,n=Math.min(pdf.numPages,40),W=n<=8?2480:n<=20?1860:1400,out=[];
+ for(let i=1;i<=n;i++){const pg=await pdf.getPage(i),v=pg.getViewport({scale:1}),vp=pg.getViewport({scale:W/Math.max(v.width,v.height*.72)}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;
+  const tx=(await rpPageText(pg)).slice(0,2500),src=c.toDataURL('image/jpeg',.92),bad=src.length<2000||(tx.length>8&&stuIsBlank(c));c.width=c.height=1;if(bad)return null;out.push({src,dim:[Math.round(v.width),Math.round(v.height)],tx});pg.cleanup()}
+ return out}
+async function dxPhoto(file){const url=URL.createObjectURL(file);try{const im=await rpLoadImg(url),k=Math.min(1,3508/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const src=c.toDataURL('image/jpeg',.95);c.width=c.height=1;return[{src,dim:[595,Math.round(595*im.height/im.width)],tx:[]}]}finally{setTimeout(()=>URL.revokeObjectURL(url),4000)}}
 async function dxPages(files){const out=[];for(const f of files){toast('Opening '+f.name+'…');const P=await dxLoad(f);for(let i=0;i<P.length;i++)out.push({img:await rpLoadImg(P[i].src),src:P[i].src,tx:P[i].tx,wpt:P[i].dim[0],hpt:P[i].dim[1],ops:[],auto:[],warn:'',label:f.name+' · page '+(i+1)})}return out}
 
 /* ---- signature ---- */
@@ -161,13 +169,13 @@ async function dxXlsx(all){await loadZip();const z=new JSZip(),col=i=>{let n=i+1
 async function dxOut(kind){if(!PE||!dxAllowed())return;stuSheetX();toast('Preparing the file…');const name=(PE.pdf||'document').replace(/[\\/:*?"<>|]/g,' ').trim()||'document';
  try{await peSigReload();let blob,ext=kind,note='';
   if(kind==='pdf'){const out=[];for(const P of PE.pages){const c=await dxFinal(P,DX.logo);out.push({data:dxBytes(c.toDataURL('image/jpeg',.92)),w:c.width,h:c.height,wpt:P.wpt,hpt:P.hpt})}blob=rpPdfBuild(out)}
-  else if(kind==='jpg'){const u=[];for(const P of PE.pages)u.push(dxBytes((await dxFinal(P,DX.logo)).toDataURL('image/jpeg',.92)));if(u.length===1)blob=new Blob([u[0]],{type:'image/jpeg'});else{await loadZip();const z=new JSZip();u.forEach((d,i)=>z.file(name+' - page '+(i+1)+'.jpg',d));blob=await z.generateAsync({type:'blob'});ext='zip'}}
+  else if(kind==='jpg'){const u=[];for(const P of PE.pages)u.push(dxBytes((await dxFinal(P,DX.logo)).toDataURL('image/jpeg',.92)));const fs=u.map((d,i)=>new File([d],name+(u.length>1?' - page '+(i+1):'')+'.jpg',{type:'image/jpeg'}));outSheet(fs,{studio:true});return}
   else if(kind==='docimg'){blob=await dxDocx(PE.pages.map(()=>[]),true);ext='docx'}
   else{const{all,missed}=await dxRowsAll();if(kind==='xlsx'&&!all.some(r=>r.length))return toast(AIS.key?'No text was found in this file':'This is a scanned file. Add your Gemini key (AI assistant ⚙) so it can be read.');
     if(missed)note=missed+' page(s) could not be read as text'+(kind==='docx'?', so they are in the file as pictures.':'.')+(AIS.key?'':' Add your Gemini key to read scanned pages.');
     blob=kind==='xlsx'?await dxXlsx(all):await dxDocx(all,false)}
   const file=name+'.'+ext;if(ext==='pdf')return pdfPreview(blob,file,name);
-  outSheet(blob,file);if(note)toast(note)}
+  outSheet([new File([blob],file,{type:blob.type})],{studio:true});if(note)toast(note)}
  catch(e){console.error(e);toast((e&&e.message)||'Could not make the file')}}
 
 /* ---------- move and resize on the page with a finger ---------- */

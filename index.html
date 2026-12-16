@@ -1059,7 +1059,7 @@ function peGo(n){PE.spread=false;PE.pg=Math.max(0,Math.min(PE.pages.length-1,n))
 function peShut(){const o=$('pedit');if(o)o.remove();document.body.style.overflow='';PE=null}
 function peClose(){if(PE&&PE.free){pdfSave(true);return peShut()}if(PE&&PE.hist.length&&!PE.saved&&!confirm('Close without keeping your changes?'))return;peShut()}
 function peKeep(){const f=PE.keep,m=PE.keepLabel&&PE.keepLabel.includes('sample')?'Sample saved. Every month will follow this pattern.':'Changes saved';f(PE.pages);PE.saved=true;peShut();stuRedraw();toast(m)}
-function pePdfBlob(pages){return rpPdfBuild(pages.map(P=>{const c=document.createElement('canvas');c.width=P.img.width;c.height=P.img.height;peDraw(c,P,false);const bin=atob(c.toDataURL('image/jpeg',.92).split(',')[1]),a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);return{data:a,w:c.width,h:c.height,wpt:P.wpt,hpt:P.hpt}}))}
+function pePdfBlob(pages){const min=pages.length<=15?2480:pages.length<=40?1860:0;return rpPdfBuild(pages.map(P=>{const c=document.createElement('canvas');c.width=Math.max(P.img.width,min);c.height=Math.round(P.img.height*c.width/P.img.width);peDraw(c,P,false);const bin=atob(c.toDataURL('image/jpeg',.92).split(',')[1]),a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);const out={data:a,w:c.width,h:c.height,wpt:P.wpt,hpt:P.hpt};c.width=c.height=1;return out}))}
 function pePdf(){if(!PE.free&&!confirm('Final check: are the details right, and is the customer name, signature and stamp blank on every page?'))return;try{const state=PE,keep=PE.keep,pages=PE.pages,title=PE.pdf.replace(/[\\/:*?"<>|]/g,' ');if(keep)keep(pages);if(PE.free)pdfSave(true);PE.saved=true;const blob=pePdfBlob(pages),report=!!PE.report;peShut();stuRedraw();
  pdfPreview(blob,title+'.pdf',title,()=>{PE=state;document.body.style.overflow='hidden';peShow()},k=>pePdfBlob(k?pages.filter((_,i)=>k.includes(i+1)):pages),report?pages.map(p=>p.label):null)}catch(e){console.error(e);toast('Could not create the PDF')}}
 /* ---- tell the AI what is wrong on the open page ---- */
@@ -1827,7 +1827,7 @@ async function arcBlob(id){const r=await IDB.get('arc:'+id);return r?new Blob([r
 async function arcView(id){const x=arcList().find(q=>q.id===id),b=x&&await arcBlob(id);if(!b)return toast('This file is not on this phone. Import it again.');await pdfPreview(b,x.name.replace(/[\\/:*?"<>|]/g,' ')+'.pdf',x.name)}
 function arcMenu(id){const x=arcList().find(q=>q.id===id);if(!x)return;STU.am=id;stuSheet(`<h3 style="overflow-wrap:anywhere">${esc(x.name)}</h3><div class="grid gap-2"><button class="btn btn-a stugo" onclick="stuSheetX();arcView('${id}')">👁 View</button><button class="btn" onclick="arcShare('${id}')">📤 Share / Download</button><button class="btn" onclick="arcEdit('${id}','name')">✎ Rename</button><button class="btn" onclick="arcEdit('${id}','tag')">🏷 Tag${x.tag?' · '+esc(x.tag):''}</button><button class="btn" onclick="arcEdit('${id}','note')">📝 Note</button><button class="btn" style="color:#b91c1c" onclick="arcDel('${id}')">🗑 Delete</button></div>`)}
 function arcEdit(id,k){const x=arcList().find(q=>q.id===id);if(!x)return;const lab={name:'Name',tag:'Tag (e.g. a month, or Scale)',note:'Note'}[k],v=prompt(lab,x[k]||'');if(v===null)return;const t=stuStr(v).slice(0,k==='note'?200:80);if(k==='name'&&!t)return;x[k]=t;save();stuSheetX();stuRedraw()}
-async function arcShare(id){const x=arcList().find(q=>q.id===id),b=x&&await arcBlob(id);if(!b)return toast('This file is not on this phone');stuSheetX();const f=new File([b],x.name.replace(/[\\/:*?"<>|]/g,' ')+'.pdf',{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==='AbortError')return}}saveBlob(f,f.name)}
+async function arcShare(id){const x=arcList().find(q=>q.id===id),b=x&&await arcBlob(id);if(!b)return toast('This file is not on this phone');stuSheetX();outSheet([new File([b],x.name.replace(/[\\/:*?"<>|]/g,' ')+'.pdf',{type:'application/pdf'})])}
 async function arcDel(id){const x=arcList().find(q=>q.id===id);if(!x)return;if(!await stuConfirm('Delete this saved report?','<b>'+esc(x.name)+'</b><br>'+(x.np?x.np+' pages · ':'')+arcSize(x.size||0)+'<br>It is removed from this phone. Share it first if you need a copy.','Delete',1))return;const d=stuD();d.arch=d.arch.filter(q=>q.id!==id);await IDB.set('arc:'+id,null);ARC_TH.delete(id);save();stuSheetX();stuRedraw();toast('Deleted')}
 /* ---- copy a change to other reports: choose which ---- */
 const STU_OWN=['machine','brand','model','serial','mach','loc','location'];
@@ -2103,16 +2103,37 @@ async function needPdf(){if(window.html2pdf)return true;try{await new Promise((r
 /* one place for every finished file: send it, put it in a phone folder, or keep it in the app */
 let OUT=null;
 const outCan=f=>{try{return!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){return false}};
-function outSheet(blob,name){const file=new File([blob],name,{type:blob.type}),pdf=/\.pdf$/i.test(name),send=outCan(file),pick=!!window.showSaveFilePicker;OUT={blob,name,file};
+function outSheet(files,src){if(!Array.isArray(files))files=[new File([files],src,{type:files.type})],src=null;
+ const f=files[0],ext=f.name.split('.').pop().toLowerCase();
+ /* a PDF remembers itself, so the other formats can always be made from it */
+ if(!src&&ext==='pdf')src={pdf:f};
+ const send=(()=>{try{return!!(navigator.canShare&&navigator.canShare({files}))}catch(e){return false}})(),pick=files.length===1&&!!window.showSaveFilePicker;OUT={files,src};
  const t=(ic,a,d,fn,cls)=>`<button class="dxt ${cls||''}" onclick="${fn}"><i style="font-style:normal;font-size:20px">${ic}</i><span><b>${a}</b><small>${d}</small></span></button>`;
- stuSheet(`<h3>Your file is ready</h3><div class="dxsheet"><div class="dxnote" style="overflow-wrap:anywhere"><b>${esc(name)}</b> · ${Math.max(1,Math.round(blob.size/1024))} KB</div>
- ${send?t('📤','WhatsApp, email, Drive…','Your phone shows the apps',"outSend()",'main'):`<div class="dxnote">This phone’s browser cannot send this kind of file straight to WhatsApp. Save it first, then attach it there.</div>`}
+ const kind={pdf:'pdf',docx:'docx',xlsx:'xlsx',jpg:'jpg'}[ext],kb=Math.round(files.reduce((n,q)=>n+q.size,0)/1024);
+ const fmt=src&&!SHARE?`<div class="dxseg">${[['pdf','PDF'],['docx','Word'],['xlsx','Excel'],['jpg','Picture']].map(([k,l])=>`<button class="${k===kind?'on':''}" onclick="outFmt('${k}')">${l}</button>`).join('')}</div>`:'';
+ stuSheet(`<h3>Your file is ready</h3><div class="dxsheet">${fmt}<div class="dxnote" style="overflow-wrap:anywhere"><b>${esc(f.name)}</b>${files.length>1?' + '+(files.length-1)+' more':''} · ${kb>1023?(kb/1024).toFixed(1)+' MB':Math.max(1,kb)+' KB'}</div>
+ ${send?t('📤','WhatsApp, email, Drive…',ext==='jpg'?'In WhatsApp tap HD, or send as Document':'Your phone shows the apps',"outSend()",'main'):`<div class="dxnote">This phone’s browser cannot send this kind of file straight to WhatsApp. Save it first, then attach it there.</div>`}
  ${t('📁',pick?'Save in a folder':'Save to phone',pick?'You choose the folder and name':'It goes to the Downloads folder',"outSave()",send?'':'main')}
- ${pdf&&!SHARE&&rpP()?t('🗂','Keep in the app','Find it later in your saved reports',"outKeep()"):''}</div>`);$('sturp').style.zIndex=100002}
-async function outSend(){const o=OUT;try{await navigator.share({files:[o.file]});stuSheetX()}catch(e){if(e&&e.name!=='AbortError'){toast('Sending did not open. Use “Save”, then attach the file.')}}}
-async function outSave(){const o=OUT;if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:o.name}),w=await h.createWritable();await w.write(o.blob);await w.close();stuSheetX();return toast('Saved in your folder')}catch(e){if(e&&e.name==='AbortError')return}}
- saveBlob(o.blob,o.name);stuSheetX();toast('Saved in Downloads: '+o.name)}
-async function outKeep(){try{await arcSaveOne(OUT.blob,OUT.name.replace(/\.pdf$/i,''),'pdf',0);stuSheetX();toast('Kept in the app')}catch(e){toast('Could not keep it. Save it to the phone instead.')}}
+ ${ext==='pdf'&&!SHARE&&rpP()?t('🗂','Keep in the app','Find it later in your saved reports',"outKeep()"):''}</div>`);$('sturp').style.zIndex=100002}
+async function outSend(){try{await navigator.share({files:OUT.files});stuSheetX()}catch(e){if(e&&e.name!=='AbortError')toast('Sending did not open. Use “Save”, then attach the file.')}}
+async function outSave(){const l=OUT.files;if(l.length===1&&window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:l[0].name}),w=await h.createWritable();await w.write(l[0]);await w.close();stuSheetX();return toast('Saved in your folder')}catch(e){if(e&&e.name==='AbortError')return}}
+ for(const f of l){saveBlob(f,f.name);if(l.length>1)await new Promise(r=>setTimeout(r,350))}stuSheetX();toast('Saved in Downloads')}
+async function outKeep(){try{const f=OUT.files[0];await arcSaveOne(f,f.name.replace(/\.pdf$/i,''),'pdf',0);stuSheetX();toast('Kept in the app')}catch(e){toast('Could not keep it. Save it to the phone instead.')}}
+/* the same report as Word, Excel or pictures. A file from the studio is made again from its pages; any other PDF is read back */
+async function outFmt(kind){const src=OUT.src,now=OUT.files[0].name.split('.').pop().toLowerCase();if(kind===now||!src)return;
+ if(src.studio){stuSheetX();if(kind==='pdf'){pdfPvClose();return dxOut('pdf')}return dxOut(kind)}
+ if(kind==='pdf'){stuSheetX();return outSheet([src.pdf],src)}
+ if(!dxAllowed())return;stuSheetX();
+ const wait=document.createElement('div');wait.style.cssText='position:fixed;inset:0;z-index:100003;background:rgba(2,6,23,.8);color:#fff;display:flex;align-items:center;justify-content:center;font:700 16px system-ui';wait.textContent='Preparing the file…';document.body.appendChild(wait);
+ const was=PE,logo=DX.logo,name=src.pdf.name.replace(/\.pdf$/i,'');
+ try{const pages=await dxPages([src.pdf]);
+  if(kind==='jpg'){const l=pages.map((P,i)=>new File([dxBytes(P.src)],name+(pages.length>1?' - page '+(i+1):'')+'.jpg',{type:'image/jpeg'}));return outSheet(l,src)}
+  PE={pages};DX.logo=false;let blob,note='';
+  if(kind==='docx'){const{all,missed}=await dxRowsAll();blob=await dxDocx(all,false);if(missed)note='Some pages are in Word as pictures.'+(AIS.key?'':' Add your Gemini key to get editable text.')}
+  else{const{all}=await dxRowsAll();if(!all.some(r=>r.length))return toast(AIS.key?'No text was found in this file':'Add your Gemini key (AI assistant ⚙) so the pages can be read into Excel.');blob=await dxXlsx(all)}
+  outSheet([new File([blob],name+'.'+kind,{type:blob.type})],src);if(note)toast(note)}
+ catch(e){console.error(e);toast((e&&e.message)||'Could not make the file')}
+ finally{PE=was;DX.logo=logo;wait.remove()}}
 /* One preview for every PDF: shows the real finished PDF first. Share or Download only after the person has looked at it. */
 async function needPdfJs(){if(window.pdfjsLib)return true;try{await new Promise((res,rej)=>{const t=document.createElement('script');t.src='pdf.min.js';t.onload=res;t.onerror=rej;document.head.appendChild(t)});pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js'}catch(e){}return !!window.pdfjsLib}
 function pdfPvClose(){const e=$('pvw');if(e)e.remove();document.body.style.overflow=''}
@@ -2126,7 +2147,7 @@ async function pdfPreview(blob,name,title,back,re,labels){pdfPvClose();let cur=b
  const pvName=()=>{let v=($('pvfn')&&$('pvfn').value||'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim().replace(/\.pdf$/i,'').trim();return (v||String(name).replace(/\.pdf$/i,''))+'.pdf'};
  if($('pvsg'))$('pvsg').onclick=()=>{if(PVB)return toast('Updating pages… wait a moment');dxSignPdf(cur,pvName())};
  $('pvk').onclick=()=>{pdfPvClose();if(back)back()};
- let PVB=false;$('pvs').onclick=()=>{if(PVB)return toast('Updating pages… wait a moment');outSheet(cur,pvName())};
+ let PVB=false;$('pvs').onclick=()=>{if(PVB)return toast('Updating pages… wait a moment');const f=new File([cur],pvName(),{type:'application/pdf'});outSheet([f],PE&&PE.free?{studio:true}:null)};
  let pvT=null,pvN=0;const pvSel=()=>{const bx=[...document.querySelectorAll('#pvb input[data-pg]')];let keep=bx.filter(x=>x.checked).map(x=>+x.dataset.pg);if(!keep.length){const f=bx.find(x=>document.activeElement===x)||bx[0];f.checked=true;toast('Keep at least one page');keep=bx.filter(x=>x.checked).map(x=>+x.dataset.pg)}bx.forEach(x=>{const c=document.querySelector('#pvb canvas[data-pg="'+x.dataset.pg+'"]');if(c)c.style.opacity=x.checked?1:.3});$('pvn').textContent=keep.length===bx.length?bx.length+' pages':keep.length+' of '+bx.length+' pages selected';clearTimeout(pvT);PVB=true;pvT=setTimeout(async()=>{const my=++pvN;try{const nb=await re(keep.length===bx.length?null:keep);if(my===pvN&&$('pvw'))cur=nb}catch(e){toast('Could not update pages')}if(my===pvN)PVB=false},500)};
  const ok=await needPdfJs();const box=$('pvb');if(!box)return;
  if(!ok){$('pvl').innerHTML='Preview could not load (internet needed the first time).<br>You can still Download or Share the PDF.';return}
@@ -2603,7 +2624,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v194';
+const AZV='v195';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -3101,7 +3122,9 @@ async function logoData(){if(LOGO!==null)return LOGO;try{const r=await fetch('ic
 /* the AZ logo + name at the top of every page, inside the page margin */
 function logoApply(pdf,img){const n=pdf.internal.getNumberOfPages();
  for(let i=1;i<=n;i++){pdf.setPage(i);pdf.addImage(img,'PNG',8,1.4,6.4,6.4);pdf.setFont('helvetica','bold');pdf.setFontSize(8.5);pdf.setTextColor(20,32,46);pdf.text('AZ OpsBook',16,4.6);pdf.setFont('helvetica','normal');pdf.setFontSize(6.5);pdf.setTextColor(100,116,139);pdf.text('by Ali Zafar',16,7.2)}}
-async function pdfRender(w,opt,wm,keep){let j=html2pdf().set(opt).from(w);const img=wm?await logoData():null;if(img||keep)j=j.toPdf().get('pdf').then(pdf=>{if(img)logoApply(pdf,img);if(keep&&keep.length){const n=pdf.internal.getNumberOfPages();for(let i=n;i>=1;i--)if(!keep.includes(i)&&pdf.internal.getNumberOfPages()>1)pdf.deletePage(i)}});return j.outputPdf('blob')}
+/* as sharp as the phone can draw: up to 3.2x for short reports, never below the old 2x */
+async function pdfRender(w,opt,wm,keep){const W=opt.html2canvas.width,probe=w.cloneNode(true),box=document.createElement('div');box.style.cssText='position:fixed;left:-20000px;top:0;width:'+W+'px';box.appendChild(probe);document.body.appendChild(box);const H=probe.scrollHeight||W*1.5;box.remove();
+ const scale=Math.max(2,Math.min(3.2,Math.sqrt(48e6/(W*H)),30000/H));opt={...opt,image:{type:'jpeg',quality:.95},html2canvas:{...opt.html2canvas,scale}};let j=html2pdf().set(opt).from(w);const img=wm?await logoData():null;if(img||keep)j=j.toPdf().get('pdf').then(pdf=>{if(img)logoApply(pdf,img);if(keep&&keep.length){const n=pdf.internal.getNumberOfPages();for(let i=n;i>=1;i--)if(!keep.includes(i)&&pdf.internal.getNumberOfPages()>1)pdf.deletePage(i)}});return j.outputPdf('blob')}
 /* photos: walk every embedded image in an object */
 const isImg=v=>typeof v==='string'&&v.startsWith('data:image');
 function walkV(o,pred,fn){if(Array.isArray(o)){for(let i=o.length-1;i>=0;i--){const v=o[i];if(pred(v)){const r=fn(v);if(r===''||r==null)o.splice(i,1);else o[i]=r}else if(v&&typeof v==='object')walkV(v,pred,fn)}}
