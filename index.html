@@ -598,6 +598,7 @@ function editMachine(sid,mid,lid){DSC.res=null;DSC.err='';DSC.busy=false;FA.msgs
 function saveMachine(){if(DSC.busy||NP.busy){toast('Photos are still being read — wait, then press Save');return}
  /* Save also takes whatever is still waiting in a photo result card, so nothing that was read is lost */
  if(DSC.res)dsUse();if(NP.res)npUse();
+ {const sn=nsn(D.serial),o=sn&&!find('machine',D.id)&&allMachines().find(x=>nsn(x.m.serial)===sn);if(o&&!confirm('A machine with this serial number already exists: '+o.m.name+' ('+o.l.name+').\n\nAdd it as a second machine anyway?'))return}
  if(!D.name.trim()){toast('Machine name is required');return}
  const f=find('location',DL);if(!f){toast('Location not found');return}
  const ex=(D.exact||'').trim();delete D.exact;D.upd=Date.now();const nm=ex||'General';
@@ -2518,7 +2519,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v185';
+const AZV='v186';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -2556,7 +2557,7 @@ function minAI(){AIW.open=false;try{sessionStorage.setItem('az_aiopen','0')}catc
 function aiScope(){if(AIW.scope!=='auto')return AIW.scope;if(R.v==='ot')return 'ot';if(R.v==='location')return 'l:'+R.id;if(R.v==='project')return 'p:'+R.id;if(R.v==='sub'||R.v==='machine'){const f=find(R.v,R.id);if(f&&f.l)return 'l:'+f.l.id}return 'all'}
 function aiScopeList(){const L=[['auto','Current page'],['all','Everything'],['ot','⏱ Overtime sheets only']];S.projects.forEach(p=>{L.push(['p:'+p.id,'Project: '+p.name]);p.locations.forEach(l=>L.push(['l:'+l.id,'Location: '+p.name+' › '+l.name]))});return L}
 function aiMachines(){const out=[],q=aiScope();if(q==='ot')return out;S.projects.forEach(p=>p.locations.forEach(l=>l.subs.forEach(s=>s.machines.forEach(m=>{if(q==='all'||q==='p:'+p.id||q==='l:'+l.id)out.push({p,l,s,m})}))));return out}
-function aiCompact({l,s,m}){const o={id:m.id,name:m.name,category:m.cat,brand:m.brand,model:m.model,main_location:l.name,exact_location:subLbl(s),exact_spot:m.placement,status:m.status,notes:m.notes};if(AIS.serials||AIW.needSer)o.serial=m.serial;{const st=(m.stats||[]).slice().sort((a,b)=>a.d<b.d?-1:1);if(st.length)o.last_reading=st[st.length-1]}
+function aiCompact({l,s,m}){const det=Object.fromEntries(Object.entries(m.spec||{}).filter(([k,v])=>v));const o={id:m.id,...(Object.keys(det).length?{details:det}:{}),name:m.name,category:m.cat,brand:m.brand,model:m.model,main_location:l.name,exact_location:subLbl(s),exact_spot:m.placement,status:m.status,notes:m.notes};if(AIS.serials||AIW.needSer)o.serial=m.serial;{const st=(m.stats||[]).slice().sort((a,b)=>a.d<b.d?-1:1);if(st.length)o.last_reading=st[st.length-1]}
  o.ethernet_port=m.eth.avail;o.ethernet_internet=m.eth.net;o.ups=m.ups.present==='Yes'?[m.ups.brand,m.ups.model].filter(Boolean).join(' ')||'Yes':'No';return o}
 const aiEsc=t=>esc(t).replace(/\n/g,'<br>');
 function drawAIW(){const w=$('aip'),f=document.querySelector('.aif');if(!w)return;w.classList.toggle('on',AIW.open);if(f)f.style.display=AIW.open&&window.innerWidth<=640?'none':'grid';
@@ -2599,20 +2600,39 @@ function aiItemHTML0(c,mem){if(c.a==='pdel')return `<b style="color:#b91c1c">�
  if(c.a==='stat')return `<b>📊 ${esc(c.name)}</b> <span class="aisub">${esc(c.where)}</span><br><span class="aisub">Counter on ${esc(c.d)}: <b>${esc(String(c.c))}</b>${c.prev?' (previous '+esc(String(c.prev.c))+' on '+esc(c.prev.d)+(c.c<c.prev.c?' — ⚠ lower than before!':'')+')':' (first reading)'}</span>`;
  if(c.a==='add')return `<b>➕ New machine: ${esc(c.name)}</b><br><span class="aisub">${esc([c.cat,[c.brand,c.model].filter(Boolean).join(' '),c.serial&&'S/N '+c.serial].filter(Boolean).join(' · '))}<br>📍 ${esc(c.where)}</span>`;
  if(c.a==='photo'){const f=mem[c.att-1];return `${f&&f.url?`<img class="aith" src="${f.url}">`:'<span class="aisub">(photo no longer in memory — send it again)</span>'}<b>📷 ${esc(c.name)}</b><br><span class="aisub">→ ${esc(c.secL)} photos · ${esc(c.where)}</span>`}
- return `<b>${esc(c.name)}</b> <span class="aisub">${esc(c.where)}</span><br><span class="aisub">${esc(({notes_append:'Add to notes',notes:'Notes',placement:'Exact spot',location:'Exact location',cat:'Category','eth.avail':'Ethernet port','eth.net':'Internet','ups.present':'UPS','ups.brand':'UPS brand','ups.model':'UPS model','ups.serial':'UPS serial','ups.condition':'UPS condition','hdd.has':'Hard disk','hdd.total':'Disk total (GB)','hdd.free':'Disk free (GB)','belt.has':'Conveyor belt','belt.length':'Belt length','belt.width':'Belt width','belt.unit':'Belt unit'})[c.field]||c.field)}:</span> <s style="color:#94a3b8">${esc(c.old||'—')}</s> → <b>${esc(c.val)}</b>`}
+ return `<b>${esc(c.name)}</b> <span class="aisub">${esc(c.where)}</span><br><span class="aisub">${esc(({notes_append:'Add to notes',notes:'Notes',placement:'Exact spot',location:'Exact location',cat:'Category','eth.avail':'Ethernet port','eth.net':'Internet','ups.present':'UPS','ups.brand':'UPS brand','ups.model':'UPS model','ups.serial':'UPS serial','ups.condition':'UPS condition','hdd.has':'Hard disk','hdd.total':'Disk total (GB)','hdd.free':'Disk free (GB)','belt.has':'Conveyor belt','belt.length':'Belt length','belt.width':'Belt width','belt.unit':'Belt unit'})[c.field]||c.lbl||c.field)}:</span> <s style="color:#94a3b8">${esc(c.old||'—')}</s> → <b>${esc(c.val)}</b>`}
 function aiTog(id,i,v){const m=AIH.find(x=>x.id===id);if(!m)return;const s=new Set(m.res.pick);v?s.add(i):s.delete(i);m.res.pick=[...s];aiHSave();drawAIMsgs()}
 function aiAll(id,v){const m=AIH.find(x=>x.id===id);if(!m)return;m.res.pick=v?m.res.items.map((_,i)=>i):[];aiHSave();drawAIMsgs()}
 function aiDismiss(id){const m=AIH.find(x=>x.id===id);if(m){m.res.state='dismissed';aiHSave();drawAIMsgs();updAIBadge()}}
 /* ---- attachments ---- */
 function drawAIAtt(){const b=$('aiatt');if(!b)return;b.innerHTML=AIW.files.map((f,i)=>`<span class="aichipf">${f.url?`<img src="${f.url}">`:'📄'}<span>${esc(f.name.length>18?f.name.slice(0,16)+'…':f.name)}</span><button onclick="AIW.files.splice(${i},1);drawAIAtt()" aria-label="Remove">✕</button></span>`).join('')}
-async function aiPick(e){const fs=[...e.target.files];e.target.value='';for(const f of fs){if(AIW.files.length>=8){toast('Up to 8 attachments');break}
+async function aiPick(e){const fs=[...e.target.files];e.target.value='';for(const f of fs){if(AIW.files.length>=20){toast('Up to 20 attachments');break}
   try{const n=f.name.toLowerCase();
-   if(f.type.startsWith('image/')){const url=await compress(f,1100,.75);AIW.files.push({name:f.name,kind:'image',mime:'image/jpeg',data:url.split(',')[1],url})}
+   if(f.type.startsWith('image/')){const url=await compress(f,1600,.85);AIW.files.push({name:f.name,kind:'image',mime:'image/jpeg',data:url.split(',')[1],url})}
    else if(f.type==='application/pdf'||n.endsWith('.pdf')){if(f.size>12e6){toast('PDF is too big (max 12 MB)');continue}const buf=new Uint8Array(await f.arrayBuffer());let bin='';for(let i=0;i<buf.length;i+=8192)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+8192));AIW.files.push({name:f.name,kind:'pdf',mime:'application/pdf',data:btoa(bin)})}
    else if(/\.(csv|txt)$/.test(n)){AIW.files.push({name:f.name,kind:'text',text:(await f.text()).slice(0,80000)})}
    else if(/\.(docx|xlsx)$/.test(n)){const T=await readTables(f);const t=T.map(tb=>(tb.title?'['+tb.title+']\n':'')+tb.map(r=>r.join(' | ')).join('\n')).join('\n\n').slice(0,80000);AIW.files.push({name:f.name,kind:'text',text:t})}
    else toast('This file type is not supported')}catch(x){toast('Could not read '+f.name)}}
  drawAIAtt()}
+/* ---------- photos given to the assistant: make or complete a whole machine file ---------- */
+function aiFillFits(cmd){const f=AIW.files.filter(x=>!x.voice);return f.length>0&&f.every(x=>x.kind==='image')&&aiScope()!=='ot'&&!/over\s?-?time|\bot\b|statistic|\bstats\b|counter|reading|ریڈنگ|قراءة|عداد/i.test(cmd)}
+function aiFillAsk(cmd){const all=allMachines(),locs=[];S.projects.forEach(p=>p.locations.forEach(l=>locs.push({p,l})));
+ if(!locs.length){toast('Add a project and a main location first');return}
+ const n=nrm(cmd),sc=aiScope();
+ const hit=all.find(x=>x.m.serial&&nrm(x.m.serial).length>=3&&n.includes(nrm(x.m.serial)))||all.find(x=>nrm(x.m.name).length>3&&n.includes(nrm(x.m.name)));
+ const at=locs.find(x=>nrm(x.l.name)&&n.includes(nrm(x.l.name)))||locs.find(x=>sc==='l:'+x.l.id)||locs[0];
+ const sel=hit?'m:'+hit.m.id:'n:'+at.l.id;
+ const opt=(v,t)=>`<option value="${v}" ${v===sel?'selected':''}>${esc(t)}</option>`;
+ modal('✨ Machine file from photos',`<div class="grid gap-3"><div class="flex flex-wrap gap-2">${AIW.files.filter(x=>x.kind==='image').map(x=>`<img src="${x.url}" class="h-16 w-20 object-cover rounded-lg border">`).join('')}</div>
+ <label class="block"><span class="lb">Which machine are these photos for?</span><select class="in" id="aift"><optgroup label="Add a new machine">${locs.map(x=>opt('n:'+x.l.id,'➕ New machine — '+x.l.name+' ('+x.p.name+')')).join('')}</optgroup>${all.length?`<optgroup label="Complete or edit an existing machine">${all.map(x=>opt('m:'+x.m.id,x.m.name+(x.m.serial?' · '+x.m.serial:'')+' — '+x.l.name)).join('')}</optgroup>`:''}</select></label>
+ <button class="btn btn-p" onclick="aiFillGo()">Read photos and fill the file</button><button class="btn" onclick="closeModal();AIW.skipFill=true;aiSend()">Something else — just ask the assistant</button>
+ <div class="text-xs text-slate-500">You check every value in the machine form before you press Save.</div></div>`)}
+async function aiFillGo(){const el=$('aift');if(!el)return;const[k,id]=[el.value.slice(0,1),el.value.slice(2)];
+ const imgs=AIW.files.filter(x=>x.kind==='image'),said=(($('aiin')||{}).value||'').trim();if(!imgs.length){closeModal();return}
+ const blobs=[];for(const f of imgs)blobs.push(await (await fetch(f.url)).blob());
+ AIW.files=[];const inp=$('aiin');if(inp){inp.value='';aiGrow(inp)}
+ AIH.push({id:uid(),role:'user',text:said||'📷 '+imgs.length+' photo'+(imgs.length===1?'':'s'),files:imgs.map(f=>f.name)},{id:uid(),role:'ai',text:'I opened the machine file and I am reading your photos there. Check the values, then press Save.'});aiHSave();drawAIAtt();drawAIMsgs();
+ closeModal();minAI();if(k==='m')editMachine(null,id);else editMachine(null,null,id);await dsRun(blobs)}
 /* ---- ask ---- */
 function aiSendBtn(){if(AIW.busy){if(AIW.ac)AIW.ac.abort();return}aiSend()}
 function aiSpeakTog(){AIW.speak=!AIW.speak;try{localStorage.setItem('az_aispeak',AIW.speak?'1':'0')}catch(e){}if(!AIW.speak&&window.speechSynthesis)speechSynthesis.cancel();drawAIW();toast(AIW.speak?'Replies will be read aloud':'Reading aloud is off')}
@@ -2643,7 +2663,8 @@ async function aiToWav(blob){const ab=await blob.arrayBuffer();const ctx=new (wi
  for(let i=0;i<f.length;i++){const x=Math.max(-1,Math.min(1,f[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7FFF,true)}
  const u8=new Uint8Array(buf);let bin='';for(let i=0;i<u8.length;i+=8192)bin+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(bin)}
 async function aiSend(cmdO,filesO,onlyIds){if(AIW.busy)return;const inp=$('aiin');const cmd=(cmdO!=null?cmdO:(inp?inp.value:'')).trim();if(!AIS.key){AIW.cfg=true;drawAIW();toast('Add your Gemini key first');return}
- if(!cmd&&!AIW.files.length&&!onlyIds)return;let ms=aiMachines();if(onlyIds)ms=ms.filter(x=>onlyIds.includes(x.m.id));
+ if(!cmd&&!AIW.files.length&&!onlyIds)return;
+ if(!filesO&&!onlyIds&&!AIW.skipFill&&aiFillFits(cmd)){aiFillAsk(cmd);return}AIW.skipFill=false;let ms=aiMachines();if(onlyIds)ms=ms.filter(x=>onlyIds.includes(x.m.id));
  const otOnly=!onlyIds&&(aiScope()==='ot'||/over\s?-?time|overtym|\bot\b|اوور|اوفر|ٹائم|تايم|وقت اضافي|اضافي|نیا بندہ|نئے بندے|نئے لوگ|نیا شخص|شخص جديد|naya banda|naye bande|new person|new people|nayi entr|travel allowance|food allowance/i.test(cmd)&&!/serial|s\/n|counter|reading|statistic|stats|ریڈنگ|قراءة|عداد|سيريال|سیریل/i.test(cmd));if(otOnly)ms=[];if(ms.length>250){toast('Too many machines ('+ms.length+'). Choose one project or location.');return}
  AIW.needSer=/serial|s\/n|counter|reading|scan|stat|سيريال|سیریل|ریڈنگ|قراءة|عداد/i.test(cmd);const files=filesO||AIW.files.slice();const hasVoice=files.some(f=>f.voice);const hasFiles=files.some(f=>!f.voice);const um={id:uid(),role:'user',text:onlyIds?'▶ Continue ('+ms.length+' machines left)':(cmd||(hasVoice?'🎤 Voice message…':'(see attachment)')),files:files.filter(f=>!f.voice).map(f=>f.name)};AIH.push(um);aiHSave();AIW.last={cmd,files};AIW.files=[];if(inp&&cmdO==null){inp.value='';aiGrow(inp)}if(window.speechSynthesis)speechSynthesis.cancel();
  AIW.busy=true;AIW.ac=new AbortController();drawAIMsgs();drawAIAtt();const sb=$('aisendb');if(sb)sb.textContent='■';
@@ -2691,14 +2712,16 @@ Rules: if the user asks to check, show, list, count or find something, put the r
    const st=(f.m.stats||[]).slice().sort((x,y)=>x.d<y.d?-1:1);if(st.some(x=>x.d===d&&+x.c===n))return null;const prev=st.filter(x=>x.d<d).pop();
    return {a:'stat',id:c.id,d,c:n,prev:prev||null,name:f.m.name,where:f.l.name+(subLbl(f.s)?' › '+subLbl(f.s):''),ev,conf}}
   if(a==='photo'){const at=+c.attachment;if(!files[at-1]||files[at-1].kind!=='image')return 'photo: attachment '+c.attachment+' is not an image';if(!AISEC.includes(c.section))return 'photo: unknown section';return {a:'photo',id:c.id,att:at,section:c.section,secL:c.section==='machine'?'Machine':SECLBL[c.section],name:f.m.name,where:f.l.name+(subLbl(f.s)?' › '+subLbl(f.s):''),ev,conf}}
-  if(!AIF.includes(c.field)||c.value==null)return 'invalid field for '+f.m.name;const v=String(c.value);
+  const sf=String(c.field||'').startsWith('spec.')&&((CATS[f.m.cat]||{}).fields||[]).find(x=>'spec.'+x.k===c.field);if((!AIF.includes(c.field)&&!sf)||c.value==null)return 'invalid field for '+f.m.name;let v=String(c.value);
+  if(sf&&Array.isArray(sf.t)&&v){v=sf.t.find(o=>o.toLowerCase()===v.toLowerCase())||'';if(!v)return 'invalid value for '+sf.l}
   if(c.field==='status'&&!['Active','Maintenance','Faulty'].includes(v))return 'invalid status for '+f.m.name;if(c.field==='cat'&&!CATS[v])return 'invalid category for '+f.m.name;
   const get=k=>k==='notes_append'?f.m.notes:k==='location'?subLbl(f.s):k.includes('.')?getP(f.m,k):f.m[k];
   if(String(get(c.field)||'')===v)return null;
-  return {a:'set',id:c.id,field:c.field,val:v,old:String(get(c.field)||''),name:f.m.name,where:f.l.name+(subLbl(f.s)?' › '+subLbl(f.s):''),ev,conf}};
+  return {a:'set',id:c.id,field:c.field,lbl:sf?sf.l:'',val:v,old:String(get(c.field)||''),name:f.m.name,where:f.l.name+(subLbl(f.s)?' › '+subLbl(f.s):''),ev,conf}};
  const call=async(arr,first)=>{
   const od=otEns(S),dn=new Date(),td=dn.getFullYear()+'-'+otPad(dn.getMonth()+1)+'-'+otPad(dn.getDate());const dd=n=>{const x=new Date(dn);x.setDate(x.getDate()-n);return x.getFullYear()+'-'+otPad(x.getMonth()+1)+'-'+otPad(x.getDate())+' ('+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][x.getDay()]+')'};const ctx0='Today: '+dd(0)+'\nYesterday (kal / امس / کل): '+dd(1)+'\nDay before yesterday (parson / پرسوں / أول أمس): '+dd(2)+'\n3 days ago: '+dd(3)+'\nWhen the user says kal, parson, "2 din pehle" or similar about work already done (overtime, readings), it means these PAST dates. Work out weekdays (e.g. "last Friday") from Today.\nOvertime sheet month: '+od.month+'\nOvertime people: '+JSON.stringify(od.people.map(x=>x.name))+'\nOvertime entries in the sheet now ('+otPLbl(od.month)+'), per person: '+JSON.stringify(od.people.map(x=>({name:x.name,rows:otRows(x,od.month).slice(0,60).map(r=>({entry_id:r.id,date:r.d,project:r.proj||'',from:r.f||'',to:r.t||'',hours:r.h,holiday:!!r.hol,travel_from:r.tf||'',travel_to:r.tt||'',distance:r.dist||'',trips:r.trips==null?'':r.trips,food:r.food==null?'':r.food,maintenance:r.m||'',notes:r.n||''}))})))+'\nProjects used in overtime: '+JSON.stringify([...new Set(od.people.flatMap(x=>x.rows.map(r=>r.proj).filter(Boolean)))].slice(0,30))+'\n';
-  const ctx=ctx0+catsLine+'\nCurrent page/selection main locations: '+[...new Set(arr.map(x=>x.l.name))].join(', ')+(first?'':'\nDo NOT add new machines in this request.')+(otOnly?'':'\n\nMachines ('+arr.length+'):\n'+JSON.stringify(arr.map(aiCompact)));
+  const det=[...new Set(arr.map(x=>x.m.cat))].filter(c=>CATS[c]&&CATS[c].fields.length).map(c=>c+': '+CATS[c].fields.map(f=>'spec.'+f.k+' = '+f.l+(Array.isArray(f.t)?' ['+f.t.join(' | ')+']':'')).join('; ')).join('\n');
+  const ctx=ctx0+(det?'Category detail fields, also allowed as "field" in a set change for a machine of that category:\n'+det+'\n':'')+catsLine+'\nCurrent page/selection main locations: '+[...new Set(arr.map(x=>x.l.name))].join(', ')+(first?'':'\nDo NOT add new machines in this request.')+(otOnly?'':'\n\nMachines ('+arr.length+'):\n'+JSON.stringify(arr.map(aiCompact)));
   const parts=[{text:ctx+(otOnly?'\n\nThis is an OVERTIME-ONLY request: the user means the Overtime sheets. Work only with the Overtime people. Return only "person" (new people), "ot", "otdel" (remove entry) and "pdel" (remove person) changes (results/machine lists stay empty). Do not look at machines. Follow the instruction literally.':'')+'\n\nInstruction: '+instr}];
   if(hasFiles||(useVoice&&first))files.forEach((f,i)=>{if(f.voice&&!useVoice)return;parts.push({text:f.voice?'Attachment '+(i+1)+': the user\'s spoken instruction (audio)':'Attachment '+(i+1)+': '+f.name});if(f.kind==='text')parts.push({text:f.text});else parts.push({inlineData:{mimeType:f.mime,data:f.data}})});
   const body={systemInstruction:{parts:[{text:sys+extra}]},contents:[...hist,{role:'user',parts}],generationConfig:{responseMimeType:'application/json',temperature:0.1,maxOutputTokens:8192}};
@@ -2769,6 +2792,7 @@ async function aiApply(id){const am=AIH.find(x=>x.id===id);if(!am||!am.res)retur
   if(c.a==='stat'){const f=find('machine',c.id);if(!f)return;if(putReadings([[f.m,c.d,c.c]])){f.m.upd=Date.now();n++}return}
   if(c.a==='photo'){const f=find('machine',c.id),im=mem[c.att-1];if(!f||!im||!im.url)return;const m=f.m;if(c.section==='machine'){m.photos=m.photos||[];m.photos.push(im.url)}else{m.sp=m.sp||{};(m.sp[c.section]=m.sp[c.section]||[]).push(im.url)}m.upd=Date.now();n++;return}
   const f=find('machine',c.id);if(!f)return;const m=f.m;
+  if(c.field.startsWith('spec.')){m.spec=m.spec||{};m.specOn=m.specOn||{};m.specOn[c.field.slice(5)]=true}
   if(c.field==='notes_append')m.notes=(m.notes?m.notes+'\n':'')+c.val;
   else if(c.field==='location'){const nm=c.val.trim()||'General';let d=f.l.subs.find(x=>nrm(x.name)===nrm(nm));if(!d){d={id:uid(),name:nm,machines:[]};f.l.subs.push(d)}if(d!==f.s){f.s.machines=f.s.machines.filter(x=>x!==m);d.machines.push(m)}}
   else if(c.field==='cat'){m.cat=c.val;const ns=CATS[c.val].sec;m.sec=m.sec||{};Object.keys(ns).forEach(k=>m.sec[k]=m.sec[k]===true||ns[k])}
@@ -3021,7 +3045,8 @@ const DS_MAIN=[['name','Machine name'],['brand','Brand'],['model','Model number'
 const DS_FIX=[['ups.brand','UPS brand','ups'],['ups.model','UPS model','ups'],['ups.serial','UPS serial','ups'],['eth.ip','IP address','eth'],['eth.sub','Subnet mask','eth'],['eth.gw','Gateway','eth'],['eth.dns','DNS','eth'],['eth.mac','MAC address','eth'],['eth.port','Software / remote port','eth'],['hdd.total','Total disk size (GB)','hdd'],['hdd.free','Total free space (GB)','hdd'],['belt.length','Belt length','belt'],['belt.width','Belt width','belt'],['belt.tw','Tunnel width','belt'],['belt.th','Tunnel height','belt'],['belt.unit','Belt unit (mm, cm or inch)','belt']];
 const DS_KIND={front:'Front',left:'Left side',right:'Right side',back:'Back',top:'Top',nameplate:'Name plate / label',other:'Other'};
 const DS_PLACE={ups:'UPS photo',part:'Spare part photo',detail:'Category details photo',eth:'Network photo',hdd:'Hard disk photo',belt:'Belt photo'};
-async function dsScan(e){const files=[...(e.target.files||[])].slice(0,20);e.target.value='';if(!files.length||!D||DSC.busy)return;
+async function dsScan(e){const files=[...(e.target.files||[])].slice(0,20);e.target.value='';return dsRun(files)}
+async function dsRun(files){if(!files.length||!D||DSC.busy)return;
  if(!AIS.key){toast('Add your Gemini key first (open the AI assistant ⚙)');return}
  const tgt=D;DSC.busy=true;DSC.err='';DSC.res=null;refreshForm();
  const sig=()=>AbortSignal.timeout?AbortSignal.timeout(120000):undefined;
