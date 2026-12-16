@@ -865,7 +865,7 @@ function peDraw(c,P,marks){const x=c.getContext('2d'),W=c.width,H=c.height;x.dra
   if(o.chk){const bx=o.tx*W,by=o.ty*H,bw=o.w*W,bh=o.h*H;x.save();x.strokeStyle=o.ink;x.lineWidth=Math.max(1.8,Math.min(bw,bh)*.14);x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(bx+bw*.14,by+bh*.55);x.lineTo(bx+bw*.42,by+bh*.86);x.lineTo(bx+bw*.9,by+bh*.1);x.stroke();x.restore();return}
   const txt=String(o.text||'');if(!txt.trim())return;const sz=o.s*W,rtl=PE_RTL.test(txt);x.save();x.fillStyle=o.ink;x.textBaseline='alphabetic';x.direction=rtl?'rtl':'ltr';x.textAlign=rtl?'right':'left';x.font=peFontStr(o,W);x.translate(o.tx*W,o.ty*H);x.scale(o.sx||1,1);txt.split('\n').forEach((l,i)=>x.fillText(l,0,i*sz*1.25));x.restore()});
  if(marks&&PE.free){const s=P.ops.find(q=>q.id===PE.sel&&q.sig&&!q.lock);if(s){const b=peBox(P,s),r=Math.max(9,W*.014);x.save();x.fillStyle='#f59e0b';x.strokeStyle='#fff';x.lineWidth=r*.3;x.beginPath();x.arc((b.x+b.w)*W,(b.y+b.h)*H,r,0,7);x.fill();x.stroke();x.restore()}}
- if(marks)for(const o of P.ops.filter(q=>PE.sel==='*'?!q.sig&&!q.chk&&String(q.text||'').trim():q.id===PE.sel)){const b=peBox(P,o);x.save();x.strokeStyle='#d97706';x.lineWidth=Math.max(2,W/500);x.setLineDash([W/150,W/220]);x.strokeRect(b.x*W-3,b.y*H-3,b.w*W+6,b.h*H+6);x.restore()}}
+ if(marks)for(const o of P.ops.filter(q=>PE.sel==='*'?!q.sig&&!q.chk&&String(q.text||'').trim():q.id===PE.sel)){const b=peBox(P,o),off=PE.sel==='*'&&peOut(P,o);x.save();x.strokeStyle=off?'#94a3b8':'#d97706';x.lineWidth=Math.max(2,W/500);x.setLineDash([W/150,W/220]);x.strokeRect(b.x*W-3,b.y*H-3,b.w*W+6,b.h*H+6);x.restore()}}
 function pePaint(){const c=$('pec');if(!c||!PE)return;const P=peP();c.width=P.img.width;c.height=P.img.height;c.style.width=(PE.zoom*100)+'%';c.style.touchAction=PE.tool==='erase'||PE.tool==='copy'?'none':'auto';if(PE.free){clearTimeout(PE.timer);PE.timer=setTimeout(()=>pdfSave(true),900)}if(PE.orig)c.getContext('2d').drawImage(P.img,0,0,c.width,c.height);else peDraw(c,P,true);if(PE.list&&!PE.orig){const x=c.getContext('2d'),r=Math.max(9,c.width*.012);x.save();x.font='bold '+r*1.15+'px sans-serif';x.textAlign='center';x.textBaseline='middle';peRows().forEach((o,i)=>{const b=peBox(P,o);if(o.id===PE.hl){x.fillStyle='rgba(251,191,36,.35)';x.fillRect(b.x*c.width-3,b.y*c.height-3,b.w*c.width+6,b.h*c.height+6)}const cx=Math.max(r,b.x*c.width-r-2),cy=(b.y+b.h/2)*c.height;x.beginPath();x.arc(cx,cy,r,0,7);x.fillStyle='#d97706';x.fill();x.fillStyle='#fff';x.fillText(i+1,cx,cy)});x.restore()}}
 /* tick: put a mark in the form's square without covering anything */
 const PE_TICK=/^\s*[✓✔☑√]\s*$/;
@@ -904,6 +904,7 @@ function peAll(){const o=peSel(),c=peP();if(!o||!o.m)return;peSnapAll();let n=0;
 const peSame=(p,o)=>p.ops.find(q=>o.id[0]==='b'?q.id[0]==='b'&&q.k===o.k&&(q.d||0)===(o.d||0):q.id===o.id);
 function peSnapAll(){PE.hist.push({all:PE.pages.map(p=>JSON.stringify(p.ops))});if(PE.hist.length>80)PE.hist.shift()}
 function peTap(fx,fy){const P=peP();
+ if(PE.sel==='*')return peSkipTap(P,fx,fy);
  if(PE.tool==='tick')return peTickTap(P,fx,fy);
  if(PE.place==='sig'&&PE.free)return dxStampSig(P,fx,fy);
  if(PE.place){const type=PE.place,w=type==='sig'?.2:.22,h=type==='sig'?.055:.02;peSnapAll();const o=pePut(P,type,{x:Math.max(0,Math.min(1-w,fx-w/2)),y:Math.max(0,Math.min(1-h,fy-h/2)),w,h});PE.place='';PE.sel=o.id;PE.was={id:'',json:''};peShow();if(PE.pages.length>1)return peApply();return toast('Placed. Use the arrows to adjust.')}
@@ -926,7 +927,7 @@ function pePointer(c){let a=null;const at=e=>{const b=c.getBoundingClientRect();
  c.onpointerup=e=>{if(dr){const d=dr;dr=null;skip=Date.now();if(PE.sel!==d.o.id){PE.sel=d.o.id;peShow()}else if(d.moved)peNote();return}if(!a)return;const p=at(e),b={x:Math.min(a.x,p.x),y:Math.min(a.y,p.y),w:Math.abs(p.x-a.x),h:Math.abs(p.y-a.y)};a=null;if(b.w<.008||b.h<.004)return pePaint();if(PE.tool==='copy'){pePaint();return peCopyText(b)}peSnap();const o=peOp(b,'',rpRefSize(peP().img,peP().tx,b),true);peP().ops.push(o);PE.sel=o.id;peShow(true)};
  c.onclick=e=>{if(Date.now()-skip<500)return;if(PE.tool==='edit'||PE.tool==='tick'){const p=at(e);peTap(p.x,p.y)}}}
 /* editor toolbar icons */
-const PE_IC={edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',tick:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7.5 12.5 3 3 6-7"/>',erase:'<path d="m7 21-4-4a2 2 0 0 1 0-3L13 4a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H7Zm3-14 7 7M7 21h14"/>',copy:'<rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a1.5 1.5 0 0 1-1.5-1.5V4A1.5 1.5 0 0 1 4 2.500h9.5A1.5 1.500 0 0 1 15 4v1"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',all:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8.500 12.500l2.500 2.500 4.500-5.500"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',sign:'<path d="M3 17c3-1 4-11 7-11s-1 12 2 12 3-5 5-5 1 3 4 3M3 21h18"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.500-5.500 8-5.500s6.500 1.500 8 5.500"/>',undo:'<path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 12h-2"/>'};
+const PE_IC={image:'<rect x="3" y="5" width="18" height="14" rx="2.500"/><circle cx="8.500" cy="10" r="1.500"/><path d="m4 17 5-4 4 3 3-2 4 3"/>',edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',tick:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7.5 12.5 3 3 6-7"/>',erase:'<path d="m7 21-4-4a2 2 0 0 1 0-3L13 4a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H7Zm3-14 7 7M7 21h14"/>',copy:'<rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a1.5 1.5 0 0 1-1.5-1.5V4A1.5 1.5 0 0 1 4 2.500h9.5A1.5 1.500 0 0 1 15 4v1"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',all:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8.500 12.500l2.500 2.500 4.500-5.500"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',sign:'<path d="M3 17c3-1 4-11 7-11s-1 12 2 12 3-5 5-5 1 3 4 3M3 21h18"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.500-5.500 8-5.500s6.500 1.500 8 5.500"/>',undo:'<path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 12h-2"/>'};
 const peIc=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${PE_IC[k]}</svg>`;
 /* the panel under the page: a few tabs, so nothing has to be scrolled */
 const peB=(l,fn,on,t)=>`<button class="pbtn${on?' on':''}" ${t?`title="${t}" aria-label="${t}"`:''} onclick="${fn}">${l}</button>`;
@@ -938,7 +939,7 @@ const peInks=cur=>`<div class="pinks">${[['Black','#111111'],['Blue','#1a3a8a'],
 const peFonts=cur=>`<div class="pfonts">${[['','Print','Helvetica,Arial'],['serif','Serif','Times New Roman,serif'],['mono','Mono','Courier New,monospace'],['hand','Handwriting','AZHand,cursive']].concat(RP.fnt.mine?[['mine','My font','AZMine,cursive']]:[]).map(([v,l,f])=>`<button class="${(cur||'')===v?'on':''}" style="font-family:${f}" onclick="peFam('${v}')">${l}</button>`).join('')}</div>`;
 const peWidths=()=>`<div class="pgrid2">${peB('⇥⇤ Narrower','peWide(-1)')}${peB('⇤⇥ Wider','peWide(1)')}</div>`;
 function peAllPanel(n){const g=peGroup(),same=k=>{const v=[...new Set(g.map(x=>x.o[k]||''))];return v.length===1?v[0]:null};
- return `<div class="phd">All writing selected <span>${g.length}</span></div>${n>1?`<div class="ptabs">${[['This page',!PE.wide,'false'],['All '+n+' pages',!!PE.wide,'true']].map(([l,on,v])=>`<button class="${on?'on':''}" onclick="peWideScope(${v})">${l}</button>`).join('')}</div>`:''}
+ const out=PE.skip?PE.skip.size:0;return `<div class="phd">All writing selected <span>${g.length}</span></div><div class="dxnote" style="text-align:left">Tap any writing on the page to leave it out. Grey frame = left out.${out?` <button class="stulink" onclick="peSkipNone()">Select all again (${out} left out)</button>`:''}</div>${n>1?`<div class="ptabs">${[['This page',!PE.wide,'false'],['All '+n+' pages',!!PE.wide,'true']].map(([l,on,v])=>`<button class="${on?'on':''}" onclick="peWideScope(${v})">${l}</button>`).join('')}</div>`:''}
  ${peTabs([['move','Move',peArrows()+`<div class="pgrid2">${peB('⊹ Centre in box','peAlign(\'box\')',0,'Put each writing in the middle of its box')}${peB('▭ Sit on line','peAlign(\'line\')',0,'Put each writing on its printed line')}</div>`],['size','Size',`<div class="prow">${peSizeBox()}${peB('＝ Same size','peAllSame()')}${peB('<b>B</b> Bold','peBold()',g.length&&g.every(x=>x.o.bold))}</div>${peWidths()}`],['style','Style',peFonts(same('fam'))],['colour','Colour',peInks(same('ink'))]])}
  <div class="pacts2">${peB('🔒 Lock all','peLockAll(true)')}${peB('✓ Done','peSelAll()',1)}</div>`}
 function peSelPanel(s,P,n){if(s.lock)return `<div class="plock"><b>🔒 Locked</b><span dir="auto">${esc(s.chk?'Tick mark':s.sig?'Signature':String(s.text).slice(0,140))}</span><small>It cannot change until you unlock it.</small></div><div class="pacts2">${peB('🔓 Unlock','peLock(false)',1)}${peB('✕ Close','peDone()')}</div>`;
@@ -968,7 +969,7 @@ function peShow(focus){if(!RP.fnt.done)rpFonts().then(()=>{if(PE)peShow()});let 
  if(PE.free){o.classList.add('dx');o.innerHTML=dxTop(P)+pages+dxBottom(s,P,n)}
  else o.innerHTML=`<div style="background:linear-gradient(135deg,#14202e,#243b53);color:#fde68a;padding:10px 12px;display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><b class="truncate" style="display:block">✨ ${esc(PE.name)}</b><div class="truncate" style="font-size:11px;color:#cbd5e1">${esc(P.label||'')}</div></div><button class="phead" onclick="peUndo()">${peIc('undo')}<span>Undo</span></button><button class="phead" aria-label="Close" onclick="peClose()" style="font-size:18px">✕</button></div>
   <div class="pdock">${PE.sel?'':`<div class="pmodes">${tb('edit','Tap to edit',"peTool('edit')",PE.tool==='edit'&&!PE.list&&PE.sel!=='*'&&!PE.place)}${tb('tick','Tick',"peTool('tick')",PE.tool==='tick')}${tb('erase','Erase',"peTool('erase')",PE.tool==='erase')}${tb('copy','Copy text',"peTool('copy')",PE.tool==='copy')}</div>`}
-  <div class="pacts">${tb('list','Text list','peList()',PE.list)}${tb('all','Select all','peSelAll()',PE.sel==='*')}${tb('eye','Original','peOrig()',PE.orig,'Show the page as it was before changes')}${PE.report?tb('sign','Signature',"peStampAdd('sig')",PE.place==='sig')+tb('user','My name',"peStampAdd('rep')",PE.place==='rep'):''}</div></div>
+  <div class="pacts">${tb('list','Text list','peList()',PE.list)}${tb('all','Select all','peSelAll()',PE.sel==='*')}${tb('eye','Original','peOrig()',PE.orig,'Show the page as it was before changes')}${PE.report?tb('sign','Signature',"peStampAdd('sig')",PE.place==='sig')+tb('user','My name',"peStampAdd('rep')",PE.place==='rep')+tb('image','Sample','stuCmp()',false,'Compare with your sample report'):''}</div></div>
  ${pages}
  <div class="ppanel" data-sel="${PE.sel}" style="max-height:${PE.list?44:PE.sel?50:34}vh;overflow:auto;flex:none">
  ${PE.sel==='*'?peAllPanel(n):s?peSelPanel(s,P,n)
@@ -981,8 +982,16 @@ function peShow(focus){if(!RP.fnt.done)rpFonts().then(()=>{if(PE)peShow()});let 
 const peP=()=>PE.pages[PE.pg],peSel=()=>PE&&peP().ops.find(o=>o.id===PE.sel);
 const peSnap=()=>{PE.hist.push({pg:PE.pg,ops:JSON.stringify(peP().ops)});if(PE.hist.length>80)PE.hist.shift()};
 /* select all: one change for every writing, on this page or on all pages */
-const peGroup=()=>(PE.wide?PE.pages:[peP()]).flatMap(p=>p.ops.filter(o=>!o.lock&&!o.sig&&!o.chk&&String(o.text||'').trim()).map(o=>({o,p})));
-function peSelAll(){if(PE.sel==='*'){PE.sel=null}else{if(!peP().ops.some(o=>String(o.text||'').trim()&&!o.sig&&!o.chk))return toast('There is no new writing on this page yet');PE.sel='*';PE.place='';PE.tool='edit'}peShow()}
+const peOut=(p,o)=>!!(PE.skip&&PE.skip.has(PE.pages.indexOf(p)+':'+o.id));
+const peGroup=()=>(PE.wide?PE.pages:[peP()]).flatMap(p=>p.ops.filter(o=>!o.lock&&!o.sig&&!o.chk&&String(o.text||'').trim()&&!peOut(p,o)).map(o=>({o,p})));
+/* while all is selected, a tap on one writing leaves it out, a second tap takes it back */
+function peSkipTap(P,fx,fy){const pad=.012,hit=P.ops.filter(o=>!o.lock&&!o.sig&&!o.chk&&String(o.text||'').trim()).map(o=>({o,b:peBox(P,o)})).filter(({b})=>fx>=b.x-pad&&fx<=b.x+b.w+pad&&fy>=b.y-pad&&fy<=b.y+b.h+pad).sort((a,b)=>Math.hypot(a.b.x+a.b.w/2-fx,a.b.y+a.b.h/2-fy)-Math.hypot(b.b.x+b.b.w/2-fx,b.b.y+b.b.h/2-fy))[0];
+ if(!hit)return toast('Tap on a writing to leave it out');const k=PE.pg+':'+hit.o.id;PE.skip=PE.skip||new Set();const was=PE.skip.has(k);
+ /* with “all pages”, the same writing is left out on every page */
+ (PE.wide?PE.pages:[P]).forEach(p=>{const j=p===P?p.ops.indexOf(hit.o):peSameOp(p,hit.o);if(j<0)return;const key=PE.pages.indexOf(p)+':'+p.ops[j].id;was?PE.skip.delete(key):PE.skip.add(key)});
+ peShow();toast(was?'Selected again':'Left out')}
+function peSkipNone(){PE.skip=new Set();peShow()}
+function peSelAll(){PE.skip=new Set();if(PE.sel==='*'){PE.sel=null}else{if(!peP().ops.some(o=>String(o.text||'').trim()&&!o.sig&&!o.chk))return toast('There is no new writing on this page yet');PE.sel='*';PE.place='';PE.tool='edit'}peShow()}
 function peWideScope(v){PE.wide=v;peShow()}
 function peGroupDo(fn){const g=peGroup();if(!g.length)return;peSnapAll();g.forEach(x=>fn(x.o,x.p,g));peShow()}
 function peAllSame(){const g=peGroup(),v=g.map(x=>x.o.s).sort((a,b)=>a-b),m=v[v.length>>1];peGroupDo(o=>{o.s=m;o.sx=1})}
@@ -1417,6 +1426,47 @@ async function stuReview(cat,only){const set=stuSet(),run=stuRun();if(!set||STU.
   PE={name:only?'Check report':'Review file · '+list.length+' report'+(list.length>1?'s':'')+' · '+mLbl(run.month),pages,pg:0,tool:'edit',sel:null,ink:'#111111',zoom:1,hist:[],keep,pdf:title,report:true,keepLabel:'✓ Save changes'};peShow()}
  catch(e){console.error(e);STU.busy=false;STU.msg='';STU.err=e.message||'Could not make the review file';stuRedraw()}}
 const stuCheck=id=>stuReview('',id);
+/* ---- check against the sample: his original page above, the new one below, and what the AI read ---- */
+let CMP=null;
+const cmpInfo=()=>{const set=stuSet(),P=peP(),it=set&&set.items.find(x=>x.id===P.rid);if(!it)return null;const [from,n]=String(P.key).split(':'),i=from==='src'?+n:it.pages[Math.min(+n,it.pages.length-1)];return{set,P,it,i}};
+async function stuCmp(){const x=cmpInfo();if(!x)return toast('This page has no sample to compare with');const imgs=await rpImgs(x.set);if(!imgs||!await stuGoodImg(imgs[x.i])){await srcHeal(x.set)}
+ const a=await rpImgs(x.set),tx=((await IDB.get('rptx:'+x.set.id))||[])[x.i]||[];CMP={view:(CMP&&CMP.view)||'both',open:!!(CMP&&CMP.open),zoom:1,src:(a&&a[x.i])||'',text:tx.map(t=>String(t[4]||'')).join('').toLowerCase().replace(/\s+/g,'')};cmpShow()}
+function cmpShow(){const x=cmpInfo();if(!x||!CMP)return;let o=$('stucmp');if(!o){o=document.createElement('div');o.id='stucmp';o.style.cssText='position:fixed;inset:0;z-index:99994;background:#0f172a;display:flex;flex-direction:column;color:#14202e';document.body.appendChild(o)}
+ const c=document.createElement('canvas');c.width=x.P.img.width;c.height=x.P.img.height;peDraw(c,x.P,false);const out=c.toDataURL('image/jpeg',.9);c.width=c.height=1;
+ const pane=(t,src)=>`<div style="flex:1;min-height:0;display:flex;flex-direction:column"><div style="color:#fcd34d;font-weight:800;font-size:12px;padding:4px 10px">${t}</div><div class="cmpane" style="flex:1;min-height:0;overflow:auto;background:#334155">${src?`<img src="${src}" style="width:${CMP.zoom*100}%;max-width:none;display:block;background:#fff" alt="${t}">`:'<div style="color:#fff;padding:14px">No picture of this page on this phone. Add the same PDF again in the report list.</div>'}</div></div>`;
+ /* a value can be checked by itself only when the PDF has real text in it */
+ const mark=v=>!v?'<i style="color:#b45309">not read</i>':CMP.text.length<20?'':CMP.text.includes(v.toLowerCase().replace(/\s+/g,''))?'<i style="color:#047857">✓ same as sample</i>':'<i style="color:#b91c1c">⚠ not found in sample</i>';
+ const devs=stuDevs(x.it),here=[...new Set(x.it.boxes.filter(b=>b.pg===x.i).map(b=>b.d||0))],ds=here.length?here.sort((a,b)=>a-b):[0];
+ o.innerHTML=`<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:#fff"><button class="btn btn-s" onclick="cmpClose()">← Back</button><b style="flex:1;font-size:14px;text-align:center">Page ${PE.pg+1} of ${PE.pages.length}</b><button class="btn btn-s" onclick="cmpPage(-1)">‹</button><button class="btn btn-s" onclick="cmpPage(1)">›</button></div>
+ <div class="dxseg" style="margin:6px 10px">${[['sample','Sample'],['new','New'],['both','Both']].map(([k,l])=>`<button style="${CMP.view===k?'background:#f59e0b;color:#111;font-weight:800':''}" onclick="CMP.view='${k}';cmpShow()">${l}</button>`).join('')}<button onclick="CMP.zoom=CMP.zoom>1?1:2.4;cmpShow()">${CMP.zoom>1?'🔍 Fit':'🔍 Zoom'}</button></div>
+ ${CMP.view!=='new'?pane('YOUR SAMPLE (original)',CMP.src):''}${CMP.view!=='sample'?pane('NEW REPORT',out):''}
+ <details style="background:#fff;max-height:46vh;overflow:auto;padding:8px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom))" ${CMP.open?'open':''} ontoggle="CMP.open=this.open"><summary style="font-weight:800;padding:4px 0">What the AI read on this page · check or correct</summary>
+ <div class="dxnote" style="text-align:left">Correct a wrong reading here so it matches your sample. To write something new on the report, tap it on the page instead.</div>
+ ${ds.map(d=>`${devs.length>1?`<b style="display:block;margin-top:8px">Machine ${d+1}</b>`:''}${STU_DEV.map(k=>`<label style="display:block;margin-top:6px;font-size:12px;font-weight:700">${k[0].toUpperCase()+k.slice(1)} ${mark((devs[d]||{})[k])}<input class="in cmpin" data-d="${d}" data-k="${k}" value="${esc((devs[d]||{})[k]||'')}"></label>`).join('')}`).join('')}
+ <button class="btn btn-a w-full mt-2" onclick="cmpSave()">✓ Save my corrections</button>
+ <textarea id="cmpnote" class="in mt-2" rows="2" placeholder="Optional: tell me what is wrong, e.g. the serial number is under the barcode"></textarea>
+ <button id="cmpai" class="btn btn-s w-full mt-2" onclick="cmpAgain()">✨ Read this page again with AI</button></details>`}
+function cmpClose(){const o=$('stucmp');if(o)o.remove();CMP=null;peShow()}
+async function cmpPage(n){const i=PE.pg+n;if(i<0||i>=PE.pages.length)return;PE.pg=i;PE.sel=null;await stuCmp()}
+/* write this report's pages again, keeping what he already changed by hand */
+async function cmpRebuild(set,it){const run=stuRun(),at=PE.pages.findIndex(p=>p.rid===it.id),old=PE.pages.filter(p=>p.rid===it.id),t=it.tpl;if(!stuPaperOk(it))it.tpl='';let np;try{np=await stuPages(set,it,run)}finally{it.tpl=t}
+ PE.pages.splice(at,old.length,...np);PE.hist=[];PE.sel=null;save()}
+function cmpKeepEdits(it){const run=stuRun();it.edit=it.edit||{};PE.pages.filter(p=>p.rid===it.id).forEach(P=>{const before=(it.edit[P.key]||{}).st,e=stuDiff(P.auto,P.ops,run),now=stuStampData(P.ops);e.st=JSON.stringify(now)!==JSON.stringify(stuStampData(P.auto))?now:before;if(!e.st)delete e.st;it.edit[P.key]=e})}
+async function cmpSave(){const x=cmpInfo();if(!x)return;const{set,it}=x,multi=stuMulti(it),devs=stuDevs(it);let n=0;cmpKeepEdits(it);
+ document.querySelectorAll('#stucmp .cmpin').forEach(el=>{const d=+el.dataset.d,k=el.dataset.k,v=stuStr(el.value);if(v===((devs[d]||{})[k]||''))return;n++;
+  if(it.devs&&it.devs[d]){it.devs[d][k]=v;if(it.devs[d].set)delete it.devs[d].set[k]}if(!multi){it[k]=v;if(it.set)delete it.set[k]}
+  /* the sample's own writing is this, so the page keeps it */
+  it.boxes.forEach(b=>{if(b.kind===k&&(!multi||(b.d||0)===d))b.old=v})});
+ if(!n)return toast('Nothing was changed');await cmpRebuild(set,it);toast('Saved');await stuCmp()}
+async function cmpAgain(){const x=cmpInfo();if(!x||STU.busy)return;if(!AIS.key)return toast('Add your Gemini key first (open the AI assistant ⚙)');const{set,it,i,P}=x,imgs=await rpImgs(set),im=imgs&&await stuGoodImg(imgs[i]);if(!im)return toast('This page has no picture to read');
+ const note=$('cmpnote').value.trim(),btn=$('cmpai');btn.disabled=true;btn.textContent='⏳ Reading the page again…';STU.busy=true;STU.stop=false;
+ try{const parts=stuPageParts(set,i,im);if(note)parts[0].text+=' The user checked the last reading of this page and says: '+JSON.stringify(note.slice(0,500))+'. Read every character again carefully.';
+  const r=await stuPageAI(parts);if(!r)throw new Error('The AI could not read this page. Nothing was changed.');
+  const fresh=stuAddPage({...set,items:[]},i,r,im,true);cmpKeepEdits(it);
+  if(it.pages.length===1){it.devs=fresh.devs;it.boxes=fresh.boxes;STU_DEV.forEach(k=>it[k]=fresh[k]);it.set={}}
+  else{const map=fresh.devs.map(v=>{const k=stuDevKey(v);let n=it.devs.findIndex(e=>stuDevKey(e)===k);if(n<0){n=it.devs.length;it.devs.push(v)}else Object.assign(it.devs[n],v,{set:{}});return n});fresh.boxes.forEach(b=>b.d=map[b.d]??0);it.boxes=it.boxes.filter(b=>b.pg!==i).concat(fresh.boxes)}
+  delete it.edit[P.key];STU.busy=false;await cmpRebuild(set,it);toast('Read again. Check the values.');await stuCmp()}
+ catch(e){console.error(e);STU.busy=false;btn.disabled=false;btn.textContent='✨ Read this page again with AI';toast(e.message||'Could not read the page')}}
 /* ===== Monthly report agent: last month's PDF in, this month's print-ready PDF out ===== */
 const stuPaperOk=it=>{const t=it.tpl&&rpTpl(it.tpl);return!!(t&&t.flds&&t.flds.length>=3)};
 /* a chosen blank form is used only when it has places to write on; otherwise last month's own page is used */
@@ -2672,7 +2722,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v197';
+const AZV='v198';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
