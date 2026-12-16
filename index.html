@@ -991,7 +991,7 @@ function peSkipTap(P,fx,fy){const pad=.012,hit=P.ops.filter(o=>!o.lock&&!o.sig&&
  (PE.wide?PE.pages:[P]).forEach(p=>{const j=p===P?p.ops.indexOf(hit.o):peSameOp(p,hit.o);if(j<0)return;const key=PE.pages.indexOf(p)+':'+p.ops[j].id;was?PE.skip.delete(key):PE.skip.add(key)});
  peShow();toast(was?'Selected again':'Left out')}
 function peSkipNone(){PE.skip=new Set();peShow()}
-function peSelAll(){if(PE.sel==='*')return peAllDone();PE.skip=new Set();{if(!peP().ops.some(o=>String(o.text||'').trim()&&!o.sig&&!o.chk))return toast('There is no new writing on this page yet');PE.sel='*';PE.place='';PE.tool='edit';PE.allWas=peWritten().map(peMark).join()}peShow()}
+function peSelAll(){if(PE.sel==='*')return peAllDone();PE.skip=new Set();{if(!peWritten().length)return toast('There is no new writing on this page yet');PE.sel='*';PE.place='';PE.tool='edit';PE.allWas=peWritten().map(peMark).join()}peShow()}
 function peWideScope(v){PE.wide=v;peShow()}
 function peGroupDo(fn){const g=peGroup();if(!g.length)return;peSnapAll();g.forEach(x=>fn(x.o,x.p,g));peShow()}
 function peAllSame(){const g=peGroup(),v=g.map(x=>x.o.s).sort((a,b)=>a-b),m=v[v.length>>1];peGroupDo(o=>{o.s=m;o.sx=1})}
@@ -2725,7 +2725,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v199';
+const AZV='v200';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
