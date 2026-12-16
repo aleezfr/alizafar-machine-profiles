@@ -275,6 +275,52 @@ main{padding-bottom:88px!important}.aif{width:52px;height:52px}
 #pedit .pesz{display:inline-flex;align-items:center;border:1px solid #cbd5e1;border-radius:12px;overflow:hidden}#pedit .pesz button{width:40px;height:38px;border:0;background:#f8fafc;font-size:18px;font-weight:700;cursor:pointer}#pedit .pesz label{display:flex;align-items:center;gap:4px;padding:0 8px;font-size:11px;color:#64748b}#pedit .pesz input{width:48px;border:0;text-align:center;font-size:16px;font-weight:800;color:#0f172a;background:none}
 .pelist{display:grid;gap:6px}.pelist>div{display:flex;gap:6px;align-items:center}.pelist b{width:24px;height:24px;flex:none;border-radius:50%;background:#d97706;color:#fff;font-size:12px;display:grid;place-items:center}.pelist textarea{flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:10px;padding:7px 9px;font-size:16px;resize:none}.pelist div button{width:40px;height:40px;flex:none;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;cursor:pointer}.pelist small{color:#64748b;font-size:11.5px;margin-top:4px}.pelist .old{text-align:left;border:1px dashed #cbd5e1;border-radius:10px;background:#fff;padding:8px 10px;font-size:13px;cursor:pointer;overflow-wrap:anywhere}
 @media print{.stx-hero{box-shadow:none}main{padding-bottom:0!important}}
+#pedit .rh{display:flex;align-items:center;gap:6px;padding:7px 8px;padding-top:max(7px,env(safe-area-inset-top));background:#111b2b;color:#fff;flex:none}
+#pedit .rh>div{flex:1;min-width:0;line-height:1.2}
+#pedit .rh b,#pedit .rh small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pedit .rh b{font-size:13.5px;color:#fde68a}
+#pedit .rh small{font-size:11px;color:#94a3b8}
+#pedit .rh button{height:36px;border:0;border-radius:11px;font-weight:800;font-size:13px;cursor:pointer;flex:none}
+#pedit .rh .rx{width:36px;background:rgba(255,255,255,.09);color:#e2e8f0;display:flex;align-items:center;justify-content:center}
+#pedit .rh .rx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#pedit .rh .rs{padding:0 11px;background:rgba(255,255,255,.14);color:#fff}
+#pedit .rh .rg{padding:0 12px;background:linear-gradient(135deg,#fcd34d,#f59e0b);color:#111b2b}
+#pedit .rtools{display:flex;gap:2px;overflow-x:auto;padding:4px 6px;background:#fff;border-bottom:1px solid #e2e8f0;flex:none;scrollbar-width:none}
+#pedit .rtools::-webkit-scrollbar{display:none}
+#pedit .rtools .ptool{flex:none;min-width:54px;min-height:44px;padding:3px 6px;font-size:10.5px;border-radius:11px}
+#pedit .rtools .ptool svg{width:19px;height:19px}
+#pedit .rtools .ptool.on{background:#111b2b;color:#fde68a}
+#pedit .rbar{padding:7px 8px;padding-bottom:max(7px,env(safe-area-inset-bottom));gap:6px}
+#pedit .rrow{display:flex;align-items:center;gap:8px}
+#pedit .rrow span{flex:1;min-width:0;font-size:11.5px;color:#64748b;line-height:1.25;text-align:center}
+#pedit .rchip{height:36px;padding:0 13px;border:0;border-radius:999px;background:#eef2f7;font-weight:800;font-size:13px;color:#14202e;cursor:pointer;flex:none}
+#pedit .rchip.on{background:#111b2b;color:#fde68a}
+#pedit .rai{display:flex;gap:6px}
+#pedit .rai textarea{flex:1;min-width:0;border:1.5px solid #fbbf24;border-radius:13px;padding:7px 10px;font-size:14px;resize:none;min-height:44px}
+#pedit .rai button{border:0;border-radius:13px;min-width:44px;background:#eef2f7;font-weight:800}
+#pedit .rai button.go{background:#111b2b;color:#fde68a;padding:0 13px}
+#pedit .rai button.rec{background:#dc2626;color:#fff}
+#pedit .pstrip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+#pedit .pstrip::-webkit-scrollbar{display:none}
+#pedit .pstrip .pbtn{flex:none}
+#pedit .ppanel textarea.ptext{min-height:40px;padding:7px 12px}
+#pedit .phandle{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;font-size:11px;font-weight:800;color:#94a3b8;margin:-4px 0 -4px;cursor:pointer}
+#pedit .phandle i{display:block;width:36px;height:4px;border-radius:4px;background:#cbd5e1}
+#pedit .ppanel{gap:6px!important;padding-top:8px!important}
+#pedit .ppanel .pbtn{min-height:38px!important}
+#pedit .ppanel .pacts2 .pbtn{min-height:40px!important;padding:4px 2px;font-size:12px}
+#pedit .ppanel .ptabs{padding:3px!important}
+#pedit .ppanel .ptabs button{min-height:32px!important;flex-direction:row!important;gap:5px!important}
+#pedit .ppanel .ptabs button svg{width:15px;height:15px}
+#pedit .ppanel .ptabbody{min-height:0;gap:6px}
+#pedit .ppanel .phint{display:none}
+#pedit .ppanel.min .ptabs,#pedit .ppanel.min .ptabbody,#pedit .ppanel.min .dxnote,#pedit .ppanel.min .ptext{display:none}
+#pedit .ppanel .pacts2{position:sticky;bottom:-8px;background:#fff;padding-bottom:4px;z-index:2}
+.pesh{background:#fff;color:#14202e;border-radius:22px 22px 0 0;width:min(560px,100%);max-height:82vh;display:flex;flex-direction:column;gap:8px;padding:12px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+.pesh-h{display:flex;align-items:center;gap:8px}.pesh-h b{flex:1;font-size:16px}.pesh-h button{width:36px;height:36px;border:0;border-radius:11px;background:#eef2f7;font-weight:800}
+.pesh-list{display:grid;gap:8px;overflow:auto;min-height:0}.pesh-list small{font-size:11px;font-weight:800;color:#64748b}.pesh-list textarea{width:100%;font-size:16px}
+.pesh .pbtn{min-height:44px;border:1px solid #e2e8f0;border-radius:13px;background:#f8fafc;font-weight:800;font-size:14px;color:#14202e}
+.pesh .pesh-go{background:#111b2b;color:#fde68a;border-color:#111b2b}
 </style>
 </head>
 <body>
@@ -864,7 +910,7 @@ function peDraw(c,P,marks){const x=c.getContext('2d'),W=c.width,H=c.height;x.dra
  P.ops.forEach(o=>{if(o.sig){const r=P.sigEl;if(r){const k=Math.min(o.w*W/r.width,o.h*H/r.height)*(o.sx||1);const sx=o.tx*W+Math.max(0,o.w*W-r.width*k)/2,sy=o.ty*H+(o.h*H-r.height*k),f=(o.fat||0)*W*.00045;x.drawImage(r,sx,sy,r.width*k,r.height*k);if(f)for(let q=0;q<10;q++)x.drawImage(r,sx+Math.cos(q*Math.PI/5)*f,sy+Math.sin(q*Math.PI/5)*f,r.width*k,r.height*k)}return}
   if(o.chk){const bx=o.tx*W,by=o.ty*H,bw=o.w*W,bh=o.h*H;x.save();x.strokeStyle=o.ink;x.lineWidth=Math.max(1.8,Math.min(bw,bh)*.14);x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(bx+bw*.14,by+bh*.55);x.lineTo(bx+bw*.42,by+bh*.86);x.lineTo(bx+bw*.9,by+bh*.1);x.stroke();x.restore();return}
   const txt=String(o.text||'');if(!txt.trim())return;const sz=o.s*W,rtl=PE_RTL.test(txt);x.save();x.fillStyle=o.ink;x.textBaseline='alphabetic';x.direction=rtl?'rtl':'ltr';x.textAlign=rtl?'right':'left';x.font=peFontStr(o,W);x.translate(o.tx*W,o.ty*H);x.scale(o.sx||1,1);txt.split('\n').forEach((l,i)=>x.fillText(l,0,i*sz*1.25));x.restore()});
- if(marks&&PE.free){const s=P.ops.find(q=>q.id===PE.sel&&q.sig&&!q.lock);if(s){const b=peBox(P,s),r=Math.max(9,W*.014);x.save();x.fillStyle='#f59e0b';x.strokeStyle='#fff';x.lineWidth=r*.3;x.beginPath();x.arc((b.x+b.w)*W,(b.y+b.h)*H,r,0,7);x.fill();x.stroke();x.restore()}}
+ if(marks&&(PE.free||PE.report)){const s=P.ops.find(q=>q.id===PE.sel&&q.sig&&!q.lock);if(s){const b=peBox(P,s),r=Math.max(9,W*.014);x.save();x.fillStyle='#f59e0b';x.strokeStyle='#fff';x.lineWidth=r*.3;x.beginPath();x.arc((b.x+b.w)*W,(b.y+b.h)*H,r,0,7);x.fill();x.stroke();x.restore()}}
  if(marks)for(const o of P.ops.filter(q=>PE.sel==='*'?!q.sig&&!q.chk&&String(q.text||'').trim():q.id===PE.sel)){const b=peBox(P,o),off=PE.sel==='*'&&peOut(P,o);x.save();x.strokeStyle=off?'#94a3b8':'#d97706';x.lineWidth=Math.max(2,W/500);x.setLineDash([W/150,W/220]);x.strokeRect(b.x*W-3,b.y*H-3,b.w*W+6,b.h*H+6);x.restore()}}
 function pePaint(){const c=$('pec');if(!c||!PE)return;const P=peP();c.width=P.img.width;c.height=P.img.height;c.style.width=(PE.zoom*100)+'%';c.style.touchAction=PE.tool==='erase'||PE.tool==='copy'?'none':'auto';if(PE.free){clearTimeout(PE.timer);PE.timer=setTimeout(()=>pdfSave(true),900)}if(PE.orig)c.getContext('2d').drawImage(P.img,0,0,c.width,c.height);else peDraw(c,P,true);if(PE.list&&!PE.orig){const x=c.getContext('2d'),r=Math.max(9,c.width*.012);x.save();x.font='bold '+r*1.15+'px sans-serif';x.textAlign='center';x.textBaseline='middle';peRows().forEach((o,i)=>{const b=peBox(P,o);if(o.id===PE.hl){x.fillStyle='rgba(251,191,36,.35)';x.fillRect(b.x*c.width-3,b.y*c.height-3,b.w*c.width+6,b.h*c.height+6)}const cx=Math.max(r,b.x*c.width-r-2),cy=(b.y+b.h/2)*c.height;x.beginPath();x.arc(cx,cy,r,0,7);x.fillStyle='#d97706';x.fill();x.fillStyle='#fff';x.fillText(i+1,cx,cy)});x.restore()}}
 /* tick: put a mark in the form's square without covering anything */
@@ -909,17 +955,18 @@ function peTap(fx,fy){const P=peP();
  if(PE.place==='sig'&&PE.free)return dxStampSig(P,fx,fy);
  if(PE.place){const type=PE.place,w=type==='sig'?.2:.22,h=type==='sig'?.055:.02;peSnapAll();const o=pePut(P,type,{x:Math.max(0,Math.min(1-w,fx-w/2)),y:Math.max(0,Math.min(1-h,fy-h/2)),w,h});PE.place='';PE.sel=o.id;PE.was={id:'',json:''};peShow();if(PE.pages.length>1)return peApply();return toast('Placed. Use the arrows to adjust.')}
  const inB=b=>fx>=b.x-.004&&fx<=b.x+b.w+.004&&fy>=b.y-.003&&fy<=b.y+b.h+.003;
- const old=[...P.ops].reverse().find(o=>inB(peBox(P,o))||inB(o));if(old){PE.sel=old.id;return peShow()}
+ const around=o=>{const b=peBox(P,o);return fx>=b.x-.03&&fx<=b.x+b.w+.03&&fy>=b.y-.02&&fy<=b.y+b.h+.02};
+ const old=[...P.ops].reverse().find(o=>inB(peBox(P,o))||inB(o))||[...P.ops].reverse().find(o=>o.stamp&&around(o));if(old){PE.sel=old.id;return peShow()}
  peSnap();let o;const t=(P.tx||[]).find(t=>fx>=t[0]&&fx<=t[0]+t[3]&&Math.abs(fy-t[1])<=t[2]*P.img.width/P.img.height*.75);
  if(t){const hh=t[2]*P.img.width/P.img.height;o=peOp({x:t[0]-.002,y:t[5]-hh*.92,w:t[3]+.004,h:hh*1.2,base:t[5]},t[4],t[2],true)}
  else{const w=peWord(P,fx,fy);if(w){o=peOp(w,'',rpRefSize(P.img,P.tx,w),true);o.ink=stuInk(P.img,w)}
   else{const s=rpRefSize(P.img,P.tx,{x:fx,y:fy-.008,w:.2,h:.016}),hh=s*P.img.width/P.img.height;o=peOp({x:fx,y:fy-hh*.7,w:.22,h:hh*1.25},'',s,false)}}
  o.m={s:o.s,sx:1,tx:o.tx,ty:o.ty,ink:o.ink};P.ops.push(o);PE.sel=o.id;peShow(true)}
 function pePointer(c){let a=null;const at=e=>{const b=c.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height}};
- let dr=null,skip=0;const can=()=>PE.free&&(PE.tool==='edit'||PE.tool==='tick')&&!PE.place&&!PE.orig&&PE.sel!=='*';
+ let dr=null,skip=0;const can=()=>(PE.free||PE.report)&&(PE.tool==='edit'||PE.tool==='tick')&&!PE.place&&!PE.orig&&PE.sel!=='*';
  /* the page must not scroll while something on it is being dragged */
- c.ontouchstart=null;if(!c.dxTouch){c.dxTouch=1;c.addEventListener('touchstart',e=>{if(e.touches.length!==1||!PE||!PE.free||(PE.tool!=='edit'&&PE.tool!=='tick')||PE.place||PE.orig||PE.sel==='*')return;const t=e.touches[0],b=c.getBoundingClientRect();if(dxHit(peP(),{x:(t.clientX-b.left)/b.width,y:(t.clientY-b.top)/b.height},c))e.preventDefault()},{passive:false})}
- c.onpointerdown=e=>{if(can()){const p=at(e),h=dxHit(peP(),p,c);if(h){e.preventDefault();c.setPointerCapture(e.pointerId);const o=h.o;dr={o,size:h.size,p,tx:o.tx,ty:o.ty,w:o.w,h:o.h,moved:false};return}}if(PE.tool!=='erase'&&PE.tool!=='copy')return;e.preventDefault();c.setPointerCapture(e.pointerId);a=at(e)};
+ c.ontouchstart=null;if(!c.dxTouch){c.dxTouch=1;c.addEventListener('touchstart',e=>{if(e.touches.length!==1||!PE||!(PE.free||PE.report)||(PE.tool!=='edit'&&PE.tool!=='tick')||PE.place||PE.orig||PE.sel==='*')return;const t=e.touches[0],b=c.getBoundingClientRect();const h=dxHit(peP(),{x:(t.clientX-b.left)/b.width,y:(t.clientY-b.top)/b.height},c);if(h&&(PE.free||h.o.stamp))e.preventDefault()},{passive:false})}
+ c.onpointerdown=e=>{if(can()){const p=at(e),h=dxHit(peP(),p,c);if(h&&(PE.free||h.o.stamp)){e.preventDefault();c.setPointerCapture(e.pointerId);const o=h.o;dr={o,size:h.size,p,tx:o.tx,ty:o.ty,w:o.w,h:o.h,moved:false};return}}if(PE.tool!=='erase'&&PE.tool!=='copy')return;e.preventDefault();c.setPointerCapture(e.pointerId);a=at(e)};
  c.onpointercancel=()=>{dr=null;a=null};
  c.onpointermove=e=>{if(dr){const p=at(e),o=dr.o,dx=p.x-dr.p.x,dy=p.y-dr.p.y,r=c.getBoundingClientRect();if(!dr.moved){if(Math.hypot(dx*r.width,dy*r.height)<6)return;dr.moved=true;peSnap()}
    if(dr.size){const f=Math.max(.06/dr.w,Math.min(.9/dr.w,1+Math.max(dx/dr.w,dy/dr.h)));o.w=dr.w*f;o.h=dr.h*f;o.sx=1}else{o.tx=Math.max(-.02,Math.min(.98,dr.tx+dx));o.ty=Math.max(-.02,Math.min(.98,dr.ty+dy));if(o.sig){o.x=o.tx;o.y=o.ty}}pePaint();return}
@@ -939,22 +986,22 @@ const peInks=cur=>`<div class="pinks">${[['Black','#111111'],['Blue','#1a3a8a'],
 const peFonts=cur=>`<div class="pfonts">${[['','Print','Helvetica,Arial'],['serif','Serif','Times New Roman,serif'],['mono','Mono','Courier New,monospace'],['hand','Handwriting','AZHand,cursive']].concat(RP.fnt.mine?[['mine','My font','AZMine,cursive']]:[]).map(([v,l,f])=>`<button class="${(cur||'')===v?'on':''}" style="font-family:${f}" onclick="peFam('${v}')">${l}</button>`).join('')}</div>`;
 const peWidths=()=>`<div class="pgrid2">${peB('⇥⇤ Narrower','peWide(-1)')}${peB('⇤⇥ Wider','peWide(1)')}</div>`;
 function peAllPanel(n){const g=peGroup(),same=k=>{const v=[...new Set(g.map(x=>x.o[k]||''))];return v.length===1?v[0]:null};
- const out=PE.skip?PE.skip.size:0;return `<div class="phd">All writing selected <span>${g.length}</span></div><div class="dxnote" style="text-align:left">Tap any writing on the page to leave it out. Grey frame = left out.${out?` <button class="stulink" onclick="peSkipNone()">Select all again (${out} left out)</button>`:''}</div>${n>1?`<div class="ptabs">${[['This page',!PE.wide,'false'],['All '+n+' pages',!!PE.wide,'true']].map(([l,on,v])=>`<button class="${on?'on':''}" onclick="peWideScope(${v})">${l}</button>`).join('')}</div>`:''}
- ${peTabs([['move','Move',peArrows()+`<div class="pgrid2">${peB('⊹ Centre in box','peAlign(\'box\')',0,'Put each writing in the middle of its box')}${peB('▭ Sit on line','peAlign(\'line\')',0,'Put each writing on its printed line')}</div>`],['size','Size',`<div class="prow">${peSizeBox()}${peB('＝ Same size','peAllSame()')}${peB('<b>B</b> Bold','peBold()',g.length&&g.every(x=>x.o.bold))}</div>${peWidths()}`],['style','Style',peFonts(same('fam'))],['colour','Colour',peInks(same('ink'))]])}
- <div class="pacts2">${peB('🔒 Lock all','peLockAll(true)')}${peB('✓ Done','peAllDone()',1)}</div>`}
+ const out=PE.skip?PE.skip.size:0;return `<div class="phd">All writing selected <span>${g.length}</span></div><div class="dxnote" style="text-align:left">Tap a writing on the page to leave it out.${out?` <button class="stulink" onclick="peSkipNone()">Select all again (${out} left out)</button>`:''}</div>${n>1?`<div class="ptabs">${[['This page',!PE.wide,'false'],['All '+n+' pages',!!PE.wide,'true']].map(([l,on,v])=>`<button class="${on?'on':''}" onclick="peWideScope(${v})">${l}</button>`).join('')}</div>`:''}
+ ${peTabs([['move','Move',peArrows()+`<div class="pstrip">${peB('⊹ Centre in box','peAlign(\'box\')',0,'Put each writing in the middle of its box')}${peB('▭ Sit on line','peAlign(\'line\')',0,'Put each writing on its printed line')}</div>`],['size','Size',`<div class="prow">${peSizeBox()}${peB('＝ Same size','peAllSame()')}${peB('<b>B</b> Bold','peBold()',g.length&&g.every(x=>x.o.bold))}</div>${peWidths()}`],['style','Style',peFonts(same('fam'))],['colour','Colour',peInks(same('ink'))]])}
+ <div class="pacts2">${peB('✎ Edit','peGroupEdit()')}${peB('🗑 Delete','peGroupDelete()')}${peB('🔒 Lock','peLockAll(true)')}${peB('✓ Done','peAllDone()',1)}</div>`}
 function peSelPanel(s,P,n){if(s.lock)return `<div class="plock"><b>🔒 Locked</b><span dir="auto">${esc(s.chk?'Tick mark':s.sig?'Signature':String(s.text).slice(0,140))}</span><small>It cannot change until you unlock it.</small></div><div class="pacts2">${peB('🔓 Unlock','peLock(false)',1)}${peB('✕ Close','peDone()')}</div>`;
  const text=!s.sig&&!s.chk;
- const move=(s.sig&&PE.free?'<div class="text-xs text-slate-500">☝ Drag the signature with your finger. Pull the orange dot to resize.</div>':'')+peArrows()+(text?`<div class="pgrid2">${peB('⊹ Centre in box','peAlign(\'box\')',0,'Put it in the middle of its box')}${peB('▭ Sit on line','peAlign(\'line\')',0,'Put it on its printed line')}</div><div class="pgrid2">${peB(String(s.text).includes('\n')?'⤴ Make 1 line':'⤵ Make 2 lines','peLines()')}${peB('🎯 Match old','peMatch()',0,'Same size, width, place and colour as the old writing')}</div>`:'');
- const tabs=[['move','Move',move],['size','Size',s.chk?`<div class="pgrid2">${peB('－ Smaller','peTickSize(-1)')}${peB('＋ Bigger','peTickSize(1)')}</div>`:s.sig?(PE.free?`<div class="pgrid2">${peB('－ Smaller','dxSigSize(1/1.12)')}${peB('＋ Bigger','dxSigSize(1.12)')}</div><div class="pgrid2">${peB('Thinner','dxSigFat(-1)')}${peB('<b>B</b> Bolder','dxSigFat(1)')}</div>${n>1?peB('⧉ Same place on all pages','dxSigAll()'):''}`:`<div class="pgrid2">${peB('－ Smaller','peWide(-1)')}${peB('＋ Bigger','peWide(1)')}</div>`):`<div class="prow">${peSizeBox()}${peB('<b>B</b> Bold','peBold()',s.bold)}</div>${peWidths()}`]];
+ const move=(s.sig&&(PE.free||PE.report)?'<div class="text-xs text-slate-500">☝ Drag the signature with your finger. Pull the orange dot to resize.</div>':'')+peArrows()+(text?`<div class="pstrip">${peB('⊹ Centre in box','peAlign(\'box\')',0,'Put it in the middle of its box')}${peB('▭ Sit on line','peAlign(\'line\')',0,'Put it on its printed line')}${peB(String(s.text).includes('\n')?'⤴ Make 1 line':'⤵ Make 2 lines','peLines()')}${peB('🎯 Match old','peMatch()',0,'Same size, width, place and colour as the old writing')}</div>`:'');
+ const tabs=[['move','Move',move],['size','Size',s.chk?`<div class="pgrid2">${peB('－ Smaller','peTickSize(-1)')}${peB('＋ Bigger','peTickSize(1)')}</div>`:s.sig?(PE.free||PE.report?`<div class="pgrid2">${peB('－ Smaller','dxSigSize(1/1.12)')}${peB('＋ Bigger','dxSigSize(1.12)')}</div><div class="pgrid2">${peB('Thinner','dxSigFat(-1)')}${peB('<b>B</b> Bolder','dxSigFat(1)')}</div>${n>1?peB('⧉ Same place on all pages','dxSigAll()'):''}`:`<div class="pgrid2">${peB('－ Smaller','peWide(-1)')}${peB('＋ Bigger','peWide(1)')}</div>`):`<div class="prow">${peSizeBox()}${peB('<b>B</b> Bold','peBold()',s.bold)}</div>${peWidths()}`]];
  if(text)tabs.push(['style','Style',peFonts(s.fam)]);
  if(!s.sig)tabs.push(['colour','Colour',peInks(s.ink)+(text?`<label class="pchk"><input type="checkbox" ${s.erase?'checked':''} onchange="peErase(this.checked)"> Remove old writing under it</label>`:'')]);
- return `${text?`<textarea id="pet" rows="2" dir="auto" class="ptext" placeholder="Write here · Enter = new line · leave empty to only erase" oninput="peText(this.value)">${esc(s.text)}</textarea>`:''}
+ return `${text?`<textarea id="pet" rows="1" dir="auto" class="ptext" placeholder="Write here · Enter = new line · leave empty to only erase" oninput="peText(this.value)">${esc(s.text)}</textarea>`:''}
  <div id="pewarn" class="text-xs" style="color:#b91c1c;display:${peClash(P,s)?'block':'none'}">⚠ This text touches other writing. Move it, make it smaller or narrower.</div>
  ${s.erase&&!String(s.text).trim()&&text?peB('✨ Get old text','peOld()'):''}${peTabs(tabs)}<div class="pacts2">${peB(PE.free?dxIc('lock')+'<span>Lock</span>':'🔒 Lock','peLock(true)')}${n>1?peB(PE.free?dxIc('spread')+'<span>Other pages</span>':'⧉ Other pages','peApply()'):''}${peB(PE.free?dxIc('trash')+'<span>Delete</span>':'🗑 Delete','peRemove()')}${peB(PE.free?dxIc('ok')+'<span>Done</span>':'✓ Done','peDone()',1)}</div>`}
 const peMark=o=>JSON.stringify([o.x,o.y,o.text,o.tx,o.ty,o.s,o.sx,o.ink,o.bold,o.fam,o.w,o.h,o.fat]);
 function peDone(){const o=peSel();
  /* something was changed on a file with several pages: ask where else it belongs */
- if(o&&!o.lock&&PE.pages.length>1&&PE.was&&PE.was.id===o.id&&PE.was.json!==peMark(o)&&(o.sig||o.chk||String(o.text||'').trim())){PE.was=null;return peApply()}
+ if(o&&!o.lock&&PE.pages.length>1&&PE.was&&PE.was.id===o.id&&PE.was.json!==peMark(o)&&(o.sig||o.chk||String(o.text||'').trim())){const typed=JSON.parse(PE.was.json||'[]')[2]!==o.text?[o.id]:[];PE.was=null;return peApply(null,typed)}
  PE.sel=null;peShow()}
 function peFam(v){if(PE.sel==='*')return peGroupDo(o=>o.fam=v);const o=peSel();if(o){peSnap();o.fam=v;peShow()}}
 /* locked writing stays exactly as it is until it is unlocked */
@@ -967,18 +1014,33 @@ function peShow(focus){if(!RP.fnt.done)rpFonts().then(()=>{if(PE)peShow()});let 
  <div style="flex:1;min-height:0;position:relative;display:flex;flex-direction:column"><div id="peb" style="flex:1;overflow:auto;padding:8px 8px 58px"><canvas id="pec" style="display:block;margin:0 auto;height:auto;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.25)"></canvas></div>
   <div class="pfloat">${n>1?`<div><button aria-label="Previous page" onclick="pePage(-1)">‹</button><b>${PE.pg+1} / ${n}</b><button aria-label="Next page" onclick="pePage(1)">›</button></div>`:''}${clash.length?`<div><button class="warn" title="Go to the next page with a problem" onclick="peGo(${clash.find(i=>i>PE.pg)??clash[0]})">⚠ ${clash.length}</button></div>`:''}<div><button aria-label="Zoom out" onclick="peZoom(-.5)">−</button><button aria-label="Zoom in" onclick="peZoom(.5)">＋</button></div></div></div>`;
  if(PE.free){o.classList.add('dx');o.innerHTML=dxTop(P)+pages+dxBottom(s,P,n)}
- else o.innerHTML=`<div style="background:linear-gradient(135deg,#14202e,#243b53);color:#fde68a;padding:10px 12px;display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><b class="truncate" style="display:block">✨ ${esc(PE.name)}</b><div class="truncate" style="font-size:11px;color:#cbd5e1">${esc(P.label||'')}</div></div><button class="phead" onclick="peUndo()">${peIc('undo')}<span>Undo</span></button><button class="phead" aria-label="Close" onclick="peClose()" style="font-size:18px">✕</button></div>
-  <div class="pdock">${PE.sel?'':`<div class="pmodes">${tb('edit','Tap to edit',"peTool('edit')",PE.tool==='edit'&&!PE.list&&PE.sel!=='*'&&!PE.place)}${tb('tick','Tick',"peTool('tick')",PE.tool==='tick')}${tb('erase','Erase',"peTool('erase')",PE.tool==='erase')}${tb('copy','Copy text',"peTool('copy')",PE.tool==='copy')}</div>`}
-  <div class="pacts">${tb('list','Text list','peList()',PE.list)}${tb('all','Select all','peSelAll()',PE.sel==='*')}${tb('eye','Original','peOrig()',PE.orig,'Show the page as it was before changes')}${PE.report?tb('sign','Signature',"peStampAdd('sig')",PE.place==='sig')+tb('user','My name',"peStampAdd('rep')",PE.place==='rep')+tb('image','Sample','stuCmp()',false,'Compare with your sample report'):''}</div></div>
- ${pages}
- <div class="ppanel" data-sel="${PE.sel}" style="max-height:${PE.list?44:PE.sel?50:34}vh;overflow:auto;flex:none">
- ${PE.sel==='*'?peAllPanel(n):s?peSelPanel(s,P,n)
- :PE.list&&!PE.place&&PE.tool==='edit'?peListHtml():`<div class="text-xs ${PE.place?'font-bold text-amber-700':'text-slate-500'}">${PE.place?'👇 Now tap the spot on the page where your '+(PE.place==='sig'?'signature':'name')+' should be.':PE.tool==='erase'?'Drag a box over the writing you want to remove.':PE.tool==='copy'?'Drag a box over the old text you want to copy.':PE.tool==='tick'?'Tap a square to tick it. Tap the tick again to remove it. Nothing on the page gets covered.':'Tap a word to change it, or tap an empty space to write. Use ↑ ↓ ← → to place it exactly.'}</div>${PE.tool==='edit'&&!PE.place?peSpreadBtns(b)+peLockBtns(b):''}`}
- ${PE.report?`${PE.reply?`<div class="text-xs" style="background:#f1f5f9;border-radius:10px;padding:6px 10px;white-space:pre-wrap">✨ ${esc(PE.reply)}</div>`:''}<div class="flex gap-1"><textarea id="peq" rows="2" dir="auto" class="w-full border-2 rounded-xl p-2 text-sm" style="flex:1;min-width:0;border-color:#fbbf24" placeholder="✨ Tell AI what to change. You can paste long text here…" oninput="PE.draft=this.value" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();peAsk()}" ${PE.busy?'disabled':''}>${esc(PE.draft||'')}</textarea><button class="btn ${STU.rec?'btn-d':'btn-s'}" aria-label="Speak" onclick="stuMic(1)">${STU.rec?'⏹':'🎤'}</button><button class="btn btn-p" onclick="peAsk()" ${PE.busy?'disabled':''}>${PE.busy?'…':'Do it'}</button></div>`:''}</div>
- <div class="flex gap-2" style="background:#fff;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));flex:none">${PE.keep?`<button class="btn ${PE.pdf?'btn-s':'btn-a'}" style="flex:1" onclick="peKeep()">${PE.keepLabel||'✓ Keep changes'}</button>`:''}${PE.pdf&&!PE.free?`<button class="btn btn-a" style="flex:2;padding:11px" onclick="pePdf()">⬇ Final PDF</button>`:''}</div>`;
+ else o.innerHTML=peRepTop(P,tb)+pages+peRepBottom(s,P,n);
  document.body.appendChild(o);document.body.style.overflow='hidden';pePaint();o.querySelector('.ppanel').scrollTop=ps;const bx=$('peb');bx.scrollTop=sc[0];bx.scrollLeft=sc[1];
  /* keep the chosen writing in sight above the panel */
  if(s){const c=$('pec'),y=c.offsetTop+(s.chk||s.sig?s.ty:peBox(P,s).y)*c.clientHeight;if(y<bx.scrollTop+20||y>bx.scrollTop+bx.clientHeight-80)bx.scrollTop=Math.max(0,y-bx.clientHeight*.35)}pePointer($('pec'));if(focus&&$('pet'))$('pet').focus({preventScroll:true})}
+/* ---- the report editor: one header, one row of tools, and a panel only as tall as it must be ---- */
+function peRepTop(P,tb){const sel=PE.sel==='*';
+ return `<header class="rh"><button class="rx" aria-label="Close" onclick="peClose()">✕</button><div><b>${esc(PE.name)}</b><small>${esc(P.label||'')}</small></div><button class="rx" aria-label="Undo" title="Undo" onclick="peUndo()">${peIc('undo')}</button>${PE.keep?`<button class="rs" onclick="peKeep()">${PE.pdf?'✓ Save':PE.keepLabel||'✓ Keep'}</button>`:''}${PE.pdf?'<button class="rg" onclick="pePdf()">⬇ PDF</button>':''}</header>
+ <div class="rtools">${tb('edit','Edit',"peTool('edit')",PE.tool==='edit'&&!PE.list&&!sel&&!PE.place)}${tb('all','Select all','peSelAll()',sel)}${tb('tick','Tick',"peTool('tick')",PE.tool==='tick')}${tb('erase','Erase',"peTool('erase')",PE.tool==='erase')}${PE.report?tb('sign','Sign',"peStampAdd('sig')",PE.place==='sig')+tb('user','Name',"peStampAdd('rep')",PE.place==='rep')+tb('image','Sample','stuCmp()',false,'Compare with your sample report'):''}${tb('eye','Original','peOrig()',PE.orig,'Show the page as it was before changes')}${tb('list','Text list','peList()',PE.list)}${tb('copy','Copy text',"peTool('copy')",PE.tool==='copy')}</div>`}
+const peHandle=()=>`<button class="phandle" aria-label="${PE.min?'Show':'Hide'} the controls" onclick="PE.min=!PE.min;peShow()"><i></i>${PE.min?'▴ Show controls':'▾ Hide'}</button>`;
+function peRepBottom(s,P,n){const sel=PE.sel==='*';
+ if(sel||s||PE.list&&!PE.place&&PE.tool==='edit')return `<div class="ppanel${PE.min&&(sel||s)?' min':''}" data-sel="${PE.sel}" style="max-height:${PE.list&&!s&&!sel?44:38}vh">${sel?peHandle()+peAllPanel(n):s?peHandle()+peSelPanel(s,P,n):peListHtml()}</div>`;
+ const hint=PE.place?'👇 Tap the spot for your '+(PE.place==='sig'?'signature':'name'):PE.tool==='erase'?'Drag a box over what to remove':PE.tool==='copy'?'Drag a box over the old text':PE.tool==='tick'?'Tap a box to tick it, tap again to remove':'';
+ const ai=PE.report&&(PE.ai||PE.busy||PE.draft||PE.reply||STU.rec);
+ return `<div class="ppanel rbar" data-sel="null">${PE.reply&&ai?`<div class="dxreply">${esc(PE.reply)}</div>`:''}${ai?`<div class="rai"><textarea id="peq" rows="2" dir="auto" placeholder="Tell AI what to change…" oninput="PE.draft=this.value" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();peAsk()}" ${PE.busy?'disabled':''}>${esc(PE.draft||'')}</textarea><button aria-label="Speak" class="${STU.rec?'rec':''}" onclick="stuMic(1)">${STU.rec?'⏹':'🎤'}</button><button class="go" onclick="peAsk()" ${PE.busy?'disabled':''}>${PE.busy?'…':'Do it'}</button></div>`:''}
+ <div class="rrow">${PE.report?`<button class="rchip${ai?' on':''}" onclick="peAiToggle()">✨ AI</button>`:''}<span>${hint||'Tap a word to change it · swipe for the next page'}</span>${PE.tool==='edit'&&!PE.place?'<button class="rchip" onclick="pePageMenu()">⋯ Page</button>':`<button class="rchip on" onclick="peTool('edit')">Done</button>`}</div></div>`}
+function peAiToggle(){const open=PE.ai||PE.draft||PE.reply;PE.ai=!open;if(open){PE.draft='';PE.reply=''}peShow();if(PE.ai)setTimeout(()=>$('peq')&&$('peq').focus(),50)}
+function peSheet(title,html){let w=$('pesheet');if(w)w.remove();w=document.createElement('div');w.id='pesheet';w.style.cssText='position:fixed;inset:0;z-index:99995;background:rgba(2,6,23,.55);display:flex;align-items:flex-end;justify-content:center';
+ w.innerHTML=`<div class="pesh"><div class="pesh-h"><b>${title}</b><button aria-label="Close" onclick="$('pesheet').remove()">✕</button></div>${html}</div>`;w.onclick=e=>{if(e.target===w)w.remove()};document.body.appendChild(w);return w}
+function pePageMenu(){const b=(l,fn,on,t)=>`<button class="pbtn" onclick="${fn}">${l}</button>`,w=peSheet('This page',`<div class="pesh-list">${peSpreadBtns(b)}${peLockBtns(b)}</div>`);w.querySelector('.pesh-list').addEventListener('click',()=>setTimeout(()=>w.remove(),0))}
+/* ---- edit or delete everything that is selected ---- */
+function peGroupKeys(){const m=new Map();peGroup().forEach(x=>{const k=(x.o.k||'')+'|'+x.o.text;if(!m.has(k))m.set(k,{text:x.o.text,list:[]});m.get(k).list.push(x)});return[...m.values()]}
+function peGroupEdit(){const g=peGroupKeys();if(!g.length)return toast('Nothing is selected');PE.editing=g;
+ peSheet('Edit the selected writing',`<div class="pesh-list">${g.map((q,i)=>`<label><small>${q.list.length>1?'On '+q.list.length+' places':'Page '+(PE.pages.indexOf(q.list[0].p)+1)}</small><textarea class="in pege" data-i="${i}" rows="${String(q.text).includes('\n')?2:1}" dir="auto">${esc(q.text)}</textarea></label>`).join('')}</div><button class="pbtn pesh-go" onclick="peGroupEditSave()">✓ Save</button>`)}
+function peGroupEditSave(){const ch=[...document.querySelectorAll('#pesheet .pege')].map(el=>({q:PE.editing[+el.dataset.i],v:el.value})).filter(x=>x.v!==x.q.text);$('pesheet').remove();if(!ch.length)return;peSnapAll();ch.forEach(({q,v})=>q.list.forEach(x=>x.o.text=v));peShow();toast('Changed')}
+function peGroupDelete(){const g=peGroup();if(!g.length)return toast('Nothing is selected');const old=g.some(x=>x.o.erase),n=g.length+' writing'+(g.length>1?'s':'');
+ peSheet('Delete '+n+'?',old?`<div class="dxnote" style="text-align:left">These are written over your sample. What should the places show?</div><button class="pbtn pesh-go" onclick="peGroupDel(1)">Leave them empty</button><button class="pbtn" onclick="peGroupDel(0)">Show the sample’s own writing again</button>`:`<button class="pbtn pesh-go" onclick="peGroupDel(0)">🗑 Delete ${n}</button>`)}
+function peGroupDel(blank){const g=peGroup();$('pesheet').remove();if(!g.length)return;peSnapAll();g.forEach(({o,p})=>{if(blank&&o.erase)o.text='';else p.ops.splice(p.ops.indexOf(o),1)});PE.sel=null;peShow();toast('Deleted · Undo brings it back')}
 const peP=()=>PE.pages[PE.pg],peSel=()=>PE&&peP().ops.find(o=>o.id===PE.sel);
 const peSnap=()=>{PE.hist.push({pg:PE.pg,ops:JSON.stringify(peP().ops)});if(PE.hist.length>80)PE.hist.shift()};
 /* select all: one change for every writing, on this page or on all pages */
@@ -991,7 +1053,7 @@ function peSkipTap(P,fx,fy){const pad=.012,hit=P.ops.filter(o=>!o.lock&&!o.sig&&
  (PE.wide?PE.pages:[P]).forEach(p=>{const j=p===P?p.ops.indexOf(hit.o):peSameOp(p,hit.o);if(j<0)return;const key=PE.pages.indexOf(p)+':'+p.ops[j].id;was?PE.skip.delete(key):PE.skip.add(key)});
  peShow();toast(was?'Selected again':'Left out')}
 function peSkipNone(){PE.skip=new Set();peShow()}
-function peSelAll(){if(PE.sel==='*')return peAllDone();PE.skip=new Set();{if(!peWritten().length)return toast('There is no new writing on this page yet');PE.sel='*';PE.place='';PE.tool='edit';PE.allWas=peWritten().map(peMark).join()}peShow()}
+function peSelAll(){if(PE.sel==='*')return peAllDone();PE.skip=new Set();{if(!peWritten().length)return toast('There is no new writing on this page yet');PE.sel='*';PE.place='';PE.tool='edit';PE.allWas=peWritten().map(peMark).join();PE.allText=Object.fromEntries(peWritten().map(o=>[o.id,o.text]))}peShow()}
 function peWideScope(v){PE.wide=v;peShow()}
 function peGroupDo(fn){const g=peGroup();if(!g.length)return;peSnapAll();g.forEach(x=>fn(x.o,x.p,g));peShow()}
 function peAllSame(){const g=peGroup(),v=g.map(x=>x.o.s).sort((a,b)=>a-b),m=v[v.length>>1];peGroupDo(o=>{o.s=m;o.sx=1})}
@@ -1061,13 +1123,15 @@ function peMatch(){const o=peSel();if(!o)return;peSnap();if(o.m)Object.assign(o,
 function peBold(){if(PE.sel==='*'){const v=!peGroup().every(x=>x.o.bold);return peGroupDo(o=>o.bold=v)}const o=peSel();if(o){peSnap();o.bold=!o.bold;peShow()}}
 function peFont(){if(PE.sel==='*'){const l=['','serif','mono','hand'].concat(RP.fnt.mine?['mine']:[]),v=l[(l.indexOf((peGroup()[0]||{o:{}}).o.fam||'')+1)%l.length];return peGroupDo(o=>o.fam=v)}const o=peSel();if(o){const l=['','serif','mono','hand'].concat(RP.fnt.mine?['mine']:[]);peSnap();o.fam=l[(l.indexOf(o.fam||'')+1)%l.length];peShow()}}
 function peInk(c){const o=peSel();PE.ink=c;if(PE.sel==='*')return peGroupDo(q=>q.ink=c);if(o){peSnap();o.ink=c;peShow()}}
-function peRemove(){const o=peSel();if(!o)return;peSnapAll();peP().ops=peP().ops.filter(x=>x!==o);PE.sel=null;peShow()}
+function peRemove(){const o=peSel();if(!o)return;
+ if(o.stamp&&PE.pages.length>1)return peSheet('Remove your '+(o.stamp==='sig'?'signature':'name'),`<button class="pbtn" onclick="peRemoveStamp(false)">From this page only</button><button class="pbtn pesh-go" onclick="peRemoveStamp(true)">From all ${PE.pages.length} pages</button>`);peSnapAll();peP().ops=peP().ops.filter(x=>x!==o);PE.sel=null;peShow()}
 function peUndo(){const h=PE.hist.pop();if(!h)return toast('Nothing to undo');if(h.all){h.all.forEach((j,i)=>PE.pages[i].ops=JSON.parse(j));PE.sel=null;return peShow()}PE.pg=h.pg;peP().ops=JSON.parse(h.ops);PE.sel=null;peShow()}
 function peTool(t){PE.tool=t;PE.sel=null;peShow()}
 function peZoom(d){PE.zoom=Math.max(1,Math.min(4,PE.zoom+d));pePaint()}
 function pePage(d){peGo(PE.pg+d)}
 function peGo(n){PE.spread=false;PE.pg=Math.max(0,Math.min(PE.pages.length-1,n));PE.sel=null;peShow();const b=$('peb');if(b)b.scrollTop=0}
-function peShut(){const o=$('pedit');if(o)o.remove();document.body.style.overflow='';PE=null}
+function peRemoveStamp(all){const o=peSel();$('pesheet').remove();if(!o)return;peSnapAll();(all?PE.pages:[peP()]).forEach(p=>p.ops=p.ops.filter(q=>q.stamp!==o.stamp||q.lock));PE.sel=null;PE.was=null;peShow();toast('Removed · Undo brings it back')}
+function peShut(){['pedit','pesheet'].forEach(i=>{const o=$(i);if(o)o.remove()});document.body.style.overflow='';PE=null}
 function peClose(){if(PE&&PE.free){pdfSave(true);return peShut()}if(PE&&PE.hist.length&&!PE.saved&&!confirm('Close without keeping your changes?'))return;peShut()}
 function peKeep(){const f=PE.keep,m=PE.keepLabel&&PE.keepLabel.includes('sample')?'Sample saved. Every month will follow this pattern.':'Changes saved';f(PE.pages);PE.saved=true;peShut();stuRedraw();toast(m)}
 function pePdfBlob(pages){const min=pages.length<=15?2480:pages.length<=40?1860:0;return rpPdfBuild(pages.map(P=>{const c=document.createElement('canvas');c.width=Math.max(P.img.width,min);c.height=Math.round(P.img.height*c.width/P.img.width);peDraw(c,P,false);const bin=atob(c.toDataURL('image/jpeg',.92).split(',')[1]),a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);const out={data:a,w:c.width,h:c.height,wpt:P.wpt,hpt:P.hpt};c.width=c.height=1;return out}))}
@@ -1743,7 +1807,7 @@ async function stuItemView(id){const set=stuSet(),it=stuItem(id),imgs=it&&await 
 /* swipe the page to the left or right for the next or the previous one */
 let peSw=null;
 document.addEventListener('touchstart',e=>{peSw=null;if(!PE||e.touches.length!==1||!e.target.closest||!e.target.closest('#peb')||PE.pages.length<2||PE.zoom>1||PE.sel||PE.place||PE.list||PE.ai||PE.tool==='erase'||PE.tool==='copy')return;const t=e.touches[0],c=$('pec');
- if(PE.free&&c&&e.target===c){const b=c.getBoundingClientRect();if(dxHit(peP(),{x:(t.clientX-b.left)/b.width,y:(t.clientY-b.top)/b.height},c))return}peSw={x:t.clientX,y:t.clientY}},{passive:true});
+ if((PE.free||PE.report)&&c&&e.target===c){const b=c.getBoundingClientRect(),h=dxHit(peP(),{x:(t.clientX-b.left)/b.width,y:(t.clientY-b.top)/b.height},c);if(h&&(PE.free||h.o.stamp))return}peSw={x:t.clientX,y:t.clientY}},{passive:true});
 document.addEventListener('touchend',e=>{const a=peSw;peSw=null;if(!a||!PE||PE.sel)return;const t=e.changedTouches[0],dx=t.clientX-a.x,dy=t.clientY-a.y;if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6)return;const n=PE.pg+(dx<0?1:-1);if(n>=0&&n<PE.pages.length)peGo(n)},{passive:true});
 /* leave a report of the file out altogether, or bring it back */
 async function stuKeepRep(id,on,el){const it=stuItem(id);
@@ -1924,11 +1988,14 @@ async function arcDel(id){const x=arcList().find(q=>q.id===id);if(!x)return;if(!
 const STU_OWN=['machine','brand','model','serial','mach','loc','location'];
 /* put one change on other pages: he chooses the pages; it lands on the very same spot.
    Writing that belongs to one machine (serial, model, location…) keeps each page's own words. */
-const peSameOp=(p,o)=>o.stamp?p.ops.findIndex(q=>q.stamp===o.stamp):/^[bf]/.test(o.id)&&o.k?p.ops.findIndex(q=>q.k===o.k&&(q.d||0)===(o.d||0)):p.ops.findIndex(q=>q.id===o.id);
-function peApply(many){const c=peP(),one=peSel(),objs=many||(one?[one]:[]);if(!objs.length||!c)return;const list=PE.pages.map((p,i)=>i).filter(i=>PE.pages[i]!==c);if(!list.length)return toast('There is only one page');
+function peSameOp(p,o){if(o.stamp)return p.ops.findIndex(q=>q.stamp===o.stamp);let j=/^[bf]/.test(o.id)&&o.k?p.ops.findIndex(q=>q.k===o.k&&(q.d||0)===(o.d||0)):p.ops.findIndex(q=>q.id===o.id);if(j>=0)return j;
+ /* written by hand on each page: the one standing in the same place is the same field, whatever its words */
+ const at=o.m||o,far=q=>{const m=q.m||q,dx=Math.abs(m.tx-at.tx),dy=Math.abs(m.ty-at.ty);return dx<.05&&dy<.02?dx+dy*2:9};let best=-1,d=9;p.ops.forEach((q,i)=>{if(q.stamp||!!q.chk!==!!o.chk||!!q.sig!==!!o.sig||/^b/.test(q.id))return;const f=far(q);if(f<d){d=f;best=i}});return best}
+function peApply(many,typed){const c=peP(),one=peSel(),objs=many||(one?[one]:[]);if(!objs.length||!c)return;
+ PE.typed=typed||(one&&PE.was&&PE.was.id===one.id&&JSON.parse(PE.was.json||'[]')[2]!==one.text?[one.id]:[]);const list=PE.pages.map((p,i)=>i).filter(i=>PE.pages[i]!==c);if(!list.length)return toast('There is only one page');
  const o=objs[0],own=!many&&STU_OWN.includes(o.k),what=many?'everything written on this page ('+objs.length+')':o.sig?'the signature':o.chk?'this tick':own?'this place and size':'“'+String(o.text||'').slice(0,30)+'”';PE.applying=objs.map(q=>q.id);
  const w=document.createElement('div');w.id='peapply';w.style.cssText='position:fixed;inset:0;z-index:99995;background:rgba(2,6,23,.6);display:flex;align-items:flex-end;justify-content:center';
- w.innerHTML=`<div style="background:#fff;border-radius:24px 24px 0 0;padding:16px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom));width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;gap:9px;color:#14202e"><b style="font-size:17px">Put ${esc(what)} on which pages?</b><div class="dxnote" style="text-align:left">Same spot and same style as on page ${PE.pg+1}.${many||own?' Serial, model and location stay each machine’s own.':''}</div>
+ w.innerHTML=`<div style="background:#fff;border-radius:24px 24px 0 0;padding:16px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom));width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;gap:9px;color:#14202e"><b style="font-size:17px">Put ${esc(what)} on which pages?</b><div class="dxnote" style="text-align:left">Same place, size, width, bold and style as on page ${PE.pg+1}. Each page keeps its own writing${PE.typed.length?'; what you retyped is changed there too':''}.</div>
  <div class="dxseg"><button onclick="peTickAll(true)">All ${list.length} other pages</button><button onclick="peTickAll(false)">Clear, I will choose</button></div>
  <div style="overflow:auto;display:grid;gap:5px;flex:1;min-height:0">${list.map(i=>`<label class="dxswitch"><span><b>Page ${i+1}</b><small>${esc(PE.pages[i].label||'')}${PE.pages[i].layout!==c.layout?' · different form':''}</small></span><input type="checkbox" data-i="${i}" checked onchange="peCount()"></label>`).join('')}</div>
  <button id="peapgo" class="dxt main" style="justify-content:center" onclick="peApplyDo()"><span><b></b></span></button>
@@ -1945,11 +2012,12 @@ function peApplyDo(del){const c=peP(),objs=c.ops.filter(q=>(PE.applying||[]).inc
   if(Math.abs(k-1)>.02)n.h=o.h/k;
   /* the white patch that hides that page's old value stays where that old value is */
   if(q&&q.erase){n.x=q.x;n.y=q.y;n.w=q.w;n.h=q.h}
-  if(q){n.id=q.id;n.m=q.m;if(own)n.text=q.text;p.ops[j]=n}else{delete n.m;p.ops.push(n)}hit++});if(hit)done++});
+  /* each page keeps its own writing; only what he retyped just now is written there too */
+  if(q){n.id=q.id;n.m=q.m;if(own||!(PE.typed||[]).includes(o.id))n.text=q.text;p.ops[j]=n}else{delete n.m;p.ops.push(n)}hit++});if(hit)done++});
  pePaint();toast((del?'Removed from ':'Put on ')+done+' page'+(done===1?'':'s')+(skipped?' · '+skipped+' left as they were (locked, or that page has no place for it)':''))}
 /* finishing “select all”: the whole page's writing, ticks and signature can go to the other pages */
 const peWritten=()=>peP().ops.filter(o=>!o.lock&&(o.sig||o.chk||String(o.text||'').trim())&&!peOut(peP(),o));
-function peAllDone(){const l=peWritten(),ask=PE.pages.length>1&&l.length&&(PE.wide||PE.allWas!==l.map(peMark).join());PE.sel=null;PE.ai=false;peShow();if(ask)peApply(l)}
+function peAllDone(){const l=peWritten(),ask=PE.pages.length>1&&l.length&&(PE.wide||PE.allWas!==l.map(peMark).join());const was=PE.allText||{},typed=l.filter(o=>o.id in was&&was[o.id]!==o.text).map(o=>o.id);PE.sel=null;PE.ai=false;peShow();if(ask)peApply(l,typed)}
 let rpVis={};const rpMem=(p,id)=>{const r=rpD(p);r.mem=r.mem||{};return r.mem[id]||{}};
 const rpMachines=p=>{const o=[];(p.locations||[]).forEach(l=>(l.subs||[]).forEach(sb=>(sb.machines||[]).forEach(m=>{const mm=rpMem(p,m.id);o.push({id:m.id,name:m.name||'',brand:m.brand||'',model:m.model||'',serial:m.serial||'',region:mm.reg||'Riyadh',loc:mm.loc||[sb.name,m.placement].filter((x,i,a)=>x&&a.indexOf(x)===i).join(' - ')})})));return o};
 /* ---- signature pad ---- */
@@ -2733,7 +2801,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v201';
+const AZV='v203';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
