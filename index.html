@@ -1262,7 +1262,7 @@ async function srcPut(id,items,replaceAll){try{const L=replaceAll?[]:((await IDB
 async function srcEntry(f,from,n){return{name:f.name,type:f.type||'application/pdf',from,pages:Array.from({length:n},(_,i)=>i),bytes:await f.arrayBuffer()}}
 function srcHeal(t,all){if(SRC_P.has(t.id))return SRC_P.get(t.id);const p=(async()=>{try{const L=await IDB.get('rptf:'+t.id);if(!L||!L.length)return 0;const cur=[...((await IDB.get('rpt:'+t.id))||[])],n=t.np||0,bad=new Set();
   for(let i=0;i<n;i++)if(all&&!cur.length||!await stuGoodImg(cur[i]))bad.add(i);if(!bad.size)return 0;let done=0;
-  for(const o of L){const hit=o.pages.map((q,j)=>[o.from+j,q]).filter(([at])=>bad.has(at));if(!hit.length)continue;STU.msg='Restoring pictures of '+o.name;stuMsg();const r=await stuLoadFile(new File([o.bytes],o.name,{type:o.type}));for(const [at,q] of hit)if(r.imgs[q]){cur[at]=r.imgs[q];done++}}
+  for(const o of L){const hit=o.pages.map((q,j)=>[o.from+j,q]).filter(([at])=>bad.has(at));if(!hit.length)continue;STU.msg='Restoring pictures of '+o.name;stuMsg();const r=await stuLoadFile(new File([o.bytes],o.name,{type:o.type}));for(const [at,q] of hit)if(await stuGoodImg(r.imgs[q])){cur[at]=r.imgs[q];done++}}
   dlog('restored '+done+' page pictures from the kept file');if(!done)return 0;for(let i=0;i<n;i++)if(typeof cur[i]!=='string')cur[i]='';await IDB.set('rpt:'+t.id,cur);await IDB.set('rptv:'+t.id,String(Date.now()));RP.im[t.id]=cur;STU_SMALL.clear();t.fixed=Date.now();save();return done}catch(e){console.error('restore',e);return 0}finally{SRC_P.delete(t.id)}})();SRC_P.set(t.id,p);return p}
 /* keep the good pages: take out only the pages that have no picture, and renumber everything else */
 async function stuCut(){const set=stuSet();if(!set||STU.busy)return;const imgs=(await rpImgs(set))||[],R=[];for(let i=0;i<set.np;i++)if(!await stuGoodImg(imgs[i]))R.push(i);
@@ -1394,6 +1394,7 @@ function stuDiff(auto,ops,run){const a=new Map(auto.filter(o=>!o.stamp).map(o=>[
 const stuStampData=ops=>ops.filter(o=>o.stamp).map(o=>({id:o.stamp,x:o.x,y:o.y,w:o.w,h:o.h,tx:o.tx,ty:o.ty,s:o.s,sx:o.sx,ink:o.ink,bold:o.bold,fam:o.fam||''}));
 function stuStampOps(layout,own){const d=stuD(),out=[];(own||(d.stamps||{})[layout]||[]).forEach(g=>{if(g.id==='sig'?!S.sig:!d.rep)return;const o={...g,id:'g'+g.id,stamp:g.id,k:g.id,erase:false,text:g.id==='rep'?d.rep:''};if(g.id==='sig')o.sig=true;o.m={s:o.s,sx:o.sx,tx:o.tx,ty:o.ty,ink:o.ink};out.push(o)});return out}
 async function stuPages(set,it,run){await rpFonts();const t=it.tpl&&rpTpl(it.tpl),n=set.items.indexOf(it)+1,name=it.name?it.name:stuMulti(it)?it.devs.length+' devices':[stuVal(it,'machine')||it.title||it.cat,stuVal(it,'serial')].filter(Boolean).join(' · ');
+ if(!t)for(const i of it.pages){const a=await rpImgs(set);if(a&&!await stuGoodImg(a[i])){await srcHeal(set);break}}
  const imgs=await rpImgs(t||set);if(!imgs)throw new Error(t?'The blank form “'+t.name+'” is not on this device. Press Sync now, or replace it.':'Last month’s file is not on this device yet. Press Sync now, or replace it.');
  const tx=t?[]:((await IDB.get('rptx:'+set.id))||[]);let sigEl=null;if(S.sig)try{sigEl=await rpLoadImg(S.sig)}catch(e){}
  const idx=t?imgs.map((_,i)=>i):it.pages,pages=[];
@@ -1683,7 +1684,7 @@ function stuSmall(src,w){const k=w+'|'+src.length+'|'+src.slice(-48);if(STU_SMAL
   STU_SMALL.set(k,out);if(STU_SMALL.size>160)STU_SMALL.delete(STU_SMALL.keys().next().value);return out})}
 /* the place for a page; its picture is made only when it scrolls near */
 const stuPh=(i,dim,extra)=>`<img data-lp="${i}" alt="Page ${i+1}" ${extra||''} style="width:100%;max-width:760px;display:block;margin:0 auto;background:#fff;border-radius:8px;aspect-ratio:${dim?dim[0]+'/'+dim[1]:'595/842'}">`;
-function stuLazy(box,imgs){const io=new IntersectionObserver(es=>es.forEach(e=>{const el=e.target;el.dataset.near=e.isIntersecting?'1':'';if(!e.isIntersecting)return el.removeAttribute('src');const src=imgs[+el.dataset.lp],bad=()=>{const d=document.createElement('div');d.className='stubadpg';d.style.aspectRatio=el.style.aspectRatio;d.innerHTML='<b>⚠ Page '+(+el.dataset.lp+1)+' has no picture</b><span>This page was saved empty or damaged, so nothing can be read from it. Delete this sample file and add the PDF again.</span>';el.replaceWith(d)};if(!src)return bad();const show=u=>{if(el.dataset.near){el.onerror=bad;el.src=u}},again=async()=>{await new Promise(r=>setTimeout(r,500));try{return show(await stuSmall(src,900))}catch(e){}const s=stuSet();try{if(s&&await srcHeal(s)){const im=RP.im[s.id],ix=+el.dataset.lp;if(im&&im[ix])return show(await stuSmall(im[ix],900))}}catch(e){}bad()};stuSmall(src,900).then(show).catch(again)}),{root:box.querySelector('.stubody')||box.children[1],rootMargin:'900px 0px'});box.querySelectorAll('img[data-lp]').forEach(el=>io.observe(el))}
+function stuLazy(box,imgs){const io=new IntersectionObserver(es=>es.forEach(e=>{const el=e.target;el.dataset.near=e.isIntersecting?'1':'';if(!e.isIntersecting)return el.removeAttribute('src');const src=imgs[+el.dataset.lp],bad=()=>{const d=document.createElement('div');d.className='stubadpg';d.style.aspectRatio=el.style.aspectRatio;d.innerHTML='<b>⚠ Page '+(+el.dataset.lp+1)+' has no picture</b><span>The picture of this page is empty. Close this and tap “Choose the same PDF file(s) again”. Your reports and changes stay.</span>';el.replaceWith(d)};if(!src)return bad();const show=u=>{if(el.dataset.near){el.onerror=bad;el.src=u}},again=async()=>{await new Promise(r=>setTimeout(r,500));try{return show(await stuSmall(src,900))}catch(e){}const s=stuSet();try{if(s&&await srcHeal(s)){const im=RP.im[s.id],ix=+el.dataset.lp;if(im&&im[ix])return show(await stuSmall(im[ix],900))}}catch(e){}bad()};stuSmall(src,900).then(show).catch(again)}),{root:box.querySelector('.stubody')||box.children[1],rootMargin:'900px 0px'});box.querySelectorAll('img[data-lp]').forEach(el=>io.observe(el))}
 async function stuItemView(id){const set=stuSet(),it=stuItem(id),imgs=it&&await rpImgs(set);if(!imgs)return toast('This file is not on this device yet. Press Sync now.');stuSheetX();
  const o=document.createElement('div');o.id='stuview';o.className='stusheet';o.innerHTML=`<header><b style="flex:1">${stuTitle(it)}</b><button aria-label="Close" onclick="$('stuview').remove()">✕</button></header><div class="stubody">${it.pages.map(p=>`<div style="margin-bottom:12px">${stuPh(p,set.dims&&set.dims[p])}</div>`).join('')}</div>`;document.body.appendChild(o);stuLazy(o,imgs)}
 /* leave a report of the file out altogether, or bring it back */
@@ -2671,7 +2672,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v196';
+const AZV='v197';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -3459,11 +3460,17 @@ async function clFiles(){if(!CL.user||SHARE)return 0;const fb=CL.fb,{doc,getDoc,
  const put=async(id,v,str)=>{const n=Math.ceil(str.length/300000),old=idx[id]?idx[id].n:0;for(let i=0;i<n;i++)await setDoc(ref('f_'+id+'_'+i),{v,i,s:str.slice(i*300000,(i+1)*300000)});if(old>n)await drop(id,n,old);await index(id,{v,n});mine[id]=v;done()};
  const take=async(id,m)=>{let out='';for(let i=0;i<m.n;i++){const d=await getDoc(ref('f_'+id+'_'+i));if(!d.exists()||d.data().v!==m.v)return null;out+=d.data().s}return out};
  const tpls=[];S.projects.forEach(p=>((p.reports&&p.reports.tpls)||[]).concat((p.reports&&p.reports.sets)||[]).forEach(t=>tpls.push(t)));
- for(const t of tpls){const v=String((t.src&&t.src.at)||0),m=idx[t.id],lv=await IDB.get('rptv:'+t.id);
-  if(m&&m.v===v){if(lv===v){mine[t.id]=v;continue}
-   const local=await IDB.get('rpt:'+t.id);if(lv==null&&local&&local.length){await IDB.set('rptv:'+t.id,v);mine[t.id]=v;continue}
-   const str=await take(t.id,m);if(str==null)continue;const imgs=JSON.parse(str);await IDB.set('rpt:'+t.id,imgs);await IDB.set('rptv:'+t.id,v);RP.im[t.id]=imgs;delete rpVis[t.id];if(RP.have)delete RP.have[t.id];mine[t.id]=v;got++}
-  else{if(lv!=null&&lv!==v)continue;const local=await IDB.get('rpt:'+t.id);if(local&&local.length){await put(t.id,v,JSON.stringify(local));await IDB.set('rptv:'+t.id,v)}}}
+ /* a page picture that is good is never replaced by an empty one, and pictures changed on this phone go up, not down */
+ for(const t of tpls){const m=idx[t.id],lv=await IDB.get('rptv:'+t.id),local=await IDB.get('rpt:'+t.id),have=!!(local&&local.length);let v=String(t.imv||(t.src&&t.src.at)||0);
+  const up=async(imgs,at)=>{t.imv=+at;await put(t.id,at,JSON.stringify(imgs));await IDB.set('rptv:'+t.id,at);save()};
+  if(have&&+lv>+v){await up(local,String(lv));continue}
+  if(m&&(m.v===v||+m.v>+v)){v=m.v;if(lv===v){mine[t.id]=v;continue}
+   if(lv==null&&have){await IDB.set('rptv:'+t.id,v);mine[t.id]=v;continue}
+   const str=await take(t.id,m);if(str==null)continue;const imgs=JSON.parse(str);let kept=0;
+   if(have)for(let i=0;i<imgs.length;i++)if(!await stuGoodImg(imgs[i])&&await stuGoodImg(local[i])){imgs[i]=local[i];kept++}
+   await IDB.set('rpt:'+t.id,imgs);RP.im[t.id]=imgs;delete rpVis[t.id];if(RP.have)delete RP.have[t.id];STU.bad={};got++;
+   if(kept)await up(imgs,String(Date.now()));else{await IDB.set('rptv:'+t.id,v);mine[t.id]=v}}
+  else if(have&&(lv==null||lv===v)){await up(local,v)}}
  /* a form that was deleted is removed from the cloud as well */
  const keep=new Set(tpls.map(t=>t.id));for(const id of Object.keys(mine))if(id!=='font'&&!keep.has(id)){if(idx[id]){await index(id,null);await drop(id,0,idx[id].n)}delete mine[id]}
  /* handwriting font */
