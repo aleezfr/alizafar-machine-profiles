@@ -95,11 +95,11 @@ const dxIc=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${DX_IC[k]}</svg>`;
 const dxTile=(ic,t,d,fn,cls)=>`<button class="dxt ${cls||''}" onclick="${fn}"><i>${dxIc(ic)}</i><span><b>${t}</b>${d?`<small>${d}</small>`:''}</span></button>`;
 function dxSheet(title,body){stuSheet(`<h3>${title}</h3><div class="dxsheet">${body}</div>`);$('sturp').style.zIndex=99995}
 function dxTool(t){PE.ai=false;PE.list=false;PE.orig=false;PE.place='';peTool(t)}
-function dxDone(){PE.ai=false;PE.list=false;PE.orig=false;PE.place='';PE.sel=null;PE.tool='edit';peShow()}
+function dxDone(){if(PE.sel==='*')return peAllDone();PE.ai=false;PE.list=false;PE.orig=false;PE.place='';PE.sel=null;PE.tool='edit';peShow()}
 function dxAiOpen(){PE.ai=!PE.ai;PE.list=false;PE.place='';PE.tool='edit';PE.sel=null;peShow();if(PE.ai)setTimeout(()=>$('peq')&&$('peq').focus(),60)}
 function dxTop(P){return `<header class="dxh"><button aria-label="Close" onclick="peClose()">${dxIc('back')}</button><div><b>${esc(PE.pdf||PE.name)}</b><small>${PE.pages.length>1?'Page '+(PE.pg+1)+' of '+PE.pages.length:'1 page'} · saved automatically</small></div><button aria-label="Undo" onclick="peUndo()">${dxIc('undo')}</button><button class="go" onclick="dxShare()">${dxIc('share')}<span>Share</span></button></header>`}
 function dxBottom(s,P,n){
- if(PE.sel==='*')return `<div class="ppanel dxp" data-sel="*" style="max-height:46vh">${peAllPanel(n)}<button class="btn btn-p w-full" onclick="dxDone()">✓ Done</button></div>`;
+ if(PE.sel==='*')return `<div class="ppanel dxp" data-sel="*" style="max-height:46vh">${peAllPanel(n)}</div>`;
  if(s)return `<div class="ppanel dxp" data-sel="${PE.sel}" style="max-height:48vh">${peSelPanel(s,P,n)}</div>`;
  const mode=PE.place?'Tap the page where your signature goes':PE.orig?'This is the page before your changes':PE.tool==='erase'?'Drag a box over what you want to remove':PE.tool==='copy'?'Drag a box over the old text to copy it':PE.tool==='tick'?'Tap a box to tick it, tap again to remove':'';
  if(PE.list)return `<div class="ppanel dxp" data-sel="null" style="max-height:46vh">${peListHtml()}<button class="btn btn-p w-full" onclick="dxDone()">✓ Done</button></div>`;

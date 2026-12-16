@@ -941,7 +941,7 @@ const peWidths=()=>`<div class="pgrid2">${peB('⇥⇤ Narrower','peWide(-1)')}${
 function peAllPanel(n){const g=peGroup(),same=k=>{const v=[...new Set(g.map(x=>x.o[k]||''))];return v.length===1?v[0]:null};
  const out=PE.skip?PE.skip.size:0;return `<div class="phd">All writing selected <span>${g.length}</span></div><div class="dxnote" style="text-align:left">Tap any writing on the page to leave it out. Grey frame = left out.${out?` <button class="stulink" onclick="peSkipNone()">Select all again (${out} left out)</button>`:''}</div>${n>1?`<div class="ptabs">${[['This page',!PE.wide,'false'],['All '+n+' pages',!!PE.wide,'true']].map(([l,on,v])=>`<button class="${on?'on':''}" onclick="peWideScope(${v})">${l}</button>`).join('')}</div>`:''}
  ${peTabs([['move','Move',peArrows()+`<div class="pgrid2">${peB('⊹ Centre in box','peAlign(\'box\')',0,'Put each writing in the middle of its box')}${peB('▭ Sit on line','peAlign(\'line\')',0,'Put each writing on its printed line')}</div>`],['size','Size',`<div class="prow">${peSizeBox()}${peB('＝ Same size','peAllSame()')}${peB('<b>B</b> Bold','peBold()',g.length&&g.every(x=>x.o.bold))}</div>${peWidths()}`],['style','Style',peFonts(same('fam'))],['colour','Colour',peInks(same('ink'))]])}
- <div class="pacts2">${peB('🔒 Lock all','peLockAll(true)')}${peB('✓ Done','peSelAll()',1)}</div>`}
+ <div class="pacts2">${peB('🔒 Lock all','peLockAll(true)')}${peB('✓ Done','peAllDone()',1)}</div>`}
 function peSelPanel(s,P,n){if(s.lock)return `<div class="plock"><b>🔒 Locked</b><span dir="auto">${esc(s.chk?'Tick mark':s.sig?'Signature':String(s.text).slice(0,140))}</span><small>It cannot change until you unlock it.</small></div><div class="pacts2">${peB('🔓 Unlock','peLock(false)',1)}${peB('✕ Close','peDone()')}</div>`;
  const text=!s.sig&&!s.chk;
  const move=(s.sig&&PE.free?'<div class="text-xs text-slate-500">☝ Drag the signature with your finger. Pull the orange dot to resize.</div>':'')+peArrows()+(text?`<div class="pgrid2">${peB('⊹ Centre in box','peAlign(\'box\')',0,'Put it in the middle of its box')}${peB('▭ Sit on line','peAlign(\'line\')',0,'Put it on its printed line')}</div><div class="pgrid2">${peB(String(s.text).includes('\n')?'⤴ Make 1 line':'⤵ Make 2 lines','peLines()')}${peB('🎯 Match old','peMatch()',0,'Same size, width, place and colour as the old writing')}</div>`:'');
@@ -991,7 +991,7 @@ function peSkipTap(P,fx,fy){const pad=.012,hit=P.ops.filter(o=>!o.lock&&!o.sig&&
  (PE.wide?PE.pages:[P]).forEach(p=>{const j=p===P?p.ops.indexOf(hit.o):peSameOp(p,hit.o);if(j<0)return;const key=PE.pages.indexOf(p)+':'+p.ops[j].id;was?PE.skip.delete(key):PE.skip.add(key)});
  peShow();toast(was?'Selected again':'Left out')}
 function peSkipNone(){PE.skip=new Set();peShow()}
-function peSelAll(){PE.skip=new Set();if(PE.sel==='*'){PE.sel=null}else{if(!peP().ops.some(o=>String(o.text||'').trim()&&!o.sig&&!o.chk))return toast('There is no new writing on this page yet');PE.sel='*';PE.place='';PE.tool='edit'}peShow()}
+function peSelAll(){if(PE.sel==='*')return peAllDone();PE.skip=new Set();{if(!peP().ops.some(o=>String(o.text||'').trim()&&!o.sig&&!o.chk))return toast('There is no new writing on this page yet');PE.sel='*';PE.place='';PE.tool='edit';PE.allWas=peWritten().map(peMark).join()}peShow()}
 function peWideScope(v){PE.wide=v;peShow()}
 function peGroupDo(fn){const g=peGroup();if(!g.length)return;peSnapAll();g.forEach(x=>fn(x.o,x.p,g));peShow()}
 function peAllSame(){const g=peGroup(),v=g.map(x=>x.o.s).sort((a,b)=>a-b),m=v[v.length>>1];peGroupDo(o=>{o.s=m;o.sx=1})}
@@ -1917,28 +1917,31 @@ const STU_OWN=['machine','brand','model','serial','mach','loc','location'];
 /* put one change on other pages: he chooses the pages; it lands on the very same spot.
    Writing that belongs to one machine (serial, model, location…) keeps each page's own words. */
 const peSameOp=(p,o)=>o.stamp?p.ops.findIndex(q=>q.stamp===o.stamp):/^[bf]/.test(o.id)&&o.k?p.ops.findIndex(q=>q.k===o.k&&(q.d||0)===(o.d||0)):p.ops.findIndex(q=>q.id===o.id);
-function peApply(){const o=peSel(),c=peP();if(!o||!c)return;const list=PE.pages.map((p,i)=>i).filter(i=>PE.pages[i]!==c);if(!list.length)return toast('There is only one page');
- const own=STU_OWN.includes(o.k),what=o.sig?'the signature':o.chk?'this tick':own?'this place and size':'“'+String(o.text||'').slice(0,30)+'”';
+function peApply(many){const c=peP(),one=peSel(),objs=many||(one?[one]:[]);if(!objs.length||!c)return;const list=PE.pages.map((p,i)=>i).filter(i=>PE.pages[i]!==c);if(!list.length)return toast('There is only one page');
+ const o=objs[0],own=!many&&STU_OWN.includes(o.k),what=many?'everything written on this page ('+objs.length+')':o.sig?'the signature':o.chk?'this tick':own?'this place and size':'“'+String(o.text||'').slice(0,30)+'”';PE.applying=objs.map(q=>q.id);
  const w=document.createElement('div');w.id='peapply';w.style.cssText='position:fixed;inset:0;z-index:99995;background:rgba(2,6,23,.6);display:flex;align-items:flex-end;justify-content:center';
- w.innerHTML=`<div style="background:#fff;border-radius:24px 24px 0 0;padding:16px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom));width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;gap:9px;color:#14202e"><b style="font-size:17px">Put ${esc(what)} on which pages?</b><div class="dxnote" style="text-align:left">Same spot as on page ${PE.pg+1}.${own?' Each page keeps its own machine details.':''}</div>
+ w.innerHTML=`<div style="background:#fff;border-radius:24px 24px 0 0;padding:16px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom));width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;gap:9px;color:#14202e"><b style="font-size:17px">Put ${esc(what)} on which pages?</b><div class="dxnote" style="text-align:left">Same spot and same style as on page ${PE.pg+1}.${many||own?' Serial, model and location stay each machine’s own.':''}</div>
  <div class="dxseg"><button onclick="peTickAll(true)">All ${list.length} other pages</button><button onclick="peTickAll(false)">Clear, I will choose</button></div>
- <div style="overflow:auto;display:grid;gap:5px;flex:1;min-height:0">${list.map(i=>`<label class="dxswitch"><span><b>Page ${i+1}</b><small>${esc(PE.pages[i].label||'')}</small></span><input type="checkbox" data-i="${i}" checked onchange="peCount()"></label>`).join('')}</div>
+ <div style="overflow:auto;display:grid;gap:5px;flex:1;min-height:0">${list.map(i=>`<label class="dxswitch"><span><b>Page ${i+1}</b><small>${esc(PE.pages[i].label||'')}${PE.pages[i].layout!==c.layout?' · different form':''}</small></span><input type="checkbox" data-i="${i}" checked onchange="peCount()"></label>`).join('')}</div>
  <button id="peapgo" class="dxt main" style="justify-content:center" onclick="peApplyDo()"><span><b></b></span></button>
  <div style="display:flex;gap:8px"><button class="btn btn-s" style="flex:1" onclick="$('peapply').remove()">Only this page</button><button class="btn btn-s btn-d" onclick="peApplyDo(true)">Remove from ticked</button></div></div>`;
  document.body.appendChild(w);peCount()}
 function peCount(){const n=document.querySelectorAll('#peapply input:checked').length;const b=$('peapgo');if(!b)return;b.querySelector('b').textContent=n?'Apply to '+n+' page'+(n>1?'s':''):'Tick the pages';b.disabled=!n;b.style.opacity=n?1:.5}
 function peTickAll(v){document.querySelectorAll('#peapply input').forEach(x=>x.checked=v);peCount()}
-function peApplyDo(del){const o=peSel(),c=peP(),ids=[...document.querySelectorAll('#peapply input:checked')].map(x=>+x.dataset.i);$('peapply').remove();if(!o||!ids.length)return;peSnapAll();
+function peApplyDo(del){const c=peP(),objs=c.ops.filter(q=>(PE.applying||[]).includes(q.id)),ids=[...document.querySelectorAll('#peapply input:checked')].map(x=>+x.dataset.i);$('peapply').remove();if(!objs.length||!ids.length)return;peSnapAll();
  let done=0,skipped=0;
- ids.forEach(i=>{const p=PE.pages[i],j=peSameOp(p,o);if(j>=0&&p.ops[j].lock){skipped++;return}if(del){if(j>=0){p.ops.splice(j,1);done++}return}
+ ids.forEach(i=>{const p=PE.pages[i];let hit=0;objs.forEach(o=>{const j=peSameOp(p,o);if(j>=0&&p.ops[j].lock){skipped++;return}if(del){if(j>=0){p.ops.splice(j,1);hit++}return}
   const q=j>=0?p.ops[j]:null,own=STU_OWN.includes(o.k);if(own&&!q){skipped++;return}
   const n=clone(o),k=(c.img.width/c.img.height)/(p.img.width/p.img.height);
   /* the same spot measured across and down the page */
   if(Math.abs(k-1)>.02)n.h=o.h/k;
   /* the white patch that hides that page's old value stays where that old value is */
   if(q&&q.erase){n.x=q.x;n.y=q.y;n.w=q.w;n.h=q.h}
-  if(q){n.id=q.id;n.m=q.m;if(own)n.text=q.text;p.ops[j]=n}else{delete n.m;p.ops.push(n)}done++});
- pePaint();toast((del?'Removed from ':'Put on ')+done+' page'+(done===1?'':'s')+(skipped?' · '+skipped+' left as they were (locked or no such place)':''))}
+  if(q){n.id=q.id;n.m=q.m;if(own)n.text=q.text;p.ops[j]=n}else{delete n.m;p.ops.push(n)}hit++});if(hit)done++});
+ pePaint();toast((del?'Removed from ':'Put on ')+done+' page'+(done===1?'':'s')+(skipped?' · '+skipped+' left as they were (locked, or that page has no place for it)':''))}
+/* finishing “select all”: the whole page's writing, ticks and signature can go to the other pages */
+const peWritten=()=>peP().ops.filter(o=>!o.lock&&(o.sig||o.chk||String(o.text||'').trim())&&!peOut(peP(),o));
+function peAllDone(){const l=peWritten(),ask=PE.pages.length>1&&l.length&&(PE.wide||PE.allWas!==l.map(peMark).join());PE.sel=null;PE.ai=false;peShow();if(ask)peApply(l)}
 let rpVis={};const rpMem=(p,id)=>{const r=rpD(p);r.mem=r.mem||{};return r.mem[id]||{}};
 const rpMachines=p=>{const o=[];(p.locations||[]).forEach(l=>(l.subs||[]).forEach(sb=>(sb.machines||[]).forEach(m=>{const mm=rpMem(p,m.id);o.push({id:m.id,name:m.name||'',brand:m.brand||'',model:m.model||'',serial:m.serial||'',region:mm.reg||'Riyadh',loc:mm.loc||[sb.name,m.placement].filter((x,i,a)=>x&&a.indexOf(x)===i).join(' - ')})})));return o};
 /* ---- signature pad ---- */
@@ -2722,7 +2725,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v198';
+const AZV='v199';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
