@@ -463,9 +463,9 @@ async function boot(){IDB_OK=await IDB.open();let a=null,b=null;
  const d=[a,b].filter(x=>x&&Array.isArray(x.projects)).sort((x,y)=>(y.savedAt||0)-(x.savedAt||0))[0];
  S=d?migrateData(d):sample();
  try{if(navigator.storage&&navigator.storage.persist)PERSISTED=await navigator.storage.persist()}catch(e){}
- try{history.replaceState({v:'dash'},'')}catch(e){}
+ try{if(!history.state||!history.state.d)history.replaceState({d:0},'')}catch(e){}
  try{history.scrollRestoration='manual'}catch(e){}
- try{const r=JSON.parse(sessionStorage.getItem('az_view')||'null');if(r&&r.v==='reports'&&S.projects.some(p=>p.id===r.id)){history.pushState({v:'project',id:r.id},'');history.pushState(r,'');R=r}}catch(e){}
+ try{const r=JSON.parse(sessionStorage.getItem('az_view')||'null');if(r&&r.v==='reports'&&S.projects.some(p=>p.id===r.id)){STACK=[{v:'dash'},{v:'project',id:r.id}];R=r}}catch(e){}
  render();setBadge('saved');if(!d){save();try{localStorage.setItem('az_fresh',String(S.savedAt))}catch(e){}}}
 window.addEventListener('pagehide',()=>{if(saveT)persist()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&saveT)persist()});
@@ -481,7 +481,7 @@ const badge=s=>`<span class="b b-${esc(s)}">${esc(s)}</span>`;
 /* ---------- navigation ---------- */
 function toggleNav(o){$('side').classList.toggle('-translate-x-full',!o);$('ovl').classList.toggle('hidden',!o)}
 let SCR={};
-function go(v,id,fromPop,keep){try{SCR[R.v+':'+(R.id||'')]=window.scrollY}catch(e){}R={v,id};openPath();if(fromPop||keep)STF=false;if(!fromPop){try{history.pushState({v,id},'')}catch(e){}}try{sessionStorage.setItem('az_view',JSON.stringify({v,id}))}catch(e){}render();window.scrollTo(0,(fromPop||keep)?(SCR[v+':'+(id||'')]||0):0);toggleNav(false)}
+function go(v,id,fromPop,keep){try{SCR[R.v+':'+(R.id||'')]=window.scrollY}catch(e){}if(!fromPop){if(v==='dash')STACK=[];else{const k=STACK.findIndex(q=>q.v===v&&q.id===id);if(k>=0)STACK.length=k;else if(R.v!==v||R.id!==id)STACK.push({v:R.v,id:R.id})}}R={v,id};openPath();if(fromPop||keep)STF=false;try{sessionStorage.setItem('az_view',JSON.stringify({v,id}))}catch(e){}render();window.scrollTo(0,(fromPop||keep)?(SCR[v+':'+(id||'')]||0):0);toggleNav(false)}
 function goUp(){if(R.v==='reports')return go('project',R.id,false,true);const f=find(R.v,R.id);if(!f)return go('dash',undefined,false,true);if(R.v==='machine')go('project',f.p.id,false,true);else if(R.v==='sub')go('project',f.p.id,false,true);else if(R.v==='location')go('project',f.p.id,false,true);else go('dash',undefined,false,true)}
 function fitSheets(){document.querySelectorAll('.fitw').forEach(w=>{const i=w.firstElementChild;if(!i)return;i.style.zoom=1;if(innerWidth>900||!w.classList.contains('fit')){w.style.overflowX='auto';return}const nat=+i.dataset.nat||i.scrollWidth,av=w.clientWidth;if(av&&nat>av){i.style.zoom=(av/nat).toFixed(3);w.style.overflowX='hidden'}else w.style.overflowX='hidden'})}
 function fitTog(b){const w=b.closest('.fitbar').nextElementSibling;w.classList.toggle('fit');b.textContent=w.classList.contains('fit')?'🔍 Zoom in':'↔ Fit to screen';fitSheets()}
@@ -500,8 +500,28 @@ function closeTop(){const has=id=>!!document.getElementById(id);
  if(has('stuview')){document.getElementById('stuview').remove();return true}
  if(has('stuman')){stuManShut();return true}
  return false}
-window.addEventListener('popstate',e=>{if(R.v==='reports'&&(STU.fold||STU.arch||STU.loc)&&!document.querySelector('#sturp,#stuok,#pvw,#peapply,#sigedit,#rpsig,#cropov,#sfe,#pedit,#stuview,#stuman')&&$('modal').classList.contains('hidden')){if(STU.fold||STU.arch){STU.fold='';STU.arch=false}else STU.loc='';try{history.pushState({v:R.v,id:R.id},'')}catch(x){}render();return}if(document.querySelector('#sturp,#stuok,#pvw,#peapply,#sigedit,#rpsig,#cropov,#sfe,#pedit,#stuview,#stuman')){const y=window.scrollY;try{history.pushState({v:R.v,id:R.id},'')}catch(x){}closeTop();window.scrollTo(0,y);return}
- if(!$('modal').classList.contains('hidden')){const y=window.scrollY;try{history.pushState({v:R.v,id:R.id},'')}catch(x){}tryClose();window.scrollTo(0,y);return}const st=e.state||{v:'dash'};go(st.v||'dash',st.id,true)});
+/* ---- the phone's Back button: one step at a time, up to the home page; only from there the app closes ----
+   History entries are added only while he is tapping: the phone's browser skips entries added during Back itself,
+   which is what used to close the app. */
+let STACK=[],HD=(history.state&&history.state.d)||0,HIGN=false;
+const BK_OV=['stuok','sturp','pvw','sigedit','peapply','rpsig','cropov','sfe','pedit','pesheet','stuview','stuman','stucmp','pview'];
+const bkAI=()=>typeof AIW!=='undefined'&&AIW.open&&!!$('aip'),bkNav=()=>!$('ovl').classList.contains('hidden'),bkModal=()=>!$('modal').classList.contains('hidden');
+const bkDepth=()=>BK_OV.filter(id=>$(id)).length+(bkModal()?1:0)+(bkNav()?1:0)+(bkAI()?1:0)+(R.v==='reports'?(STU.loc?1:0)+(STU.fold||STU.arch?1:0):0)+(R.v==='dash'?0:Math.max(1,STACK.length));
+function bkSync(){if(HIGN)return setTimeout(bkSync,120);const want=bkDepth();try{if(want>HD){for(let d=HD+1;d<=want;d++)history.pushState({d},'');HD=want}else if(want<HD){HIGN=true;history.go(want-HD);HD=want;setTimeout(()=>{HIGN=false},600)}}catch(e){}}
+function bkStep(){const y=window.scrollY,stay=()=>{window.scrollTo(0,y);return true};
+ if($('pview')){$('pview').remove();return true}
+ if($('pesheet')){$('pesheet').remove();return true}
+ if($('stucmp')){$('stucmp').remove();return true}
+ if(BK_OV.some(id=>$(id))){closeTop();return stay()}
+ if(bkModal()){tryClose();return stay()}
+ if(bkAI()){minAI();return stay()}
+ if(bkNav()){toggleNav(false);return true}
+ if(R.v==='reports'&&(STU.fold||STU.arch||STU.loc)){if(STU.fold||STU.arch){STU.fold='';STU.arch=false}else STU.loc='';render();return true}
+ while(STACK.length){const p=STACK.pop();if(p.v==='dash'||p.v==='ot'||find(p.v==='stats'||p.v==='reports'?'project':p.v,p.id)){go(p.v,p.id,true);return true}}
+ if(R.v!=='dash'){go('dash',undefined,true);return true}
+ return false}
+window.addEventListener('popstate',e=>{if(HIGN){HIGN=false;return}HD=(e.state&&e.state.d)||0;if(!bkStep()&&HD>0){HIGN=true;history.go(-HD);HD=0}});
+['click','keyup'].forEach(ev=>window.addEventListener(ev,()=>[0,700,2500].forEach(t=>setTimeout(bkSync,t)),true));
 function render(){const sy=window.scrollY;const hb=$('hb');if(hb)hb.classList.toggle('hidden',R.v==='dash');nav();$('main').innerHTML=({dash:vDash,project:vProject,location:vLocation,sub:vSub,machine:vMachine,stats:vStats,reports:vReports,ot:vOT}[R.v]||vDash)();document.body.classList.toggle('noot',!!SHARE&&!SHARE.cats.ot);if(SHARE)$('main').insertAdjacentHTML('afterbegin',shBanner());if(typeof drawAIScope==='function')drawAIScope();if(R.v==='ot')otFit();try{fitSheets()}catch(e){}document.querySelectorAll('.crumbs').forEach(e=>{e.scrollLeft=e.scrollWidth});if(sy)window.scrollTo(0,sy);if(R.v==='stats'&&STF){STF=false;setTimeout(stShowAct,60)}}
 try{['sitepro_open','az_locopen','az_fop','az_aiopen'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let OPEN={};try{OPEN=JSON.parse(sessionStorage.getItem('sitepro_open')||'{}')}catch(e){}
@@ -3013,7 +3033,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v217';
+const AZV='v218';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
