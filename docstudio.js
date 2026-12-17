@@ -51,10 +51,17 @@ async function dxLoad(file){const n=file.name.toLowerCase();if(/\.(doc|xls|ppt|p
  if(/\.pdf$/.test(n)||file.type==='application/pdf'){const l=await dxPdfPages(file);if(l)return l}
  if(/^image\//.test(file.type)||/\.(jpe?g|png|webp)$/.test(n))return dxPhoto(file);
  const r=await stuLoadFile(file);return r.imgs.map((src,i)=>({src,dim:r.dims[i],tx:r.tx[i]||[]}))}
+/* a PDF keeps a line as loose pieces (often single letters): join the neighbours, keep table cells apart */
+function dxJoin(tx,ar){const rows=[];[...tx].sort((a,b)=>a[5]-b[5]).forEach(t=>{const h=t[2]*ar,r=rows.find(r=>Math.abs(r.y-t[5])<h*.3&&Math.max(r.s,t[2])<Math.min(r.s,t[2])*1.25);r?r.l.push(t):rows.push({y:t[5],s:t[2],l:[t]})});
+ const out=[];rows.forEach(r=>{let run=[],end=0;const flush=()=>{if(!run.length)return;const rtl=run.some(t=>PE_RTL.test(t[4])),l=rtl?[...run].reverse():run;let text='',prev=null;
+    l.forEach(t=>{if(prev){const gap=rtl?prev[0]-(t[0]+t[3]):t[0]-(prev[0]+prev[3]);if(gap>t[2]*.15&&!/\s$/.test(text)&&!/^\s/.test(t[4]))text+=' '}text+=t[4];prev=t});
+    const x=run[0][0];out.push([x,run[0][1],Math.max(...run.map(t=>t[2])),end-x,text.trim(),run[0][5]]);run=[]};
+  r.l.sort((a,b)=>a[0]-b[0]).forEach(t=>{if(run.length&&t[0]-end>t[2]*.9)flush();end=run.length?Math.max(end,t[0]+t[3]):t[0]+t[3];run.push(t)});flush()});
+ return out}
 /* pages are drawn large (about 300 dpi for short files) so that zooming in stays clear */
 async function dxPdfPages(file){if(!await needPdfJs())return null;const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),disableFontFace:true,standardFontDataUrl:'stdfonts/',isEvalSupported:false}).promise,n=Math.min(pdf.numPages,40),W=n<=8?2480:n<=20?1860:1400,out=[];
  for(let i=1;i<=n;i++){const pg=await pdf.getPage(i),v=pg.getViewport({scale:1}),vp=pg.getViewport({scale:W/Math.max(v.width,v.height*.72)}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;
-  const tx=(await rpPageText(pg)).slice(0,2500),src=c.toDataURL('image/jpeg',.92),bad=src.length<2000||(tx.length>8&&stuIsBlank(c));c.width=c.height=1;if(bad)return null;out.push({src,dim:[Math.round(v.width),Math.round(v.height)],tx});pg.cleanup()}
+  const tx=dxJoin(await rpPageText(pg),v.width/v.height).slice(0,2500),src=c.toDataURL('image/jpeg',.92),bad=src.length<2000||(tx.length>8&&stuIsBlank(c));c.width=c.height=1;if(bad)return null;out.push({src,dim:[Math.round(v.width),Math.round(v.height)],tx});pg.cleanup()}
  return out}
 async function dxPhoto(file){const url=URL.createObjectURL(file);try{const im=await rpLoadImg(url),k=Math.min(1,3508/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const src=c.toDataURL('image/jpeg',.95);c.width=c.height=1;return[{src,dim:[595,Math.round(595*im.height/im.width)],tx:[]}]}finally{setTimeout(()=>URL.revokeObjectURL(url),4000)}}
 async function dxPages(files){const out=[];for(const f of files){toast('Opening '+f.name+'…');const P=await dxLoad(f);for(let i=0;i<P.length;i++)out.push({img:await rpLoadImg(P[i].src),src:P[i].src,tx:P[i].tx,wpt:P[i].dim[0],hpt:P[i].dim[1],ops:[],auto:[],warn:'',label:f.name+' · page '+(i+1)})}return out}
