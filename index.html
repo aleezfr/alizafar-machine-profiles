@@ -876,7 +876,8 @@ function rpRefSize(img,tx,b){const cx=b.x+b.w/2,cy=b.y+b.h/2,ar=img.height/img.w
  return rpClampS(row.length>=5?rpPct(row.map(q=>q.hw),.75)/.71:rpPct(g.map(q=>q.hw),.65)/.71)}
 async function rpPageText(pg){try{const v=pg.getViewport({scale:1}),tc=await pg.getTextContent(),out=[];
  for(const it of tc.items){const str=String(it.str||'');if(!str.trim())continue;const tr=it.transform,fs=Math.hypot(tr[2],tr[3]);if(!fs)continue;const[px,py]=v.convertToViewportPoint(tr[4],tr[5]);
-  out.push([px/v.width,(py-fs*.35)/v.height,fs/v.width,it.width/v.width,str,py/v.height])}return out}catch(e){return[]}}
+  let bold=0,fam='';try{const f=pg.commonObjs.has(it.fontName)?pg.commonObjs.get(it.fontName):null,nm=String((f&&f.name)||'');bold=/bold|black|heavy|semibold|demi/i.test(nm)||(f&&f.bold)?1:0;fam=/courier|mono|consolas/i.test(nm)?'mono':/times|georgia|cambria|garamond|serif(?!.*sans)|minion|palatino|book/i.test(nm)&&!/sans/i.test(nm)?'serif':''}catch(e){}
+  out.push([px/v.width,(py-fs*.35)/v.height,fs/v.width,it.width/v.width,str,py/v.height,bold,fam])}return out}catch(e){return[]}}
 
 /* ---------- never write over what is already on the page ---------- */
 /* writing already inside a field (printed or old pen), as fractions of the page */
@@ -919,7 +920,7 @@ function stuKeepMask(tc,W,H,bx,by,bw,bh){const lh=Math.max(8,Math.min(bh,W*.022)
  /* keep the soft edge of each line too */
  const out=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(keep[y*w+x])for(let j=Math.max(0,y-1);j<=Math.min(h-1,y+1);j++)for(let i=Math.max(0,x-1);i<=Math.min(w-1,x+1);i++)out[j*w+i]=1;
  return{X,Y,w,h,keep:out,d}}
-function stuErase(x,tc,P,o,W,H){const bx=o.x*W,by=o.y*H,bw=o.w*W,bh=o.h*H;x.fillStyle=rpBg(tc,W,H,bx,by,bw,bh);x.fillRect(bx,by,bw,bh);
+function stuErase(x,tc,P,o,W,H){const bx=o.x*W,by=o.y*H,bw=o.w*W,bh=o.h*H;const bgc=rpBg(tc,W,H,bx,by,bw,bh);x.fillStyle=bgc;x.fillRect(bx,by,bw,bh);{const q=/(\d+),(\d+),(\d+)/.exec(bgc);if(q&&(+q[1]*.3+ +q[2]*.59+ +q[3]*.11)<150)return}/* dark background (white text on a coloured bar): no ruled lines to keep */
  const key=[P.img.src.length,P.img.src.slice(-48),W,bx|0,by|0,bw|0,bh|0].join();let L=stuLines.get(key);if(L===undefined){L=stuKeepMask(tc,W,H,bx,by,bw,bh);if(stuLines.size>300)stuLines.clear();stuLines.set(key,L)}if(!L)return;
  const ax=Math.max(0,Math.floor(bx)),ay=Math.max(0,Math.floor(by)),aw=Math.min(W,Math.ceil(bx+bw))-ax,ah=Math.min(H,Math.ceil(by+bh))-ay;if(aw<1||ah<1)return;const im=x.getImageData(ax,ay,aw,ah);
  for(let j=0;j<ah;j++)for(let i=0;i<aw;i++){const k=(ay+j-L.Y)*L.w+(ax+i-L.X);if(L.keep[k]){const p=(j*aw+i)*4;im.data[p]=L.d[k*4];im.data[p+1]=L.d[k*4+1];im.data[p+2]=L.d[k*4+2]}}x.putImageData(im,ax,ay)}
@@ -992,7 +993,8 @@ function peTap(fx,fy){const P=peP();
  if(t){const hh=t[2]*P.img.width/P.img.height;o=peOp({x:t[0]-.002,y:t[5]-hh*.92,w:t[3]+.004,h:hh*1.2,base:t[5]},t[4],t[2],true)}
  else{const w=peWord(P,fx,fy);if(w){o=peOp(w,'',rpRefSize(P.img,P.tx,w),true);o.ink=stuInk(P.img,w);o.erase=false;o.wait=1}
   else{const s=rpRefSize(P.img,P.tx,{x:fx,y:fy-.008,w:.2,h:.016}),hh=s*P.img.width/P.img.height;o=peOp({x:fx,y:fy-hh*.7,w:.22,h:hh*1.25},'',s,false)}}
- if(t){try{const ci=stuInk(P.img,{x:t[0],y:t[5]-t[2]*P.img.width/P.img.height*.8,w:t[3],h:t[2]*P.img.width/P.img.height});if(ci)o.ink=ci}catch(e){}
+ if(t){try{const ci=peInkOf(P.img,{x:t[0],y:t[5]-t[2]*P.img.width/P.img.height*.8,w:t[3],h:t[2]*P.img.width/P.img.height});if(ci)o.ink=ci}catch(e){}
+  o.bold=!!t[6];if(t[7])o.fam=t[7];
   try{const W=P.img.width,pw=peWidth(o,W);if(pw>0&&t[3]>0)o.sx=Math.max(.55,Math.min(1.8,t[3]/pw))}catch(e){}o.keep=1}
  o.m={s:o.s,sx:o.sx||1,tx:o.tx,ty:o.ty,ink:o.ink};if(!o.keep)stuLook(o,P);PE.fresh={id:o.id,p:P,h:PE.hist.length-1,json:peState(o)};P.ops.push(o);PE.sel=o.id;peShow(true);if(o.wait){if(AIS.key)peOld().then(()=>{if(PE&&PE.fresh&&PE.fresh.id===o.id)PE.fresh.json=peState(o)});else toast('Scanned page: type the new text, or add your Gemini key (AI assistant ⚙) to see the old one')}}
 function pePointer(c){let a=null;const at=e=>{const b=c.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height}};
@@ -1542,6 +1544,12 @@ function stuMatch(it){const all=allMachines();let cat='';
 const STU_DATE=['date','from','to','period'];
 function stuBoxVal(it,b){if(stuMulti(it)&&STU_DEV.includes(b.kind)){const d=it.devs[b.d||0];return d&&d.set?d.set[b.kind]:undefined}return(it.set||{})[b.kind]}
 /* the pen colour of the old writing */
+/* the real colour of text that is already there: whatever stands out most from its own background (works for white text on dark too) */
+function peInkOf(img,b){try{const W=img.width,H=img.height,c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.w*W));c.height=Math.max(1,Math.round(b.h*H));const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,b.x*W,b.y*H,c.width,c.height,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data,w=c.width,h=c.height,e=[];
+ for(let i=0;i<w;i++)for(const j of[0,h-1]){const p=(j*w+i)*4;e.push([d[p],d[p+1],d[p+2]])}for(let j=0;j<h;j++)for(const i of[0,w-1]){const p=(j*w+i)*4;e.push([d[p],d[p+1],d[p+2]])}
+ const med=k=>{const a=e.map(q=>q[k]).sort((p,q)=>p-q);return a[a.length>>1]},bg=[med(0),med(1),med(2)],px=[];
+ for(let i=0;i<d.length;i+=4){const dist=Math.abs(d[i]-bg[0])+Math.abs(d[i+1]-bg[1])+Math.abs(d[i+2]-bg[2]);if(dist>90)px.push([dist,d[i],d[i+1],d[i+2]])}if(px.length<12)return null;peInkOf.cov=px.length/(w*h);
+ px.sort((p,q)=>q[0]-p[0]);const t=px.slice(0,Math.max(8,Math.ceil(px.length*.5))),m=k=>Math.round(t.reduce((a,q)=>a+q[k],0)/t.length);return '#'+[m(1),m(2),m(3)].map(v=>v.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
 function stuInk(img,b){try{const W=img.width,H=img.height,c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.w*W));c.height=Math.max(1,Math.round(b.h*H));const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,b.x*W,b.y*H,c.width,c.height,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data,px=[];
  for(let i=0;i<d.length;i+=4){const l=d[i]*.3+d[i+1]*.59+d[i+2]*.11;if(l<150)px.push([l,d[i],d[i+1],d[i+2]])}if(px.length<12)return'#111111';px.sort((p,q)=>p[0]-q[0]);const s=px.slice(0,Math.ceil(px.length*.5)),m=k=>Math.round(s.reduce((a,q)=>a+q[k],0)/s.length);
  const r=m(1),g=m(2),bl=m(3);return Math.max(r,g,bl)-Math.min(r,g,bl)<30&&r<110?'#111111':'#'+[r,g,bl].map(v=>v.toString(16).padStart(2,'0')).join('')}catch(e){return'#111111'}}
@@ -3136,7 +3144,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v220';
+const AZV='v221';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
