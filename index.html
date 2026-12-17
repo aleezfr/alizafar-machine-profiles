@@ -500,7 +500,7 @@ function closeTop(){const has=id=>!!document.getElementById(id);
  if(has('stuview')){document.getElementById('stuview').remove();return true}
  if(has('stuman')){stuManShut();return true}
  return false}
-window.addEventListener('popstate',e=>{if(R.v==='reports'&&(STU.fold||STU.arch)&&!document.querySelector('#sturp,#stuok,#pvw,#peapply,#sigedit,#rpsig,#cropov,#sfe,#pedit,#stuview,#stuman')&&$('modal').classList.contains('hidden')){STU.fold='';STU.arch=false;try{history.pushState({v:R.v,id:R.id},'')}catch(x){}render();return}if(document.querySelector('#sturp,#stuok,#pvw,#peapply,#sigedit,#rpsig,#cropov,#sfe,#pedit,#stuview,#stuman')){const y=window.scrollY;try{history.pushState({v:R.v,id:R.id},'')}catch(x){}closeTop();window.scrollTo(0,y);return}
+window.addEventListener('popstate',e=>{if(R.v==='reports'&&(STU.fold||STU.arch||STU.loc)&&!document.querySelector('#sturp,#stuok,#pvw,#peapply,#sigedit,#rpsig,#cropov,#sfe,#pedit,#stuview,#stuman')&&$('modal').classList.contains('hidden')){if(STU.fold||STU.arch){STU.fold='';STU.arch=false}else STU.loc='';try{history.pushState({v:R.v,id:R.id},'')}catch(x){}render();return}if(document.querySelector('#sturp,#stuok,#pvw,#peapply,#sigedit,#rpsig,#cropov,#sfe,#pedit,#stuview,#stuman')){const y=window.scrollY;try{history.pushState({v:R.v,id:R.id},'')}catch(x){}closeTop();window.scrollTo(0,y);return}
  if(!$('modal').classList.contains('hidden')){const y=window.scrollY;try{history.pushState({v:R.v,id:R.id},'')}catch(x){}tryClose();window.scrollTo(0,y);return}const st=e.state||{v:'dash'};go(st.v||'dash',st.id,true)});
 function render(){const sy=window.scrollY;const hb=$('hb');if(hb)hb.classList.toggle('hidden',R.v==='dash');nav();$('main').innerHTML=({dash:vDash,project:vProject,location:vLocation,sub:vSub,machine:vMachine,stats:vStats,reports:vReports,ot:vOT}[R.v]||vDash)();document.body.classList.toggle('noot',!!SHARE&&!SHARE.cats.ot);if(SHARE)$('main').insertAdjacentHTML('afterbegin',shBanner());if(typeof drawAIScope==='function')drawAIScope();if(R.v==='ot')otFit();try{fitSheets()}catch(e){}document.querySelectorAll('.crumbs').forEach(e=>{e.scrollLeft=e.scrollWidth});if(sy)window.scrollTo(0,sy);if(R.v==='stats'&&STF){STF=false;setTimeout(stShowAct,60)}}
 try{['sitepro_open','az_locopen','az_fop','az_aiopen'].forEach(k=>localStorage.removeItem(k))}catch(e){}
@@ -548,7 +548,8 @@ function locBody(l,ms){if(!ms.length)return '<div class="border-t pt-3 text-slat
  if(VIEWMODE==='flat')return ms.map(mRow).join('');
  const gs=[];
  if(VIEWMODE==='loc'){ms.forEach(x=>{const k=(subLbl(x.s)||'No exact location').trim();let g=gs.find(y=>nrm(y.t)===nrm('🚪 '+k));if(!g){g={k:l.id+'L'+nrm(k),t:'🚪 '+k,its:[]};gs.push(g)}g.its.push(x)})}
- else GROUPS.forEach(g=>{const its=ms.filter(x=>grpOf(x.m)===g).sort(sortLoc);if(its.length)gs.push({k:l.id+g.k,t:g.ic+' '+g.n,its})});
+ else GROUPS.forEach(g=>{const its=ms.filter(x=>grpOf(x.m)===g).sort(sortLoc);if(!its.length)return;if(g.k!=='sup'&&g.k!=='oth')return gs.push({k:l.id+g.k,t:g.ic+' '+g.n,its});
+  [...new Set(its.map(x=>x.m.cat||'Other'))].sort().forEach(c=>gs.push({k:l.id+g.k+nrm(c),t:g.ic+' '+c.replace(/\s*\([^)]*\)/g,''),its:its.filter(x=>(x.m.cat||'Other')===c)}))});
  return gs.map(g=>{const op=FOP[g.k];return `<div class="border-t"><button class="w-full flex items-center justify-between text-left" style="padding:12px 4px;border:0;background:transparent;cursor:pointer" data-k="${esc(g.k)}" onclick="toggleFolder(this.dataset.k)"><span class="font-bold">${esc(g.t)} <span class="text-slate-500 font-normal text-sm">(${g.its.length})</span></span><span class="text-amber-600">${op?'▾':'▸'}</span></button>${op?g.its.map(mRow).join(''):''}</div>`}).join('')}
 function locCard(p,l,always){const open=always||LOCO[l.id];const ms=[];l.subs.forEach(s=>s.machines.forEach(m=>ms.push({s,m})));
  const vt=ms.length>1?`<div class="noprint seg mb-2">${[['cat','Folders'],['loc','Location'],['flat','List']].map(([v,t])=>`<button class="${VIEWMODE===v?'on':''}" onclick="setView('${v}')">${t}</button>`).join('')}</div>`:'';
@@ -1366,11 +1367,14 @@ async function stuReadMissed(){const set=stuSet();if(!set||STU.busy)return;if(!A
  STU.busy=false;STU.msg='';stuAwake(false);stuRedraw()}
 /* every page of the sample: he taps the ones the AI left out or read wrongly */
 const stuOfPage=(set,i)=>set.items.filter(x=>x.pages.includes(i));
-async function stuPagePick(){const set=stuSet();if(!set||STU.busy)return;const imgs=await rpImgs(set);if(!imgs)return toast('This file is not on this device yet. Press Sync.');
- STU.again=new Set();const cards=[];for(let i=0;i<set.np;i++){const l=stuOfPage(set,i),good=l.find(x=>!x.unread&&!x.skip),src=imgs[i]?await stuSmall(imgs[i],300):'';
+async function stuPagePick(all){const set=stuSet();if(!set||STU.busy)return;const imgs=await rpImgs(set);if(!imgs)return toast('This file is not on this device yet. Press Sync.');
+ const f=STU.fold,c=stuCurLoc(),scoped=!all&&(f||(c&&c!=='all'));
+ STU.again=new Set();const cards=[];for(let i=0;i<set.np;i++){const l=stuOfPage(set,i);
+  /* in a folder: its own pages, plus the pages nobody could read */
+  if(scoped&&!(!l.length||l.some(x=>x.unread)||l.some(x=>(!f||stuFolder(x)===f)&&stuHere(x))))continue;const good=l.find(x=>!x.unread&&!x.skip),src=imgs[i]?await stuSmall(imgs[i],300):'';
   cards.push(`<button class="stupg" data-p="${i}" onclick="stuAgainTog(this)">${src?`<img src="${src}" alt="Page ${i+1}">`:'<div style="padding:30px 0;font-size:12px">No picture</div>'}<span>Page ${i+1} · ${good?'✓ '+stuName2(set,good):l.some(x=>x.skip)?'Deleted':'✗ Not read'}</span><b></b></button>`)}
  const o=document.createElement('div');o.id='stuview';o.className='stusheet';
- o.innerHTML=`<header><span style="flex:1;min-width:0"><b style="display:block">Read pages again</b><small style="display:block">Tap the pages the AI missed</small></span><button aria-label="Close" onclick="$('stuview').remove()">✕</button></header><div class="stubody"><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px">${cards.join('')}</div></div><footer><button class="btn btn-a" id="stuagain" style="flex:1" onclick="stuReadPages()" disabled>Tap a page</button></footer>`;
+ o.innerHTML=`<header><span style="flex:1;min-width:0"><b style="display:block">Read pages again</b><small style="display:block">${scoped?'📁 '+esc(f||stuLocName(c))+' · and pages not read':'Whole file'}</small></span><button aria-label="Close" onclick="$('stuview').remove()">✕</button></header><div class="stubody"><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px">${cards.join('')}</div></div><footer>${scoped?'<button class="btn btn-s" onclick="stuPagePick(1)">All pages</button>':''}<button class="btn btn-a" id="stuagain" style="flex:1" onclick="stuReadPages()" disabled>Tap a page</button></footer>`;
  const old=$('stuview');if(old)old.remove();document.body.appendChild(o)}
 function stuAgainTog(el){const i=+el.dataset.p,a=STU.again;a.has(i)?a.delete(i):a.add(i);el.classList.toggle('on',a.has(i));el.querySelector('b').textContent=a.has(i)?'✓':'';const b=$('stuagain');b.disabled=!a.size;b.textContent=a.size?'✨ Read '+a.size+' page'+(a.size>1?'s':''):'Tap a page'}
 async function stuReadPages(){const set=stuSet();if(!set||STU.busy||!STU.again||!STU.again.size)return;if(!AIS.key)return toast('Add your Gemini key first (open the AI assistant ⚙)');
@@ -1403,7 +1407,7 @@ function stuReplace(){const set=stuSet();if(set)stuPickFiles(true,f=>stuTake(f,s
 async function stuTake(files,old,into){if(STU.busy)return;dlog('add '+files.map(f=>f.name+' '+Math.round(f.size/1024)+'KB').join(', ')+(into?' into '+into:''));const d=stuD();d.sets=d.sets||[];const add=!old&&stuSet();
  if(add)return stuAppend(add,files,into);STU.busy=true;STU.err='';STU.done=0;STU.total=0;
  try{let imgs=[],dims=[],tx=[],parts=[];const srcs=[];for(const f of files){const r=await stuLoadFile(f);parts.push({name:f.name.replace(/\.[a-z0-9]+$/i,''),from:imgs.length});srcs.push(await srcEntry(f,imgs.length,r.imgs.length));imgs=imgs.concat(r.imgs);dims=dims.concat(r.dims);tx=tx.concat(r.tx)}
-  if(into)parts.forEach(q=>q.into=into);
+  if(into)parts.forEach(q=>q.into=into);{const c=stuCurLoc();if(c&&c!=='all'&&c!=='none')parts.forEach(q=>q.loc=c)}
   const set={id:uid(),name:files[0].name.replace(/\.[a-z0-9]+$/i,'')+(files.length>1?' +'+(files.length-1):''),src:{name:files[0].name,at:Date.now()},np:imgs.length,dims,parts,read:0,items:[]};if(old)set.from=old;
   await IDB.set('rpt:'+set.id,imgs);await IDB.set('rptv:'+set.id,String(set.src.at));await IDB.set('rptx:'+set.id,tx);await srcPut(set.id,srcs,true);RP.im[set.id]=imgs;d.sets.push(set);stuRun().set=set.id;save();STU.busy=false;
   if(!AIS.key){stuRedraw();return toast('File added. Now add your Gemini key (AI assistant ⚙), then tap “Read with AI”')}
@@ -1411,14 +1415,14 @@ async function stuTake(files,old,into){if(STU.busy)return;dlog('add '+files.map(
  catch(e){console.error(e);STU.busy=false;STU.err=(e&&e.message)||'Could not open the file';stuRedraw()}}
 async function stuAppend(set,files,into){STU.busy=true;STU.err='';STU.done=0;STU.total=0;
  try{const imgs=[...((await rpImgs(set))||[])];{while(imgs.length<set.np)imgs.push('');imgs.length=set.np}const tx=(await IDB.get('rptx:'+set.id))||[];while(tx.length<imgs.length)tx.push([]);
-  const parts=[...(set.parts||[])],dims=[...(set.dims||[])],srcs=[];for(const f of files){const r=await stuLoadFile(f);srcs.push(await srcEntry(f,imgs.length,r.imgs.length));parts.push({name:f.name.replace(/\.[a-z0-9]+$/i,''),from:imgs.length,...(into?{into}:{})});imgs.push(...r.imgs);dims.push(...r.dims);tx.push(...r.tx)}
+  const parts=[...(set.parts||[])],dims=[...(set.dims||[])],srcs=[];for(const f of files){const r=await stuLoadFile(f);srcs.push(await srcEntry(f,imgs.length,r.imgs.length));parts.push({name:f.name.replace(/\.[a-z0-9]+$/i,''),from:imgs.length,...(into?{into}:{}),...(['','all','none'].includes(stuCurLoc())?{}:{loc:stuCurLoc()})});imgs.push(...r.imgs);dims.push(...r.dims);tx.push(...r.tx)}
   await IDB.set('rpt:'+set.id,imgs);await IDB.set('rptv:'+set.id,String(Date.now()));await IDB.set('rptx:'+set.id,tx);await srcPut(set.id,srcs);RP.im[set.id]=imgs;set.parts=parts;set.dims=dims;set.np=imgs.length;save();STU.busy=false;
   if(!AIS.key){stuRedraw();return toast('File added. Add your Gemini key (AI assistant ⚙), then tap “Read with AI”')}
   await stuRead()}
  catch(e){console.error(e);STU.busy=false;STU.err=(e&&e.message)||'Could not open the file';stuRedraw()}}
 /* the updated file takes over the choices made for the old one, device by device */
 async function stuCarry(set){const d=stuD(),o=d.sets.find(s=>s.id===set.from);delete set.from;if(!o)return;const key=it=>it.cat+'|'+stuDevs(it).map(stuDevKey).join(','),m=new Map(o.items.map(it=>[key(it),it]));
- set.items.forEach(it=>{const p=m.get(key(it));if(!p)return;it.tpl=p.tpl;it.own=p.own;it.on=p.on;it.skip=p.skip;if(p.set&&p.set.region!=null)it.set.region=p.set.region});await stuForget(o.id)}
+ set.items.forEach(it=>{const p=m.get(key(it));if(!p)return;it.tpl=p.tpl;it.own=p.own;it.loc=p.loc;it.on=p.on;it.skip=p.skip;if(p.set&&p.set.region!=null)it.set.region=p.set.region});await stuForget(o.id)}
 /* the original PDF/photo file is kept on the phone, so page pictures can always be made again (never lost) */
 var SRC_P=new Map();
 async function srcPut(id,items,replaceAll){try{const L=replaceAll?[]:((await IDB.get('rptf:'+id))||[]).filter(o=>!items.some(n=>n.from===o.from));await IDB.set('rptf:'+id,L.concat(items));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}catch(e){console.error('keep file',e)}}
@@ -1573,11 +1577,11 @@ async function stuPages(set,it,run){await rpFonts();const t=it.tpl&&rpTpl(it.tpl
  it.w=pages.map(p=>p.warn).filter(Boolean).join(' · ');return pages}
 /* the review file: every chosen report, editable page by page */
 async function stuReview(cat,only){const set=stuSet(),run=stuRun();if(!set||STU.busy)return;const order=STU_CATS.map(c=>c[0]);
- stuAssign(set);const list=only?set.items.filter(x=>x.id===only):set.items.filter(it=>!it.skip&&it.on&&!it.unread&&(!cat||stuFolder(it)===cat));if(!only){const fs=stuFolders(set);list.sort((a,b)=>fs.indexOf(stuFolder(a))-fs.indexOf(stuFolder(b))||(b.cat==='General')-(a.cat==='General'))}
+ stuAssign(set);const list=only?set.items.filter(x=>x.id===only):set.items.filter(it=>!it.skip&&it.on&&!it.unread&&stuHere(it)&&(!cat||stuFolder(it)===cat));if(!only){const fs=stuFolders(set);list.sort((a,b)=>fs.indexOf(stuFolder(a))-fs.indexOf(stuFolder(b))||(b.cat==='General')-(a.cat==='General'))}
  if(!list.length)return toast('Select at least one report');STU.busy=true;STU.total=list.length;STU.err='';
  try{const pages=[];for(let n=0;n<list.length;n++){STU.done=n;STU.msg='Writing report '+(n+1)+' of '+list.length;stuRedraw();const it=list[n],t=it.tpl;if(!stuPaperOk(it))it.tpl='';try{pages.push(...await stuPages(set,it,run))}finally{it.tpl=t}}
   STU.busy=false;STU.msg='';save();stuRedraw();
-  const title=rpP().name+' '+(only?(stuVal(list[0],'serial')||'report'):(cat||'Reports'))+' '+mLbl(run.month);
+  const title=rpP().name+' '+(stuCurLoc()&&stuCurLoc()!=='all'&&!only?stuLocName(stuCurLoc())+' ':'')+(only?(stuVal(list[0],'serial')||'report'):(cat||'Reports'))+' '+mLbl(run.month);
   const keep=ps=>{const d=stuD();d.stamps=d.stamps||{};const done=new Set(),data=ps.map(P=>stuStampData(P.ops)),moved=ps.some((P,i)=>JSON.stringify(data[i])!==JSON.stringify(stuStampData(P.auto)));
    /* each page remembers its own signature and name; a new file of the same kind starts from the first of them */
    ps.forEach((P,i)=>{const it=set.items.find(x=>x.id===P.rid);if(!it)return;it.edit=it.edit||{};const before=(it.edit[P.key]||{}).st,e=stuDiff(P.auto,P.ops,run);if(moved)e.st=data[i];else if(before)e.st=before;if(P.lock)e.lk={m:run.month,ops:P.lock};it.edit[P.key]=e;it.seen=run.month;
@@ -1663,7 +1667,7 @@ async function cmpAgain(){const x=cmpInfo();if(!x||STU.busy)return;if(!AIS.key)r
 /* ===== Monthly report agent: last month's PDF in, this month's print-ready PDF out ===== */
 const stuPaperOk=it=>{const t=it.tpl&&rpTpl(it.tpl);return!!(t&&t.flds&&t.flds.length>=3)};
 /* a chosen blank form is used only when it has places to write on; otherwise last month's own page is used */
-const stuList=set=>set.items.filter(it=>!it.skip&&it.on&&!it.unread);
+const stuList=set=>set.items.filter(it=>!it.skip&&it.on&&!it.unread&&stuHere(it));
 async function stuWrite(set,list,run){stuAssign(set);const pages=[],order=stuFolders(set);list=[...list].sort((a,b)=>order.indexOf(stuFolder(a))-order.indexOf(stuFolder(b))||(b.cat==='General')-(a.cat==='General'));
  for(let n=0;n<list.length;n++){const it=list[n],t=it.tpl;STU.done=n;STU.total=list.length;STU.msg='Writing report '+(n+1)+' of '+list.length;stuMsg();if(!stuPaperOk(it))it.tpl='';try{pages.push(...await stuPages(set,it,run))}finally{it.tpl=t}}
  return pages}
@@ -1671,7 +1675,7 @@ function stuAgent(){const set=stuSet(),run=stuRun();let body;
  const btn=(t,d,fn,off)=>`<button class="dxt main" ${off?'disabled style="opacity:.5"':''} onclick="${fn}"><i style="font-style:normal;font-size:20px">✨</i><span><b>${t}</b><small>${d}</small></span></button>`;
  if(!set)body=`<div class="dxnote">Step 1 of 3. Give me last month’s filled report as one PDF. I read it once and remember your machines.</div>${btn('Choose last month’s PDF','I read it by myself, then come back here',"stuSheetX();STU.agent=1;stuUpInto(-1)")}`;
  else if(set.read<set.np)body=`<div class="dxnote">Step 2 of 3. The file has ${set.np} pages${set.read?', '+set.read+' are read':''}. Keep the screen open while I read them.</div>${btn(set.read?'Continue reading':'Read my report','Needed only once for this file',"stuSheetX();stuRead().then(()=>{const s=stuSet();if(s&&s.read>=s.np)stuAgent()})")}`;
- else{const all=set.items.filter(it=>!it.skip),good=all.filter(it=>!it.unread),bad=all.length-good.length,on=stuList(set).length,nodate=good.filter(it=>it.on&&!stuPaperOk(it)&&!it.boxes.some(b=>STU_DATE.includes(b.kind)));
+ else{const all=set.items.filter(it=>!it.skip&&stuHere(it)),good=all.filter(it=>!it.unread),bad=all.length-good.length,on=stuList(set).length,nodate=good.filter(it=>it.on&&!stuPaperOk(it)&&!it.boxes.some(b=>STU_DATE.includes(b.kind)));
   body=`<div class="grid gap-2" style="grid-template-columns:1fr 1fr"><label class="block" style="min-width:0"><span class="lb">Month</span><input type="month" class="in" style="min-width:0;font-size:13px" value="${run.month}" onchange="stuRunSet('month',this.value);stuAgent()"></label><label class="block" style="min-width:0"><span class="lb">Report date</span><input type="date" class="in" style="min-width:0;font-size:13px" value="${run.date}" onchange="stuRunSet('date',this.value);stuAgent()"></label></div>
   <div class="dxnote" style="text-align:left">Ticked reports will be made. Untick any machine you did <b>not</b> check this month.</div>
   <div style="display:grid;gap:6px;max-height:30vh;overflow:auto">${good.map(it=>`<label class="dxswitch"><span><b>${stuName2(set,it)}</b><small>${esc([(stuDevs(it)[0]||{}).serial,(stuDevs(it)[0]||{}).location,stuFolder(it)].filter(Boolean).join(' · '))}</small></span><input type="checkbox" ${it.on?'checked':''} onchange="stuAgentTog('${it.id}',this.checked)"></label>`).join('')}</div>
@@ -1919,6 +1923,7 @@ const stuSheetX=()=>{const w=$('sturp');if(w)w.remove()};
 /* one report: nothing changes until Save */
 function stuEdit(id){const it=stuItem(id);if(!it)return;STU.draft={id,gen:it.cat==='General',fold:stuFolder(it)};const all=[...new Set([...stuAllFolders(),STU.draft.fold])];
  stuSheet(`<h3>${stuTitle(it)}</h3><div id="stukind">${stuDraftKind()}</div>
+ ${stuLocs().length?`<label><span>Location</span><select id="stulc" class="in">${stuLocs().map(l=>`<option value="${l.id}"${stuLocOf(it)===l.id?' selected':''}>${esc(l.name)}</option>`).join('')}<option value="none"${stuLocOf(it)==='none'?' selected':''}>Not set</option></select></label>`:''}
  <label><span>Machine type</span><input id="stuty" class="in" list="stutys" placeholder="e.g. Scale, Metal Detector" value="${esc(stuType(it))}"><datalist id="stutys">${[...new Set(stuSet().items.map(stuType))].filter(Boolean).map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
  <label><span>Name</span><input id="stunm" class="in" placeholder="e.g. Main gate general" value="${esc(it.name||'')}"></label>
  <label><span>Folder</span><select id="stufd" class="in">${all.map(n=>`<option value="${esc(n)}"${n===STU.draft.fold?' selected':''}>${esc(n)}</option>`).join('')}<option value="__new">＋ New folder…</option></select></label>
@@ -1927,6 +1932,7 @@ function stuEdit(id){const it=stuItem(id);if(!it)return;STU.draft={id,gen:it.cat
 const stuDraftKind=()=>stuSeg([['📋 General',STU.draft.gen,'stuDraftGen(1)'],['🧾 Individual',!STU.draft.gen,'stuDraftGen(0)']]);
 function stuDraftGen(v){STU.draft.gen=!!v;$('stukind').innerHTML=stuDraftKind()}
 function stuEditSave(){const D=STU.draft,it=stuItem(D.id);if(!it)return stuSheetX();let f=$('stufd').value;if(f==='__new'){f=stuNewFolder();if(!f)return}
+ if($('stulc')&&$('stulc').value!==stuLocOf(it))it.loc=$('stulc').value;
  const was=stuFolder(it),wasType=stuType(it),wasGen=it.cat==='General',wasName=it.name||'';it.fold=f;if(D.gen!==(it.cat==='General')){if(D.gen){it.dcat=it.cat;it.cat='General'}else it.cat=it.dcat||(STU_CATS.some(c=>c[0]===f&&f!=='General')?f:'Other')}
  const ty=stuStr($('stuty').value).slice(0,40);if(ty!==stuType(it))it.type=ty;it.name=stuStr($('stunm').value).slice(0,80);
  const fix={};if(f!==was)fix.fold=f;if(ty!==wasType)fix.type=ty;if(D.gen!==wasGen)fix.gen=D.gen;if(it.name!==wasName)fix.name=it.name;if(Object.keys(fix).length)stuLearn(it,fix);
@@ -1970,7 +1976,24 @@ const stuPageThumb=(set,it)=>`<span class="stumini" data-page="${it.pages[0]}">�
 function stuPick1(files,into){stuTake(files,'',into)}
 function stuUpInto(i){const f=i<0?'':stuAllFolders()[i];stuPickFiles(true,x=>stuPick1(x,f))}
 /* ---- every report of the sample in one list: tick, move, delete, share ---- */
-const stuInFolder=(set,f)=>set.items.filter(x=>!x.skip&&stuFolder(x)===f);
+const stuInFolder=(set,f)=>set.items.filter(x=>!x.skip&&stuFolder(x)===f&&stuHere(x));
+/* which main location a report belongs to: his choice, the upload place, the machine's serial, then the words on it */
+const STU_LOCW=[[/dry\s*port|ميناء\s*(ال)?جاف|منفذ\s*(ال)?جاف/i],[/khar[jg]|الخرج/i],[/air\s*port|مطار/i]];
+const stuLocs=()=>(rpP()||{}).locations||[];
+function stuLocOf(it){const set=stuSet(),ls=stuLocs(),ok=id=>id==='none'||ls.some(l=>l.id===id);if(it.loc&&ok(it.loc))return it.loc;
+ const part=[...((set&&set.parts)||[])].reverse().find(q=>q.from<=it.pages[0]);if(part&&part.loc&&ok(part.loc))return part.loc;
+ const sns=stuDevs(it).map(d=>nsn(d.serial)).filter(Boolean);if(sns.length)for(const l of ls)if(l.subs.some(u=>u.machines.some(m=>sns.includes(nsn(m.serial)))))return l.id;
+ const txt=[it.location,...stuDevs(it).map(d=>d.location),it.title,it.form,it.name,part&&part.name].join(' ').toLowerCase();
+ for(const[re]of STU_LOCW){if(!re.test(txt))continue;const l=ls.find(l=>re.test(l.name));if(l)return l.id}
+ const l=ls.find(l=>l.name.trim().length>2&&txt.includes(l.name.trim().toLowerCase()));return l?l.id:'none'}
+const stuCurLoc=()=>STU.loc==='none'||STU.loc==='all'||stuLocs().some(l=>l.id===STU.loc)?STU.loc:'';
+const stuHere=it=>{const c=stuCurLoc();return !c||c==='all'||stuLocOf(it)===c};
+const stuLocName=id=>(stuLocs().find(l=>l.id===id)||{}).name||(id==='all'?'All locations':'Location not set');
+function stuGoLoc(id){STU.loc=id;STU.fold='';stuRedraw();window.scrollTo(0,0)}
+function stuSetLocAll(id){stuSet().items.filter(x=>stuLocOf(x)==='none').forEach(x=>x.loc=id);save();stuGoLoc(id);toast('Moved to '+stuLocName(id))}
+function stuLocHome(d,set){const ls=stuLocs(),live=set?set.items.filter(x=>!x.skip):[],n=id=>live.filter(x=>stuLocOf(x)===id).length,
+ card=(id,ic,name,k)=>`<button class="stufold" onclick="stuGoLoc('${id}')"><span class="ic">${ic}</span><span class="tx"><b>${esc(name)}</b><small>${k} report${k===1?'':'s'}</small></span><span class="go">›</span></button>`;
+ return `<div class="stuhead">Choose a location</div><div class="grid gap-2">${ls.map(l=>card(l.id,'📍',l.name,n(l.id))).join('')}${n('none')?card('none','❔','Location not set',n('none')):''}${card('all','🗂️','All locations',live.length)}</div>`}
 const STU_WORDS=[/baggage|x[\s-]?ray|luggage|حقائب|امتعة|أمتعة/i,/\brtt\b/i,/metal|detector|معادن/i,/scale|weigh|ميزان|موازين/i,/body|جسم/i,/cctv|camera|كاميرا/i];
 /* the folder a report belongs to by what it is, or '' when it cannot be told */
 function stuGuess(it,folders){const texts=[it.type,it.sub,(stuDevs(it)[0]||{}).machine,it.form,it.title,(it.ticked||[]).join(' '),it.cat==='General'||it.cat==='Other'?'':it.cat].map(v=>String(v||''));
@@ -1988,7 +2011,7 @@ async function stuFolderDelete(){const set=stuSet(),d=stuD(),f=STU.fold;if(!f)re
 function stuMan(folder){const set=stuSet();if(!set)return toast('Add a sample file first');STU.man={sel:new Set(),chip:'',fold:folder||'',gone:false};stuManDraw()}
 function stuManShut(){const o=$('stuman');if(o)o.remove();STU.man=null;stuRedraw()}
 const stuTags=it=>[...new Set([it.cat==='General'?'General':'Individual',it.cat!=='General'&&it.cat!=='Other'&&it.cat,stuType(it)].filter(Boolean))];
-function stuManList(){const M=STU.man,set=stuSet();return set.items.filter(it=>!!it.skip===M.gone&&(!M.fold||stuFolder(it)===M.fold)&&(!M.chip||stuTags(it).includes(M.chip))).sort((a,b)=>stuFolder(a).localeCompare(stuFolder(b))||(b.cat==='General')-(a.cat==='General'))}
+function stuManList(){const M=STU.man,set=stuSet();return set.items.filter(it=>!!it.skip===M.gone&&stuHere(it)&&(!M.fold||stuFolder(it)===M.fold)&&(!M.chip||stuTags(it).includes(M.chip))).sort((a,b)=>stuFolder(a).localeCompare(stuFolder(b))||(b.cat==='General')-(a.cat==='General'))}
 function stuManDraw(){const M=STU.man,set=stuSet();if(!M||!set)return;let o=$('stuman');const sc=o?o.querySelector('.stubody').scrollTop:0,cs=o?[...o.querySelectorAll('.stuchips')].map(x=>x.scrollLeft):[];if(!o){o=document.createElement('div');o.id='stuman';o.className='stusheet light';document.body.appendChild(o)}
  const live=set.items.filter(x=>!!x.skip===M.gone),count=new Map();live.filter(it=>!M.fold||stuFolder(it)===M.fold).forEach(it=>stuTags(it).forEach(t=>count.set(t,(count.get(t)||0)+1)));
  const list=stuManList();[...M.sel].forEach(id=>{if(!set.items.some(x=>x.id===id&&!!x.skip===M.gone))M.sel.delete(id)});const k=M.sel.size,folders=[...new Set([...stuAllFolders(),...live.map(stuFolder)])],allOn=list.length&&list.every(it=>M.sel.has(it.id));
@@ -2037,22 +2060,24 @@ async function stuShareGo(kind){const set=stuSet();stuSheetX();toast('Making the
  stuSheet(`<h3>${files.length} PDF${files.length>1?'s':''} ready</h3><span class="stunames">${files.map(f=>`<span>📄 ${esc(f.name)}</span>`).join('')}</span>${missed.length?`<p class="text-sm" style="color:#b45309">Not made (no blank paper yet): ${esc(missed.join(', '))}</p>`:''}<button class="btn btn-a w-full stugo" onclick="stuSendFiles()">📤 Share all</button><button class="btn w-full mt-2" onclick="STU.files.forEach((f,i)=>setTimeout(()=>saveBlob(f,f.name),i*600))">⬇ Download all</button>`)}
 async function stuSendFiles(){const files=STU.files;if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files})}catch(e){if(e&&e.name!=='AbortError')toast('Sharing did not work. Use Download all.')}}else toast('This browser cannot share files. Use Download all.')}
 /* screen 1: folders */
-function stuHome(d,set){const all=stuAllFolders(),live=set?set.items.filter(x=>!x.skip):[];
- const cards=all.map((f,n)=>{const k=live.filter(x=>stuFolder(x)===f).length;return `<button class="stufold" onclick="stuOpenFolder(${n})"><span class="ic">📁</span><span class="tx"><b>${esc(f)}</b><small>${k} report${k===1?'':'s'}</small></span><span class="go">›</span></button>`}).join('');
+function stuHome(d,set){const c=stuCurLoc(),ls=stuLocs();if(ls.length>1&&!c&&set)return stuLocHome(d,set)+`<button class="btn btn-a w-full mt-3 stugo" onclick="stuUpInto(-1)">⬆ Upload mixed file</button>${arcCard(d)}`;
+ const live=set?set.items.filter(x=>!x.skip&&stuHere(x)):[],all=stuAllFolders().filter(f=>!c||c==='all'||(d.folders||[]).includes(f)||live.some(x=>stuFolder(x)===f));
+ const head=c?`<div class="flex gap-2 items-center mt-3"><button class="stuico" aria-label="All locations" onclick="stuGoLoc('')">‹</button><b class="truncate" style="flex:1;font-size:18px">📍 ${esc(stuLocName(c))}</b></div>${c==='none'&&live.length?`<div class="stucard need mt-2 text-sm">Where do these ${live.length} report${live.length>1?'s':''} belong? Move all, or open one and set its location.<div class="flex gap-2 flex-wrap mt-2">${ls.map(l=>`<button class="btn btn-s" onclick="stuSetLocAll('${l.id}')">${esc(l.name)}</button>`).join('')}</div></div>`:''}`:'';
+ const cards=all.map(f=>{const n=stuAllFolders().indexOf(f),k=live.filter(x=>stuFolder(x)===f).length;return `<button class="stufold" onclick="stuOpenFolder(${n})"><span class="ic">📁</span><span class="tx"><b>${esc(f)}</b><small>${k} report${k===1?'':'s'}</small></span><span class="go">›</span></button>`}).join('');
  const manage=set||d.tpls.length?`<details class="stumore"><summary>Manage files</summary><div class="mt-2">${stuBar([set&&['👁','Whole file','stuView()'],set&&['🔁','Replace','stuReplace()'],set&&['🗑','Delete file','stuDrop()',1],d.tpls.length&&['🧻','Clear papers','stuPaperReset()',1]])}</div></details>`:'';
- return `<button class="dxt main w-full mt-3" style="min-height:76px" onclick="stuAgent()"><i style="font-style:normal;font-size:24px">📅</i><span><b style="font-size:16px">Make this month’s report</b><small>PDF ready to print and sign</small></span></button>${arcCard(d)}${d.sets&&d.sets.length>1?`<select class="in mt-3" onchange="stuPick(this.value)">${d.sets.map(x=>`<option value="${x.id}"${x===set?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
+ return head+`<button class="dxt main w-full mt-3" style="min-height:76px" onclick="stuAgent()"><i style="font-style:normal;font-size:24px">📅</i><span><b style="font-size:16px">Make this month’s report</b><small>PDF ready to print and sign</small></span></button>${arcCard(d)}${d.sets&&d.sets.length>1?`<select class="in mt-3" onchange="stuPick(this.value)">${d.sets.map(x=>`<option value="${x.id}"${x===set?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
  <div class="grid gap-2 mt-3">${cards}<button class="stuadd" onclick="stuAddFolder()">＋ New folder</button></div>
  ${live.length?`<div class="stutwo"><button onclick="stuMan()">☑ Select · Move · Delete</button><button onclick="stuShareAll()">📤 PDF by folder</button></div>`:''}<button class="btn btn-a w-full mt-3 stugo" onclick="stuUpInto(-1)">⬆ Upload mixed file</button>${manage}`}
 /* screen 2: the sample reports of one folder */
-function stuSampleTab(d,set,f){const items=set?set.items.filter(x=>!x.skip&&stuFolder(x)===f).sort((a,b)=>(b.cat==='General')-(a.cat==='General')):[],gone=set?set.items.filter(x=>x.skip&&stuFolder(x)===f):[],n=stuAllFolders().indexOf(f);
+function stuSampleTab(d,set,f){const items=set?set.items.filter(x=>!x.skip&&stuFolder(x)===f&&stuHere(x)).sort((a,b)=>(b.cat==='General')-(a.cat==='General')):[],gone=set?set.items.filter(x=>x.skip&&stuFolder(x)===f&&stuHere(x)):[],n=stuAllFolders().indexOf(f);
  const cards=items.map(it=>`<button class="stuitem" onclick="stuEdit('${it.id}')">${stuPageThumb(set,it)}<span class="tx"><b>${stuName2(set,it)}</b><small>${stuLine(it)}</small></span><i class="${it.cat==='General'?'g':''}">${it.cat==='General'?'General':'Individual'}</i></button>`).join('');
  return `${items.length?`<div class="stuhead">${items.length} report${items.length>1?'s':''} · tap one to edit</div>`:''}<div class="grid gap-2 mt-2">${cards}<button class="stuadd" onclick="stuUpInto(${n})">⬆ Add sample file</button>${set?'<button class="stuadd" onclick="stuPagePick()">📄 Missed something? Choose pages to read</button>':''}</div>
  ${gone.length?`<details class="stumore"><summary>Deleted reports (${gone.length})</summary><div class="grid gap-2 mt-2">${gone.map(it=>`<button class="stuitem" onclick="stuUndel('${it.id}')">${stuPageThumb(set,it)}<span class="tx"><b>${stuName2(set,it)}</b><small>${stuLine(it)}</small></span><i>↩ Bring back</i></button>`).join('')}</div></details>`:''}
  `}
 /* screen 3: create for one folder */
-function stuMakeTab(d,set,f){const items=set?set.items.filter(x=>!x.skip&&stuFolder(x)===f).sort((a,b)=>(b.cat==='General')-(a.cat==='General')):[];
+function stuMakeTab(d,set,f){const items=set?set.items.filter(x=>!x.skip&&stuFolder(x)===f&&stuHere(x)).sort((a,b)=>(b.cat==='General')-(a.cat==='General')):[];
  if(!items.length)return `<div class="stucard mt-3 text-sm text-slate-500" style="text-align:center">Add a sample file first.</div>`;
- stuAssign(set);const run=stuRun(),reqs=stuReqs(set),slots=reqs.filter(g=>g.folder===f),ready=items.filter(x=>x.on&&!x.unread).length,waiting=0;
+ stuAssign(set);const run=stuRun(),reqs=stuReqs(set),slots=reqs.filter(g=>g.folder===f&&g.items.some(stuHere)),ready=items.filter(x=>x.on&&!x.unread).length,waiting=0;
  const papers=slots.map(g=>{const i=reqs.indexOf(g),id=stuPaper(d,g.key,g.old),t=id&&d.tpls.find(x=>x.id===id),many=slots.filter(x=>x.gen===g.gen&&x.type===g.type).length>1;
   return `<button class="stuitem" onclick="${t?`stuPaperMenu(${i})`:`stuPick2(${i})`}">${t?`<span class="stumini" data-thumb="${t.id}">📄</span>`:'<span class="stumini add">＋</span>'}<span class="tx"><b>${esc(g.type||'Machine')} · ${g.gen?'General':'Individual'}</b><small class="${t?'ok':'need'}">${t?'✓ Paper ready':'Optional · now uses last month’s page'}${many?' · '+esc(g.form):''}</small></span><span class="go">›</span></button>`}).join('');
  const rows=items.map(it=>`<label class="stuitem">${stuPageThumb(set,it)}<span class="tx"><b>${stuName2(set,it)}</b><small>${stuLine(it)}</small></span><input type="checkbox" ${it.on?'checked':''} onchange="stuTog('${it.id}')"></label>`).join('');
@@ -2945,7 +2970,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v212';
+const AZV='v213';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
