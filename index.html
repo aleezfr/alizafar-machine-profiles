@@ -1852,7 +1852,24 @@ async function stuApplyUse(set){stuAssign(set);save()}
 /* a blank paper he adds himself and joins to the reports he chooses */
 function stuOwnRows(d,items){const m=new Map();items.forEach(it=>{if(it.own&&d.tpls.some(t=>t.id===it.own))m.set(it.own,(m.get(it.own)||0)+1)});
  return[...m].map(([id,n])=>`<button class="stuitem" onclick="stuOwnMenu('${id}')"><span class="stumini" data-thumb="${id}">📄</span><span class="tx"><b>${esc(d.tpls.find(t=>t.id===id).name)}</b><small class="ok">✓ Used by ${n} report${n>1?'s':''}</small></span><span class="go">›</span></button>`).join('')}
-function stuOwnAdd(){stuPickFiles(false,async f=>{const id=await rpImport(f[0],null);if(!id)return;save();stuOwnSheet(id)})}
+/* first the blank papers already saved in the app; the phone's files only when he asks */
+async function stuOwnAdd(){const d=stuD(),files=d.tpls.filter(t=>!t.from||!t.from.split(',').every(k=>rpTpl(k.split(':')[0]))).sort((a,b)=>((b.src||{}).at||0)-((a.src||{}).at||0));
+ STU.own=[];let html='';for(const t of files){const imgs=await rpImgs(t);html+=`<div class="truncate text-sm" style="color:#e2e8f0;padding:6px 2px;font-weight:700">📄 ${esc(t.name)}</div>`;
+  if(!imgs){html+='<div style="color:#fde68a;font-size:12px;margin-bottom:12px">Not on this device yet. Press Sync.</div>';continue}
+  const small=[];for(const src of imgs)small.push(await stuSmall(src,300));
+  html+=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:12px">${small.map((src,p)=>`<button class="stupg" data-k="${t.id}:${p}" onclick="stuOwnTog(this)"><img src="${src}" alt="Page ${p+1}"><span>Page ${p+1}</span><b></b></button>`).join('')}</div>`}
+ const o=document.createElement('div');o.id='stuview';o.className='stusheet';
+ o.innerHTML=`<header><span style="flex:1;min-width:0"><b style="display:block">Choose a blank paper</b><small style="display:block">Tap one or more pages</small></span><button aria-label="Close" onclick="$('stuview').remove()">✕</button></header><div class="stubody">${html||'<div style="color:#cbd5e1;text-align:center;padding:30px">No saved paper yet. Add one from your phone.</div>'}</div><footer><button class="btn btn-s" onclick="stuOwnFile()">⬆ From phone</button><button class="btn btn-a" id="stuownuse" style="flex:1" onclick="stuOwnUse()" disabled>Tap a page</button></footer>`;
+ const old=$('stuview');if(old)old.remove();document.body.appendChild(o)}
+function stuOwnTog(el){const k=el.dataset.k,a=STU.own,n=a.indexOf(k);if(n>=0)a.splice(n,1);else a.push(k);
+ document.querySelectorAll('#stuview .stupg').forEach(x=>{const m=a.indexOf(x.dataset.k);x.classList.toggle('on',m>=0);x.querySelector('b').textContent=m>=0?(a.length>1?m+1:'✓'):''});const b=$('stuownuse');b.disabled=!a.length;b.textContent=a.length?'✓ Use '+(a.length>1?a.length+' pages':'this page'):'Tap a page'}
+function stuOwnFile(){stuPickFiles(false,async f=>{const id=await rpImport(f[0],null);if(!id)return;save();const v=$('stuview');if(v)v.remove();stuOwnSheet(id)})}
+async function stuOwnUse(){const d=stuD(),sel=(STU.own||[]).map(k=>{const[id,p]=k.split(':');return{t:rpTpl(id),p:+p}});if(!sel.length||sel.some(x=>!x.t))return;
+ const one=sel[0].t,sig=STU.own.join(',');let t=one.np===sel.length&&sel.every((x,n)=>x.t===one&&x.p===n)?one:d.tpls.find(x=>x.from===sig);
+ if(!t){const part=[];for(const x of sel)part.push((await rpImgs(x.t))[x.p]);const im=await rpLoadImg(part[0]),at=Date.now(),wpt=one.wpt||595;
+  t={id:uid(),name:one.name+' · p.'+sel.map(x=>x.p+1).join(','),from:sig,np:part.length,pw:im.width,ph:im.height,wpt,hpt:wpt*im.height/im.width,flds:[],fol:one.fol||'',src:{...(one.src||{}),at}};
+  if(sel.every(x=>x.t.tx))t.tx=sel.map(x=>x.t.tx[x.p]||[]);await IDB.set('rpt:'+t.id,part);await IDB.set('rptv:'+t.id,String(at));RP.im[t.id]=part;d.tpls.push(t);save()}
+ $('stuview').remove();stuOwnSheet(t.id)}
 function stuOwnSheet(id){const items=stuInFolder(stuSet(),STU.fold).filter(x=>!x.unread);
  stuSheet(`<h3>Which reports use this paper?</h3><div class="grid gap-2" style="max-height:46vh;overflow:auto">${items.map(it=>`<label class="stuitem"><span class="tx"><b>${stuName2(stuSet(),it)}</b><small>${stuLine(it)}</small></span><input type="checkbox" class="stuown" value="${it.id}" ${it.own===id?'checked':''}></label>`).join('')}</div><button class="btn btn-a w-full mt-2 stugo" onclick="stuOwnSave('${id}')">✓ Join paper</button>`)}
 async function stuOwnSave(id){const set=stuSet(),t=rpTpl(id);if(!t)return;const on=new Set([...document.querySelectorAll('.stuown:checked')].map(x=>x.value));
@@ -2970,7 +2987,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v213';
+const AZV='v214';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
