@@ -1197,7 +1197,7 @@ function pePage(d){peGo(PE.pg+d)}
 function peGo(n){PE.spread=false;PE.pg=Math.max(0,Math.min(PE.pages.length-1,n));PE.sel=PE.sel==='ticks'?'ticks':null;peShow();const b=$('peb');if(b)b.scrollTop=0}
 function peRemoveFrom(all){const o=peSel();$('pesheet').remove();if(!o)return;peSnapAll();const here=peP();(all?PE.pages:[here]).filter(p=>!p.lock).forEach(p=>{const j=p===here?p.ops.indexOf(o):peSameOp(p,o);if(j>=0&&!p.ops[j].lock)p.ops.splice(j,1)});PE.sel=null;PE.was=null;peShow();toast('Deleted · Undo brings it back')}
 function peShut(){['pedit','pesheet'].forEach(i=>{const o=$(i);if(o)o.remove()});document.body.style.overflow='';PE=null}
-function peClose(){if(PE&&PE.free){pdfSave(true);return peShut()}if(PE&&PE.hist.length&&!PE.saved&&!confirm('Close without keeping your changes?'))return;peShut()}
+function peClose(){if(PE&&PE.free){pdfSave(true);return peShut()}if(PE&&(PE.hist.length||PE.dirty)&&!PE.saved&&!confirm('Close without keeping your changes?'))return;peShut()}
 function peKeep(){peGuard();const f=PE.keep,m=PE.keepLabel&&PE.keepLabel.includes('sample')?'Sample saved. Every month will follow this pattern.':'Changes saved';f(PE.pages);PE.saved=true;peShut();stuRedraw();toast(m)}
 function pePdfBlob(pages){const min=pages.length<=15?2480:pages.length<=40?1860:0;return rpPdfBuild(pages.map(P=>{const c=document.createElement('canvas');c.width=Math.max(P.img.width,min);c.height=Math.round(P.img.height*c.width/P.img.width);peDraw(c,P,false);const bin=atob(c.toDataURL('image/jpeg',.92).split(',')[1]),a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);const out={data:a,w:c.width,h:c.height,wpt:P.wpt,hpt:P.hpt};c.width=c.height=1;return out}))}
 function pePdf(){if(!PE.free&&!confirm('Final check: are the details right, and is the customer name, signature and stamp blank on every page?'))return;try{peGuard();const state=PE,keep=PE.keep,pages=PE.pages,title=PE.pdf.replace(/[\\/:*?"<>|]/g,' ');if(keep)keep(pages);if(PE.free)pdfSave(true);PE.saved=true;const blob=pePdfBlob(pages),report=!!PE.report;peShut();stuRedraw();
@@ -1246,8 +1246,9 @@ function peSpread(src,scope,ids){const c=PE.pages[src];if(!c)return{n:0,miss:0};
   n+=did});return{n,miss}}
 function peSpreadDo(scope){peSnapAll();const r=peSpread(PE.pg,scope);PE.spread=false;if(!r.n)PE.hist.pop();peShow();toast(r.n?r.n+' other page(s) now match this one'+(r.miss?'. Some writing is on a different paper, check those pages':''):'No other page could take these changes')}
 /* a second page with the same writing, e.g. one page per serial number */
-function peDup(){const P=peP(),ids=new Map(),nid=id=>{if(!ids.has(id))ids.set(id,uid());return ids.get(id)},q={...P,ops:P.ops.map(o=>({...clone(o),id:nid(o.id)})),auto:(P.auto||[]).map(o=>({...clone(o),id:nid(o.id)})),label:(P.label||'Page '+(PE.pg+1))+' · copy',copy:true,rid:null,key:null};
- PE.pages.splice(PE.pg+1,0,q);PE.hist=[];PE.pg++;PE.sel=null;peShow();toast('Copy added as page '+(PE.pg+1)+'. Change its serial number and other details.')}
+function peDup(){if(!PE.free&&!PE.report)return toast('A page cannot be duplicated here. Make the copy from the report instead.');const P=peP(),ids=new Map(),nid=id=>{if(!ids.has(id))ids.set(id,uid());return ids.get(id)},q={...P,ops:P.ops.map(o=>({...clone(o),id:nid(o.id)})),auto:(P.auto||[]).map(o=>({...clone(o),id:nid(o.id)})),label:(P.label||'Page '+(PE.pg+1))+' · copy',copy:true,rid:null,key:null};
+ if(PE.report){q.from={rid:P.rid||P.from.rid,key:P.key||P.from.key};q.back={};ids.forEach((n,o)=>q.back[n]=(P.back||{})[o]||o);PE.dirty=true}
+ PE.pages.splice(PE.pg+1,0,q);PE.hist=[];PE.pg++;PE.sel=null;peShow();if(PE.free)pdfSave(true);toast('Copy added as page '+(PE.pg+1)+'. Change its serial number and other details.')}
 function peDelPage(){if(PE.pages.length<2||!confirm('Remove this page copy?'))return;PE.pages.splice(PE.pg,1);PE.hist=[];PE.pg=Math.min(PE.pg,PE.pages.length-1);PE.sel=null;peShow();toast('Page removed')}
 function peLockBtns(b){return `<div class="flex gap-1">${b(peP().lock?'🔓 Unlock page':'🔒 Lock page','setTimeout(peLockPage,30)')}${b('⧉ Duplicate page','peDup()',0,'Add a copy of this page with the same writing')}${peP().copy&&!peP().lock?b('🗑 Remove copy','peDelPage()'):''}</div>`}
 function peSpreadBtns(b){if(PE.pages.length<2)return'';if(!PE.spread)return`<div class="flex gap-1">${b('📄 Make other pages like this one','PE.spread=true;peShow()')}</div>`;
@@ -1365,6 +1366,7 @@ async function stuReadMissed(){const set=stuSet();if(!set||STU.busy)return;if(!A
   stuAssign(set);save();toast(ok+' page'+(ok===1?'':'s')+' read'+(empty?' · '+empty+' have no picture: add the same PDF again':''))}
  catch(e){console.error(e);STU.err=e.message||'Reading stopped'}
  STU.busy=false;STU.msg='';stuAwake(false);stuRedraw()}
+const stuFirsts=l=>l.filter((x,k)=>l.findIndex(y=>y.pages.join()===x.pages.join())===k);
 /* every page of the sample: he taps the ones the AI left out or read wrongly */
 const stuOfPage=(set,i)=>set.items.filter(x=>x.pages.includes(i));
 async function stuPagePick(all){const set=stuSet();if(!set||STU.busy)return;const imgs=await rpImgs(set);if(!imgs)return toast('This file is not on this device yet. Press Sync.');
@@ -1379,11 +1381,11 @@ async function stuPagePick(all){const set=stuSet();if(!set||STU.busy)return;cons
 function stuAgainTog(el){const i=+el.dataset.p,a=STU.again;a.has(i)?a.delete(i):a.add(i);el.classList.toggle('on',a.has(i));el.querySelector('b').textContent=a.has(i)?'✓':'';const b=$('stuagain');b.disabled=!a.size;b.textContent=a.size?'✨ Read '+a.size+' page'+(a.size>1?'s':''):'Tap a page'}
 async function stuReadPages(){const set=stuSet();if(!set||STU.busy||!STU.again||!STU.again.size)return;if(!AIS.key)return toast('Add your Gemini key first (open the AI assistant ⚙)');
  const pick=new Set(STU.again);set.items.forEach(x=>{if(x.pages.some(p=>pick.has(p)))x.pages.forEach(p=>pick.add(p))});
- const done=set.items.filter(x=>!x.unread&&x.pages.some(p=>pick.has(p)));
+ const done=stuFirsts(set.items.filter(x=>!x.unread&&x.pages.some(p=>pick.has(p))));
  if(done.length&&!await stuConfirm('Read again?',`${done.length} report${done.length>1?'s are':' is'} already read on these pages. Your changes in ${done.length>1?'them':'it'} will be replaced.`,'Read again'))return;
  const v=$('stuview');if(v)v.remove();const imgs=await rpImgs(set);if(!imgs)return;
  /* one group per old report, so a report of several pages stays one report */
- const groups=[],seen=new Set();[...pick].sort((a,b)=>a-b).forEach(i=>{if(seen.has(i))return;const old=stuOfPage(set,i),pages=[...new Set([i,...old.flatMap(x=>x.pages)])].sort((a,b)=>a-b);pages.forEach(p=>seen.add(p));groups.push({old,pages})});
+ const groups=[],seen=new Set();[...pick].sort((a,b)=>a-b).forEach(i=>{if(seen.has(i))return;const old=stuFirsts(stuOfPage(set,i)),pages=[...new Set([i,...old.flatMap(x=>x.pages)])].sort((a,b)=>a-b);pages.forEach(p=>seen.add(p));groups.push({old,pages})});
  STU.busy=true;STU.err='';STU.stop=false;STU.total=seen.size;stuAwake(true);let n=0,ok=0,bad=[];
  try{for(const g of groups){const got=[];for(const i of g.pages){STU.done=n++;STU.msg='AI is reading page '+(i+1);stuRedraw();const im=await stuGoodImg(imgs[i]),r=im&&await stuPageAI(stuPageParts(set,i,im));if(!r){bad.push(i+1);break}got.push([i,r,im])}
    if(got.length<g.pages.length)continue;/* a page failed: what was there stays */
@@ -1470,7 +1472,7 @@ function stuAddPage(set,i,r,im,fresh){
      const box={pg:i,kind:b.kind,d:Math.max(0,+b.d|0),x:x0,y:y0,w:x1-x0,h:y1-y0,old:stuStr(b.text)};return b.kind==='customer'?box:Object.assign(box,stuTight(im,box))}).filter(Boolean);
    let list=(Array.isArray(r.devices)&&r.devices.length?r.devices:[r]).slice(0,60).map(v=>STU_DEV.reduce((o,k)=>(o[k]=stuStr(v&&v[k]),o),{set:{}})).filter((v,k,a)=>k===0||stuDevKey(v)!=='|');
    let it=set.items[set.items.length-1],isNew=fresh||r.new_report!==false||!it||it.unread||(set.parts||[]).some(f=>f.from===i);
-   if(isNew){it={id:uid(),pages:[],cat:STU_CATS.some(c=>c[0]===r.type)?r.type:'Other',title:'',region:'',remark:'',machine:'',brand:'',model:'',serial:'',location:'',devs:[],boxes:[],on:true,set:{}};const part=[...(set.parts||[])].reverse().find(q=>q.from<=i);if(part&&part.into)it.fold=part.into;set.items.push(it)}
+   if(isNew){it={id:uid(),pages:[],cat:STU_CATS.some(c=>c[0]===r.type)?r.type:'Other',title:'',region:'',remark:'',machine:'',brand:'',model:'',serial:'',location:'',devs:[],boxes:[],on:true,set:{},nr:1};const part=[...(set.parts||[])].reverse().find(q=>q.from<=i);if(part&&part.into)it.fold=part.into;set.items.push(it)}
    it.pages.push(i);
    if(r.signs==='both'){it.gen=1;it.cat='General'}it.ticked=[...new Set([...(it.ticked||[]),...(Array.isArray(r.ticked)?r.ticked.map(stuStr).filter(Boolean):[])])].slice(0,60);
    const at=list.map(v=>{const k=stuDevKey(v);let n=k==='|'?(it.devs.length?0:-1):it.devs.findIndex(e=>stuDevKey(e)===k);if(n<0){n=it.devs.length;it.devs.push(v)}return n});
@@ -1481,7 +1483,7 @@ async function stuRead(){const set=stuSet();if(!set||STU.busy)return;if(!AIS.key
    const im=await stuGoodImg(imgs[i]);dlog('read page '+(i+1)+'/'+set.np+(im?'':' NO PICTURE'));if(!im){set.items.push(stuMissed(set,i,'img'));set.read=i+1;save();continue}
    let r=null,why='';for(let a=0;a<3&&!r;a++){try{r=await stuPageAI(stuPageParts(set,i,im));if(r&&typeof r==='object'&&!Array.isArray(r)){try{stuAddPage(set,i,r,im)}catch(e2){console.error(e2);why=String(e2&&e2.message||'').slice(0,50);r=null}}else r=null}catch(e){if(STU.stop||/limit|key|busy|fetch|network|Gemini error/i.test(String(e&&e.message)))throw e;why=String(e&&e.message||'').slice(0,50);console.error(e)}if(!r)await new Promise(z=>setTimeout(z,1200))}
    dlog('page '+(i+1)+(r?' read ok':' NOT READ '+why));if(!r)set.items.push(stuMissed(set,i,'ai',why));set.read=i+1;save()}
-  set.items.forEach(stuRecall);
+  set.items.filter(x=>x.nr).forEach(x=>{stuRecall(x);delete x.nr});
   await stuCarry(set);stuNextMonth(set);await stuApplyUse(set);STU.msg='';const p=stuPlan(set);toast(p.reports+' report'+(p.reports===1?'':'s')+' · '+p.devices+' device'+(p.devices===1?'':'s'));
   stuSay('ai','I read '+set.np+' page'+(set.np>1?'s':'')+' of “'+set.name+'”. This project needs '+p.reports+' report'+(p.reports===1?'':'s')+' ('+p.pages+' pages) covering '+p.devices+' device'+(p.devices===1?'':'s')+'.'+(p.missing.length?' '+p.missing.length+' machine(s) of this project have no report in this file.':''));save()}
  catch(e){console.error(e);dlog('READING STOPPED: '+(e&&e.message));STU.err=(/fetch|network/i.test(String(e&&e.message))?'No internet connection':(e&&e.message)||'Reading stopped')+(set.read<set.np?' · '+set.read+' of '+set.np+' pages are read and saved. Tap “Continue reading” for the rest.':'')}
@@ -1563,6 +1565,14 @@ function stuApply(auto,e,run){if(!e)return clone(auto);
  return auto.filter(o=>!e.del.includes(o.id)).map(o=>{const m={...(e.mod[o.id]||{})};const was=m.was;delete m.was;if(!m.lock&&m.text!=null&&was!==o.text)delete m.text;return{...clone(o),...m}}).concat(clone(e.add))}
 function stuDiff(auto,ops,run){const a=new Map(auto.filter(o=>!o.stamp).map(o=>[o.id,o])),mod={},add=[];ops=ops.filter(o=>!o.stamp);ops.forEach(o=>{const p=a.get(o.id);if(!p){add.push(o);return}const m={};STU_PROPS.forEach(k=>{if(o[k]!==p[k]||o.lock&&o[k]!==undefined)m[k]=o[k]});if(m.text!=null)m.was=p.text;if(Object.keys(m).length)mod[o.id]=m});
  const have=new Set(ops.map(o=>o.id));return{la:(S.look||{}).at,k:stuStamp(run),mod,add,del:[...a.keys()].filter(id=>!have.has(id))}}
+/* a duplicated page, when saved, becomes its own report next to the one it was copied from */
+function stuKeepCopies(set,ps){const made={};ps.forEach(P=>{if(!P.from||P.rid)return;const i=set.items.findIndex(x=>x.id===P.from.rid);if(i<0)return;const src=set.items[i],pg=+P.from.key.split(':')[1];
+ let it=made[src.id];if(!it||it.edit[P.from.key]){it=clone(src);it.id=uid();it.edit={};delete it.seen;delete it.nr;it.pages=[];it.name=((src.name||stuVal(src,'serial')||src.title||src.cat)+' · copy').slice(0,80);
+  let at=i+1;while(set.items[at]&&set.items[at].copyOf===src.id)at++;it.copyOf=src.id;set.items.splice(at,0,it);made[src.id]=it}
+ if(!src.tpl)it.pages.push(pg);it.edit[P.from.key]={};P.rid=it.id;P.key=P.from.key});
+ Object.values(made).forEach(it=>{if(!it.pages.length)it.pages=[...set.items.find(x=>x.id===it.copyOf).pages]})}
+/* the copy was given new box numbers on screen; they are saved under the original numbers */
+function stuBack(P){if(!P.back)return{auto:P.auto,ops:P.ops,lock:P.lock};const f=l=>l.map(o=>({...o,id:P.back[o.id]||o.id}));return{auto:f(P.auto),ops:f(P.ops),lock:P.lock&&JSON.stringify(f(JSON.parse(P.lock)))}}
 /* where the signature and name were placed, per layout */
 const stuStampData=ops=>ops.filter(o=>o.stamp).map(o=>({id:o.stamp,x:o.x,y:o.y,w:o.w,h:o.h,tx:o.tx,ty:o.ty,s:o.s,sx:o.sx,ink:o.ink,bold:o.bold,fam:o.fam||'',fat:o.fat||undefined,tint:o.tint||undefined}));
 function stuStampOps(layout,own){const d=stuD(),out=[];(own||(d.stamps||{})[layout]||[]).forEach(g=>{if(g.id==='sig'?!S.sig:!d.rep)return;const o={...g,id:'g'+g.id,stamp:g.id,k:g.id,erase:false,text:g.id==='rep'?d.rep:''};if(g.id==='sig')o.sig=true;o.m={s:o.s,sx:o.sx,tx:o.tx,ty:o.ty,ink:o.ink};out.push(o)});return out}
@@ -1582,12 +1592,12 @@ async function stuReview(cat,only){const set=stuSet(),run=stuRun();if(!set||STU.
  try{const pages=[];for(let n=0;n<list.length;n++){STU.done=n;STU.msg='Writing report '+(n+1)+' of '+list.length;stuRedraw();const it=list[n],t=it.tpl;if(!stuPaperOk(it))it.tpl='';try{pages.push(...await stuPages(set,it,run))}finally{it.tpl=t}}
   STU.busy=false;STU.msg='';save();stuRedraw();
   const title=rpP().name+' '+(stuCurLoc()&&stuCurLoc()!=='all'&&!only?stuLocName(stuCurLoc())+' ':'')+(only?(stuVal(list[0],'serial')||'report'):(cat||'Reports'))+' '+mLbl(run.month);
-  const keep=ps=>{const d=stuD();d.stamps=d.stamps||{};const done=new Set(),data=ps.map(P=>stuStampData(P.ops)),moved=ps.some((P,i)=>JSON.stringify(data[i])!==JSON.stringify(stuStampData(P.auto)));
+  const keep=ps=>{stuKeepCopies(set,ps);const d=stuD();d.stamps=d.stamps||{};const done=new Set(),data=ps.map(P=>stuStampData(P.ops)),moved=ps.some((P,i)=>JSON.stringify(data[i])!==JSON.stringify(stuStampData(P.auto)));
    /* each page remembers its own signature and name; a new file of the same kind starts from the first of them */
-   ps.forEach((P,i)=>{const it=set.items.find(x=>x.id===P.rid);if(!it)return;it.edit=it.edit||{};const before=(it.edit[P.key]||{}).st,e=stuDiff(P.auto,P.ops,run);if(moved)e.st=data[i];else if(before)e.st=before;if(P.lock)e.lk={m:run.month,ops:P.lock};it.edit[P.key]=e;it.seen=run.month;
+   ps.forEach((P,i)=>{const it=set.items.find(x=>x.id===P.rid);if(!it)return;it.edit=it.edit||{};const before=(it.edit[P.key]||{}).st,b=stuBack(P),e=stuDiff(b.auto,b.ops,run);if(moved)e.st=data[i];else if(before)e.st=before;if(b.lock)e.lk={m:run.month,ops:b.lock};it.edit[P.key]=e;it.seen=run.month;
     if(moved&&data[i].length&&!done.has(P.layout)){d.stamps[P.layout]=data[i];done.add(P.layout)}});
    if(moved)ps.forEach(P=>{if(!done.has(P.layout))d.stamps[P.layout]=[]});if(!only)set.approved=Date.now();save()};
-  PE={name:only?'Check report':'Review file · '+list.length+' report'+(list.length>1?'s':'')+' · '+mLbl(run.month),pages,pg:0,tool:'edit',sel:null,ink:'#111111',zoom:1,hist:[],keep,saveLock:ps=>{ps.forEach(P=>{const it=set.items.find(x=>x.id===P.rid);if(!it)return;it.edit=it.edit||{};const e=stuDiff(P.auto,P.ops,run);e.st=stuStampData(P.ops);if(P.lock)e.lk={m:run.month,ops:P.lock};it.edit[P.key]=e;it.seen=run.month});save()},pdf:title,report:true,keepLabel:'✓ Save changes'};peShow()}
+  PE={name:only?'Check report':'Review file · '+list.length+' report'+(list.length>1?'s':'')+' · '+mLbl(run.month),pages,pg:0,tool:'edit',sel:null,ink:'#111111',zoom:1,hist:[],keep,saveLock:ps=>{stuKeepCopies(set,ps);ps.forEach(P=>{const it=set.items.find(x=>x.id===P.rid);if(!it)return;it.edit=it.edit||{};const b=stuBack(P),e=stuDiff(b.auto,b.ops,run);e.st=stuStampData(b.ops);if(b.lock)e.lk={m:run.month,ops:b.lock};it.edit[P.key]=e;it.seen=run.month});save()},pdf:title,report:true,keepLabel:'✓ Save changes'};peShow()}
  catch(e){console.error(e);STU.busy=false;STU.msg='';STU.err=e.message||'Could not make the review file';stuRedraw()}}
 async function stuCheck(id){const it=stuItem(id);if(!it||!it.on||it.unread||it.skip)return stuReview('',id);await stuReview(stuFolder(it));const i=PE?PE.pages.findIndex(p=>p.rid===id):-1;if(i>0)peGo(i)}
 /* ---- check against the sample: his original page above, the new one below, and what the AI read ---- */
@@ -2165,7 +2175,7 @@ function arcScanAsk(){const n=STU.scan.length;if(!n)return;stuSheet(`<h3>📷 ${
 async function arcScanSave(){const pages=STU.scan;STU.scan=[];stuSheetX();if(!pages.length)return;const v=stuStr(prompt('Name of this scan',rpP().name+' report '+new Date().toLocaleDateString())||'').slice(0,80);if(!v){STU.scan=pages;return arcScanAsk()}await arcSaveOne(rpPdfBlobOf(pages),v,'scan',pages.length);stuRedraw();toast('Scan saved')}
 async function arcBlob(id){const r=await IDB.get('arc:'+id);return r?new Blob([r.bytes],{type:'application/pdf'}):null}
 async function arcView(id){const x=arcList().find(q=>q.id===id),b=x&&await arcBlob(id);if(!b)return toast('This file is not on this phone. Import it again.');await pdfPreview(b,x.name.replace(/[\\/:*?"<>|]/g,' ')+'.pdf',x.name)}
-async function arcStudio(id){const x=arcList().find(q=>q.id===id),b=x&&await arcBlob(id);if(!b)return toast('This file is not on this phone. Import it again.');stuSheetX();dxEditPdf(b,x.name)}
+async function arcStudio(id){const x=arcList().find(q=>q.id===id),b=x&&await arcBlob(id);if(!b)return toast('This file is not on this phone. Import it again.');stuSheetX();const had=await IDB.get('pdf:arc_'+id);if(had){await pdfOpen('arc_'+id);return toast('Opened your saved edited copy')}dxEditPdf(b,x.name,false,'arc_'+id)}
 function arcMenu(id){const x=arcList().find(q=>q.id===id);if(!x)return;STU.am=id;stuSheet(`<h3 style="overflow-wrap:anywhere">${esc(x.name)}</h3><div class="grid gap-2"><button class="btn btn-a stugo" onclick="stuSheetX();arcView('${id}')">👁 View</button><button class="btn" onclick="arcStudio('${id}')">✏️ Edit PDF</button><button class="btn" onclick="arcShare('${id}')">📤 Share / Download</button><button class="btn" onclick="arcEdit('${id}','name')">✎ Rename</button><button class="btn" onclick="arcEdit('${id}','tag')">🏷 Tag${x.tag?' · '+esc(x.tag):''}</button><button class="btn" onclick="arcEdit('${id}','note')">📝 Note</button><button class="btn" style="color:#b91c1c" onclick="arcDel('${id}')">🗑 Delete</button></div>`)}
 function arcEdit(id,k){const x=arcList().find(q=>q.id===id);if(!x)return;const lab={name:'Name',tag:'Tag (e.g. a month, or Scale)',note:'Note'}[k],v=prompt(lab,x[k]||'');if(v===null)return;const t=stuStr(v).slice(0,k==='note'?200:80);if(k==='name'&&!t)return;x[k]=t;save();stuSheetX();stuRedraw()}
 async function arcShare(id){const x=arcList().find(q=>q.id===id),b=x&&await arcBlob(id);if(!b)return toast('This file is not on this phone');stuSheetX();outSheet([new File([b],x.name.replace(/[\\/:*?"<>|]/g,' ')+'.pdf',{type:'application/pdf'})])}
@@ -2988,7 +2998,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v215';
+const AZV='v216';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -3760,9 +3770,17 @@ function syncMerge(base,cs,preferLocal){clKeepPhotos(cs);const l=syncNorm(S),c=s
  m.projects.forEach(p=>p.locations.forEach(x=>x.subs.forEach(s=>s.machines.forEach(q=>Object.assign(q,clone(pics.get(q.id)||{photos:[],sp:{}}))))));
  if(m.ot&&S.ot){m.ot.month=S.ot.month}
  return{data:migrateData(m),changedCloud}}
+function graft(a,b){if(Array.isArray(a)){const byId=new Map(a.filter(x=>x&&x.id!=null).map(x=>[x.id,x])),next=b.map((x,i)=>{const o=x&&x.id!=null?byId.get(x.id):a[i]&&a[i].id==null?a[i]:undefined;return o&&x&&typeof o==='object'&&typeof x==='object'&&Array.isArray(o)===Array.isArray(x)?graft(o,x):x});a.length=0;a.push(...next);return a}
+ Object.keys(a).forEach(k=>{if(!(k in b))delete a[k]});Object.keys(b).forEach(k=>{const o=a[k],x=b[k];a[k]=o&&x&&typeof o==='object'&&typeof x==='object'&&Array.isArray(o)===Array.isArray(x)?graft(o,x):x});return a}
+/* work in progress: the cloud waits until it is finished */
+const clWorking=()=>clFormOpen()||STU.busy||!!PE||!!document.querySelector('#sturp,#stuok,#stuview,#stuman');
+/* the app open twice (installed app and browser tab): the older copy takes the newer data instead of writing over it */
+let tabT=null;
+async function tabTake(){if(SHARE)return;if(saveT||clWorking()){tabT=setTimeout(tabTake,1500);return}try{const j=await IDB.get('main'),d=j&&JSON.parse(j);if(d&&Array.isArray(d.projects)&&(d.savedAt||0)>(S.savedAt||0)){graft(S,migrateData(d));render()}}catch(e){}}
+window.addEventListener('storage',e=>{if(e.key!=='az_mod')return;clearTimeout(tabT);tabT=setTimeout(tabTake,900)});
 async function clBaseSave(t,d){try{await IDB.set('clbase:'+CL.user.uid,{t,d})}catch(e){}}
 async function clBaseGet(){try{const x=await IDB.get('clbase:'+CL.user.uid);return x&&x.t===clBase()?x.d:null}catch(e){return null}}
-async function clApply(cs,t){await autoSnap(JSON.stringify(S),true,'before cloud download');const raw=clone(cs);clKeepPhotos(cs);const n=migrateData(cs);n.savedAt=t;S=n;clSetBase(t);await persist();clMark(clMod());await clBaseSave(t,raw);CL.last=Date.now();try{localStorage.setItem('az_cl_last',String(CL.last))}catch(e){};render()}
+async function clApply(cs,t){await autoSnap(JSON.stringify(S),true,'before cloud download');const raw=clone(cs);clKeepPhotos(cs);const n=migrateData(cs);n.savedAt=t;graft(S,n);clSetBase(t);await persist();clMark(clMod());await clBaseSave(t,raw);CL.last=Date.now();try{localStorage.setItem('az_cl_last',String(CL.last))}catch(e){};render()}
 /* ---------- report forms (page pictures) and the handwriting font: too big for the main data, synced file by file ---------- */
 const flKey=()=>'az_files_'+CL.user.uid;
 const flGet=()=>{try{return JSON.parse(localStorage.getItem(flKey())||'{}')}catch(e){return{}}};
@@ -3808,13 +3826,14 @@ async function clSyncOnce(manual,fb,doc,getDoc){const sd=await getDoc(doc(fb.db,
  if(base===0){if(!clHasData()||clPristine()){await clApply(await clFetch(st),st.t);CL.msg='Downloaded the latest data from your account'}else clAskConflict(st);return}
  const bd=await clBaseGet();
  if(bd&&st.t===base){if(dirty){await clPush(st.t);CL.msg='Uploaded'}else CL.msg='Everything is up to date';return}
+ if(clWorking()){CL.msg='Waiting for you to finish your work';cloudKick();return}
  const cs=await clFetch(st);
  /* never swap the data under an open form: its Save would bring the old values back */
- if(clFormOpen()){CL.msg='Waiting for you to close the open form';cloudKick();return}
+ if(clWorking()){CL.msg='Waiting for you to finish your work';cloudKick();return}
  await autoSnap(JSON.stringify(S),true,'before cloud sync');
  /* an upload from an older app version may be missing entries, so nothing is removed on its word */
  const r=syncMerge(st.v===2?bd:null,cs,(S.savedAt||0)>=(st.at||st.t));
- const before=JSON.stringify(syncNorm(S));r.data.savedAt=Date.now();S=r.data;await persist();
+ const before=JSON.stringify(syncNorm(S));r.data.savedAt=Date.now();graft(S,r.data);await persist();
  if(JSON.stringify(syncNorm(S))!==before)render();
  if(r.changedCloud||(dirty&&phOn()))await clPush(st.t);
  else{clSetBase(st.t);clMark(clMod());await clBaseSave(st.t,cs);CL.last=Date.now();try{localStorage.setItem('az_cl_last',String(CL.last))}catch(e){}}
