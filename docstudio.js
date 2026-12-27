@@ -175,17 +175,17 @@ async function dxXlsx(all){await loadZip();const z=new JSZip(),col=i=>{let n=i+1
  z.file('xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}</Relationships>`);
  sheets.forEach((s,i)=>z.file(`xl/worksheets/sheet${i+1}.xml`,s));
  return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
-async function dxOut(kind){if(!PE||!dxAllowed())return;stuSheetX();toast('Preparing the file…');const name=(PE.pdf||'document').replace(/[\\/:*?"<>|]/g,' ').trim()||'document';
+async function dxOut(kind,src){if(!PE||!dxAllowed())return;stuSheetX();const was=PE,sel=src&&src.sel&&src.sel[0];/* only the chosen pages; the open document itself is not touched */if(sel)PE={pdf:was.pdf,pages:was.pages.filter((_,i)=>sel.includes(i))};src=src||{studio:true};toast('Preparing the file…');const name=(PE.pdf||'document').replace(/[\\/:*?"<>|]/g,' ').trim()||'document';
  try{await peSigReload();let blob,ext=kind,note='';
   if(kind==='pdf'){const out=[];for(const P of PE.pages){const c=await dxFinal(P,DX.logo);out.push({data:dxBytes(c.toDataURL('image/jpeg',.92)),w:c.width,h:c.height,wpt:P.wpt,hpt:P.hpt})}blob=rpPdfBuild(out)}
-  else if(kind==='jpg'){const u=[];for(const P of PE.pages)u.push(dxBytes((await dxFinal(P,DX.logo)).toDataURL('image/jpeg',.92)));const fs=u.map((d,i)=>new File([d],name+(u.length>1?' - page '+(i+1):'')+'.jpg',{type:'image/jpeg'}));outSheet(fs,{studio:true});return}
+  else if(kind==='jpg'){const u=[];for(const P of PE.pages)u.push(dxBytes((await dxFinal(P,DX.logo)).toDataURL('image/jpeg',.92)));const fs=u.map((d,i)=>new File([d],name+(u.length>1?' - page '+(i+1):'')+'.jpg',{type:'image/jpeg'}));outSheet(fs,src);return}
   else if(kind==='docimg'){blob=await dxDocx(PE.pages.map(()=>[]),true);ext='docx'}
   else{const{all,missed}=await dxRowsAll();if(kind==='xlsx'&&!all.some(r=>r.length))return toast(AIS.key?'No text was found in this file':'This is a scanned file. Add your Gemini key (AI assistant ⚙) so it can be read.');
     if(missed)note=missed+' page(s) could not be read as text'+(kind==='docx'?', so they are in the file as pictures.':'.')+(AIS.key?'':' Add your Gemini key to read scanned pages.');
     blob=kind==='xlsx'?await dxXlsx(all):await dxDocx(all,false)}
   const file=name+'.'+ext;if(ext==='pdf')return pdfPreview(blob,file,name);
-  outSheet([new File([blob],file,{type:blob.type})],{studio:true});if(note)toast(note)}
- catch(e){console.error(e);toast((e&&e.message)||'Could not make the file')}}
+  outSheet([new File([blob],file,{type:blob.type})],src);if(note)toast(note)}
+ catch(e){console.error(e);toast((e&&e.message)||'Could not make the file')}finally{if(sel)PE=was}}
 
 /* ---------- move and resize on the page with a finger ---------- */
 const dxMovable=o=>o&&!o.lock&&!o.chk&&(o.sig||o.id===PE.sel);
