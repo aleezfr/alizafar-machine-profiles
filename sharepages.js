@@ -10,9 +10,13 @@ function spMeta(F){const set=stuSet();if(!set||!F.pages)return null;const at=new
  return F.pages.map(P=>{const it=stuItem(P.rid),fs=F.folder?[F.folder]:at.get(P)||['Reports'];return{t:lab(P.label),f:fs[0],fs,g:!!it&&it.cat==='General',k:P.rid?P.rid+'|'+P.key:''}})}
 /* everything the sheet needs to know about finished report files */
 const spSrc=(l,month)=>({meta:l.map(spMeta),one:stuOutFile('',[],month).title,name:f=>stuOutFile(f,[],month).title});
-/* the same for files from Done reports: what each page is was kept with the file */
-function spArc(l){if(!l.every(x=>x&&x.pm&&x.pm.length===x.np))return{};const m=arcMonth(l[0]),p=rpP().name;return{meta:l.map(x=>x.pm),one:p+' Reports '+m,name:f=>p+' '+f+' '+m}}
+/* the same for files from Ready reports: what each page is was kept with the file */
+function spArc(l){if(!l.every(x=>x&&x.np)||!l.some(rdPages))return{};const m=arcMonth(l[0]),p=(rpP().name+' '+stuLocTag()).trim();return{meta:l.map(x=>rdPages(x)||Array.from({length:x.np},()=>({t:'',f:x.name,fs:[x.name],g:false,k:''}))),one:p+' Reports '+m,name:f=>p+' '+f+' '+m}}
 const spFolds=s=>s.meta&&s.meta.every(Boolean)&&s.name?[...new Set(s.meta.flat().flatMap(m=>m.fs))]:[];
+/* first: everything, or only the General reports */
+function spWhat(){const S=OUT.src,M=spBase()&&S.meta&&S.meta.every(Boolean)?S.meta:null,g=M?M.flat().filter(m=>m.g).length:0;if(!g||g===M.flat().length)return'';const all=!S.sel,gen=!!S.sel&&S.sel.every((l,i)=>l.length===M[i].filter(m=>m.g).length&&l.every(j=>M[i][j].g));
+ return `<div class="dxseg" id="spwhat">${[[all,'','All reports'],[gen,1,'Only General']].map(([on,v,l])=>`<button class="${on?'on':''}" aria-pressed="${on}" onclick="spOnly(${v})">${l}</button>`).join('')}</div>`}
+function spOnly(g){const S=OUT.src,was=S.sel;S.sel=g?S.meta.map(l=>l.map((m,j)=>m.g?j:-1).filter(j=>j>=0)):null;return spApply(S).then(ok=>{if(!ok)S.sel=was})}
 /* the buttons inside the sheet */
 function spTiles(t){const b=spBase();if(!b)return'';const S=OUT.src,s=S.sel,n=s?s.reduce((a,l)=>a+l.length,0):0,m=S.mode||spNative(S),gen=s&&S.meta&&s.every((l,i)=>l.every(j=>S.meta[i]&&S.meta[i][j]&&S.meta[i][j].g));
  return `${spFolds(S).length>1?`<div class="dxseg" id="spmode">${[['fold','📁 A PDF for each folder'],['one','📄 All in one PDF']].map(([k,l])=>`<button class="${k===m?'on':''}" aria-pressed="${k===m}" onclick="spMode('${k}')">${l}</button>`).join('')}</div>`:''}<div class="dxgrid">${t('📑',s?(gen?n+' General':stuPl(n,'page'))+' chosen':'Choose pages',s?'Tap to change':S.meta?'Some reports, or only General':'Share only some of them','spOpen()',s?'spsel':'')}${t('🖨','Print',s?'Only the chosen pages':'All pages, or choose first','spPrintOut()')}</div>`}
