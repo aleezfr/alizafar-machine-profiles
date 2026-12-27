@@ -142,7 +142,7 @@ main{min-width:0}
 .btn{transition:transform .12s ease,box-shadow .12s ease,filter .12s ease}.btn:active:not(:disabled){transform:scale(.97)}
 .in:focus{outline:2px solid #f59e0b;outline-offset:1px}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}
-#stuok{position:fixed;inset:0;z-index:99998;background:rgba(2,6,23,.62);display:flex;align-items:flex-end;justify-content:center;animation:stufade .18s ease}
+#stuok{position:fixed;inset:0;z-index:100011;background:rgba(2,6,23,.62);display:flex;align-items:flex-end;justify-content:center;animation:stufade .18s ease}
 #stuok .box{width:min(480px,100%);background:#fff;border-radius:26px 26px 0 0;padding:10px 20px calc(18px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 -12px 40px rgba(2,6,23,.3);animation:stuup .24s cubic-bezier(.2,.8,.2,1)}
 #stuok .grip{display:block;width:40px;height:4px;border-radius:9px;background:#e2e8f0;margin:0 auto 14px}
 #stuok .ic{width:58px;height:58px;margin:0 auto 10px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:27px;background:linear-gradient(160deg,#fef3c7,#fde68a)}#stuok .ic.dng{background:linear-gradient(160deg,#fee2e2,#fecaca)}
@@ -426,6 +426,7 @@ if(ios)addEventListener('load',()=>setTimeout(show,800));
 <script src="mlist.js"></script>
 <script src="pagecheck.js"></script>
 <script src="sharepages.js"></script>
+<script src="erase.js"></script>
 <script>
 /* ---------- helpers ---------- */
 const KEY='sitepro_v1', BY='Ali Zafar';
@@ -912,32 +913,6 @@ function peBox(P,o){if(o.sig||o.chk)return{x:o.tx,y:o.ty,w:o.w*(o.sig?o.sx||1:1)
 /* does an added text land on writing that is not being erased? */
 function peClash(P,o){if(o.sig||o.chk||!String(o.text||'').trim())return false;const b=peBox(P,o),er=P.ops.filter(q=>q.erase);
  return rpGlyphs(P.img).some(g=>{const cx=g.x+g.w/2,cy=g.y+g.h/2;return g.x+g.w>b.x+.002&&g.x<b.x+b.w-.002&&cy>b.y+b.h*.1&&cy<b.y+b.h*.92&&!er.some(e=>cx>=e.x&&cx<=e.x+e.w&&cy>=e.y&&cy<=e.y+e.h)})}
-/* ruled lines (underlines, table borders, dotted lines) inside an area: these pixels must stay when writing is removed */
-const stuLines=new Map();
-function stuKeepMask(tc,W,H,bx,by,bw,bh){const lh=Math.max(8,Math.min(bh,W*.022)),px=Math.round(Math.max(60,lh*3)),py=Math.round(Math.max(20,lh*1.6)),
- X=Math.max(0,Math.floor(bx)-px),Y=Math.max(0,Math.floor(by)-py),w=Math.min(W,Math.ceil(bx+bw)+px)-X,h=Math.min(H,Math.ceil(by+bh)+py)-Y;if(w<2||h<2)return null;
- const d=tc.getImageData(X,Y,w,h).data,m=new Uint8Array(w*h),keep=new Uint8Array(w*h);for(let i=0;i<w*h;i++)m[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11<205?1:0;
- const x0=Math.floor(bx)-X,x1=Math.ceil(bx+bw)-X,y0=Math.floor(by)-Y,y1=Math.ceil(by+bh)-Y,thin=Math.max(5,Math.round(lh*.22));
- const at=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&m[y*w+x];
- /* long horizontal runs (1px of slope allowed) */
- const minH=Math.max(60,lh*2.2);
- for(let y=0;y<h;y++)for(let x=0,n=0,g=0;x<=w;x++){const on=x<w&&(at(x,y)||at(x,y-1)||at(x,y+1));if(on){n+=g+1;g=0}else if(n&&g<2&&x<w)g++;else{const e=x-g,a=e-n;if(n>=minH&&(a<x0||e>x1||n>=(x1-x0)*.85))for(let k=a;k<e;k++)if(at(k,y)){let t=1;while(t<=thin&&at(k,y-t))t++;let u=1;while(u<=thin&&at(k,y+u))u++;if(t+u-1<=thin+1)keep[y*w+k]=1}n=0;g=0}}
- /* long vertical runs */
- const minV=Math.max(28,lh*1.8);
- for(let x=0;x<w;x++)for(let y=0,n=0;y<=h;y++){const on=y<h&&(at(x,y)||at(x-1,y)||at(x+1,y));if(on)n++;else{const a=y-n;if(n>=minV&&(a<y0||y>y1||n>=(y1-y0)*.95))for(let k=a;k<y;k++)if(at(x,k))keep[k*w+x]=1;n=0}}
- /* dotted lines: many tiny dots on the same row */
- const seen=new Uint8Array(w*h),dots=[],tiny=Math.max(3,Math.round(lh*.16));
- for(let i=0;i<w*h;i++){if(!m[i]||seen[i])continue;const st=[i],all=[];seen[i]=1;let a=w,b=0,c=h,e=0;while(st.length&&all.length<200){const j=st.pop(),x=j%w,y=j/w|0;all.push(j);a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);e=Math.max(e,y);
-   [x>0?j-1:-1,x<w-1?j+1:-1,j-w,j+w].forEach(k=>{if(k>=0&&k<w*h&&m[k]&&!seen[k]){seen[k]=1;st.push(k)}})}
-  if(b-a<=tiny&&e-c<=tiny)dots.push({y:(c+e)>>1,all})}
- dots.forEach(q=>{if(dots.filter(o=>Math.abs(o.y-q.y)<=2).length>=8)q.all.forEach(j=>keep[j]=1)});
- /* keep the soft edge of each line too */
- const out=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(keep[y*w+x])for(let j=Math.max(0,y-1);j<=Math.min(h-1,y+1);j++)for(let i=Math.max(0,x-1);i<=Math.min(w-1,x+1);i++)out[j*w+i]=1;
- return{X,Y,w,h,keep:out,d}}
-function stuErase(x,tc,P,o,W,H){const bx=o.x*W,by=o.y*H,bw=o.w*W,bh=o.h*H;const bgc=rpBg(tc,W,H,bx,by,bw,bh);x.fillStyle=bgc;x.fillRect(bx,by,bw,bh);{const q=/(\d+),(\d+),(\d+)/.exec(bgc);if(q&&(+q[1]*.3+ +q[2]*.59+ +q[3]*.11)<150)return}/* dark background (white text on a coloured bar): no ruled lines to keep */
- const key=[P.img.src.length,P.img.src.slice(-48),W,bx|0,by|0,bw|0,bh|0].join();let L=stuLines.get(key);if(L===undefined){L=stuKeepMask(tc,W,H,bx,by,bw,bh);if(stuLines.size>300)stuLines.clear();stuLines.set(key,L)}if(!L)return;
- const ax=Math.max(0,Math.floor(bx)),ay=Math.max(0,Math.floor(by)),aw=Math.min(W,Math.ceil(bx+bw))-ax,ah=Math.min(H,Math.ceil(by+bh))-ay;if(aw<1||ah<1)return;const im=x.getImageData(ax,ay,aw,ah);
- for(let j=0;j<ah;j++)for(let i=0;i<aw;i++){const k=(ay+j-L.Y)*L.w+(ax+i-L.X);if(L.keep[k]){const p=(j*aw+i)*4;im.data[p]=L.d[k*4];im.data[p+1]=L.d[k*4+1];im.data[p+2]=L.d[k*4+2]}}x.putImageData(im,ax,ay)}
 /* if a ruled line runs through the bottom of the new writing, lift the writing onto it */
 function stuSit(img,o){if(!String(o.text||'').trim()||o.sig||o.chk||o.stamp||String(o.text).includes('\n'))return;try{const W=img.width,H=img.height,sz=o.s*W,X=Math.max(0,Math.floor(o.x*W)),w=Math.min(W-X,Math.ceil(o.w*W)),Y=Math.max(0,Math.floor(o.ty*H-sz*.45)),h=Math.min(H-Y,Math.ceil(sz*.95));if(w<20||h<2)return;
  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,X,Y,w,h,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
@@ -1066,7 +1041,7 @@ function peShow(focus){if(PE){peGuard();peDropFresh()}if(!RP.fnt.done)rpFonts().
  const clash=n>1?PE.pages.map((p,i)=>p.ops.some(q=>peClash(p,q))||p.warn?i:-1).filter(i=>i>=0):[];
  const pages=`${P.lock?'<div class="text-xs" style="background:#dcfce7;color:#166534;padding:6px 10px;font-weight:700">🔒 This page is locked. It cannot be changed or deleted.</div>':''}${P.warn?`<div class="text-xs" style="background:#fef3c7;color:#92400e;padding:6px 10px">⚠ ${esc(P.warn)}</div>`:''}
  <div style="flex:1;min-height:0;position:relative;display:flex;flex-direction:column"><div id="peb" style="flex:1;overflow:auto;padding:8px 8px 58px"><canvas id="pec" style="display:block;margin:0 auto;height:auto;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.25)"></canvas></div>
-  <div class="pfloat">${n>1?`<div><button aria-label="Previous page" onclick="pePage(-1)">‹</button><b>${PE.pg+1} / ${n}</b><button aria-label="Next page" onclick="pePage(1)">›</button></div>`:''}${clash.length?`<div><button class="warn" title="Go to the next page with a problem" onclick="peGo(${clash.find(i=>i>PE.pg)??clash[0]})">⚠ ${clash.length}</button></div>`:''}<div><button aria-label="Zoom out" onclick="peZoom(-.5)">−</button><button aria-label="Zoom in" onclick="peZoom(.5)">＋</button></div></div></div>`;
+  <div class="pfloat">${n>1?`<div><button aria-label="Previous page" onclick="pePage(-1)">‹</button><b>${PE.pg+1} / ${n}</b><button aria-label="Next page" onclick="pePage(1)">›</button>${PE.report?'<button aria-label="Delete pages" title="Delete pages" style="font-size:16px" onclick="peCutAsk()">🗑</button>':''}</div>`:''}${clash.length?`<div><button class="warn" title="Go to the next page with a problem" onclick="peGo(${clash.find(i=>i>PE.pg)??clash[0]})">⚠ ${clash.length}</button></div>`:''}<div><button aria-label="Zoom out" onclick="peZoom(-.5)">−</button><button aria-label="Zoom in" onclick="peZoom(.5)">＋</button></div></div></div>`;
  if(PE.free){o.classList.add('dx');o.innerHTML=dxTop(P)+pages+(PE.sel==='ticks'?peTickPanel(n):dxBottom(s,P,n))}
  else o.innerHTML=peRepTop(P,tb)+pages+(PE.sel==='ticks'?peTickPanel(n):peRepBottom(s,P,n));
  document.body.appendChild(o);document.body.style.overflow='hidden';pePaint();o.querySelector('.ppanel').scrollTop=ps;const bx=$('peb');bx.scrollTop=sc[0];bx.scrollLeft=sc[1];
@@ -1242,10 +1217,11 @@ function peDropFresh(force){const F=PE&&PE.fresh;if(!F||!force&&PE.sel===F.id)re
 /* Erase: one tap takes away the word or line under the finger */
 function peEraseTap(P,fx,fy){if(P.lock)return toast('🔒 This page is locked');
  const mine=[...P.ops].reverse().find(o=>{const b=peBox(P,o);return fx>=b.x-.004&&fx<=b.x+b.w+.004&&fy>=b.y-.003&&fy<=b.y+b.h+.003});
- if(mine){if(mine.lock)return toast('🔒 This writing is locked');peSnap();if(mine.erase){mine.text='';mine.chk=false}else P.ops.splice(P.ops.indexOf(mine),1);return peShow()}
- let box;const t=(P.tx||[]).find(t=>fx>=t[0]&&fx<=t[0]+t[3]&&Math.abs(fy-t[1])<=t[2]*P.img.width/P.img.height*.75);
- if(t){const hh=t[2]*P.img.width/P.img.height;box={x:t[0]-.002,y:t[5]-hh*.92,w:t[3]+.004,h:hh*1.2}}else box=peWord(P,fx,fy);
- if(!box)return toast('No writing there. For a picture or a line, tap “Area”.');peSnap();P.ops.push(peOp(box,'',rpRefSize(P.img,P.tx,box),true));peShow()}
+ const left=mine&&mine.erase&&!mine.lock&&!mine.chk&&!String(mine.text||'').trim()?erLeft(P,fx,fy):null;
+ if(mine&&!left){if(mine.lock)return toast('🔒 This writing is locked');peSnap();if(mine.erase){mine.text='';mine.chk=false}else P.ops.splice(P.ops.indexOf(mine),1);return peShow()}
+ let box,sq=null;const t=!left&&(P.tx||[]).find(t=>fx>=t[0]&&fx<=t[0]+t[3]&&Math.abs(fy-t[1])<=t[2]*P.img.width/P.img.height*.75);
+ if(t){const hh=t[2]*P.img.width/P.img.height;box={x:t[0]-.002,y:t[5]-hh*.92,w:t[3]+.004,h:hh*1.2}}else box=left&&left!==true?left:(sq=erSquare(P.img,fx,fy))||peWord(P,fx,fy)||erStroke(P.img,fx,fy);
+ if(!box)return toast('No writing there. For a picture or a line, tap “Area”.');peSnap();const o=peOp(box,'',rpRefSize(P.img,P.tx,box),true);if(box.pt)o.pt=box.pt;if(box.sq)o.sq=box.sq;if(!t&&(box.pt||erPen(P.img,fx,fy,sq)))o.pen=1;P.ops.push(o);peShow()}
 function peZoom(d){PE.zoom=Math.max(1,Math.min(4,PE.zoom+d));pePaint()}
 function pePage(d){peGo(PE.pg+d)}
 function peGo(n){PE.spread=false;PE.pg=Math.max(0,Math.min(PE.pages.length-1,n));PE.sel=PE.sel==='ticks'?'ticks':null;peShow();const b=$('peb');if(b)b.scrollTop=0}
@@ -2182,7 +2158,7 @@ async function stuPaperView(id){const t=rpTpl(id);if(!t)return;const imgs=await 
 async function stuView(){const set=stuSet();if(!set)return;const imgs=await rpImgs(set);if(!imgs)return toast('This file is not on this device yet. Press Sync now, or add it again.');
  const o=document.createElement('div');o.id='stuview';o.style.cssText='position:fixed;inset:0;z-index:99980;background:#334155;display:flex;flex-direction:column';
  o.innerHTML=`<div style="background:#14202e;color:#fde68a;padding:10px 12px;display:flex;gap:8px;align-items:center"><b class="truncate" style="flex:1">${esc(set.name)} · ${imgs.length} pages</b><button aria-label="Close" onclick="$('stuview').remove()" style="background:none;border:0;color:#cbd5e1;font-size:22px">✕</button></div>
- <div style="flex:1;overflow:auto;padding:8px">${imgs.map((src,i)=>{const n=set.items.findIndex(x=>x.pages.includes(i)),it=set.items[n];return `<div style="max-width:760px;margin:0 auto 14px"><div style="color:#fff;font-size:12px;padding:4px 2px">Page ${i+1}${it?' · Report '+(n+1)+(stuDevs(it)[0].serial?' · S/N '+esc(stuDevs(it)[0].serial):''):' · not read yet'}</div>${it&&it.pages[0]!==i?`<button class="btn btn-s" style="font-size:12px;margin-bottom:4px" onclick="stuSplit('${it.id}',${i})">✂ This page is a different report</button>`:''}${it&&it.pages[0]===i?`${n>0?`<button class="btn btn-s" style="font-size:12px;margin-bottom:4px" onclick="stuJoin('${it.id}')">⤴ This page belongs to the report above</button>`:''}<div style="display:grid;gap:6px;background:#fff;border-radius:10px;padding:8px 10px;margin-bottom:4px"><label style="display:flex;gap:6px;align-items:center;font-weight:700;font-size:13px"><input type="checkbox" style="width:20px;height:20px" ${it.skip?'':'checked'} onchange="stuKeepRep('${it.id}',this.checked,this)"> Keep this report</label>${stuCtl(it)}</div>`:''}${stuPh(i,set.dims&&set.dims[i],`${it?`data-rid="${it.id}"`:''}`).replace('border-radius:8px','border-radius:6px;opacity:'+(it&&it.skip?.35:1))}`}).join('')}</div>
+ <div style="flex:1;overflow:auto;padding:8px">${imgs.map((src,i)=>{const n=set.items.findIndex(x=>x.pages.includes(i)),it=set.items[n];return `<div style="max-width:760px;margin:0 auto 14px"><div style="color:#fff;font-size:12px;padding:4px 2px">${imgs.length>1?`<button class="btn btn-s" aria-label="Delete page ${i+1}" style="float:right;font-size:12px;margin:-4px 0 4px;color:#b91c1c" onclick="stuCutOne(${i})">🗑 Delete page</button>`:''}Page ${i+1}${it?' · Report '+(n+1)+(stuDevs(it)[0].serial?' · S/N '+esc(stuDevs(it)[0].serial):''):' · not read yet'}</div>${it&&it.pages[0]!==i?`<button class="btn btn-s" style="font-size:12px;margin-bottom:4px" onclick="stuSplit('${it.id}',${i})">✂ This page is a different report</button>`:''}${it&&it.pages[0]===i?`${n>0?`<button class="btn btn-s" style="font-size:12px;margin-bottom:4px" onclick="stuJoin('${it.id}')">⤴ This page belongs to the report above</button>`:''}<div style="display:grid;gap:6px;background:#fff;border-radius:10px;padding:8px 10px;margin-bottom:4px"><label style="display:flex;gap:6px;align-items:center;font-weight:700;font-size:13px"><input type="checkbox" style="width:20px;height:20px" ${it.skip?'':'checked'} onchange="stuKeepRep('${it.id}',this.checked,this)"> Keep this report</label>${stuCtl(it)}</div>`:''}${stuPh(i,set.dims&&set.dims[i],`${it?`data-rid="${it.id}"`:''}`).replace('border-radius:8px','border-radius:6px;opacity:'+(it&&it.skip?.35:1))}`}).join('')}</div>
  <div style="background:#fff;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))"><button class="btn btn-a w-full" style="padding:13px" onclick="stuSampleOk()">Done</button></div>`;document.body.appendChild(o);stuLazy(o,imgs)}
 function stuSampleOk(){const o=$('stuview');if(o)o.remove();stuRedraw()}
 const stuName2=(set,it)=>esc(it.name||'Report '+(set.items.indexOf(it)+1));
@@ -2354,7 +2330,7 @@ async function stuUnwipe(id){await prUnwipe(id);STU.plan=null;stuRedraw();stuPap
 function vSrc(p){const d=stuD(),set=stuSet(),P=set.parts&&set.parts.length?set.parts:[{name:set.name,from:0}],live=set.items.filter(x=>!x.skip),lone=set.np-stuNeeded(set).size;
  return crumbs(p,null,null,null,'Reports')+`<div class="flex gap-2 items-center"><button class="stuico" aria-label="Back" onclick="stuTop()">‹</button><b style="flex:1;font-size:18px">🗂 Filled reports (last month)</b></div><p class="text-xs text-slate-500 mt-1">The app learns from these: which machines, ticks, notes and your handwriting.</p>
  ${d.sets.length>1?`<select class="in mt-3" onchange="stuPick(this.value)">${d.sets.map(x=>`<option value="${x.id}"${x===set?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
- <div class="stucard mt-3 text-sm"><b>${stuPl(set.np,'page')} · ${stuPl(live.length,'report')}</b>${P.map((q,j)=>`<div style="display:flex;gap:8px;margin-top:6px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">📄 ${esc(q.name)}</span><span style="color:#64748b;white-space:nowrap">${stuPl((j+1<P.length?P[j+1].from:set.np)-q.from,'page')}</span></div>`).join('')}${lone>0?`<div style="color:#64748b;margin-top:8px">${stuPl(lone,'page')} without a report</div>`:''}</div>
+ <div class="stucard mt-3 text-sm"><b>${stuPl(set.np,'page')} · ${stuPl(live.length,'report')}</b>${P.map((q,j)=>`<div style="display:flex;gap:8px;margin-top:6px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">📄 ${esc(q.name)}</span><span style="color:#64748b;white-space:nowrap">${stuPl((j+1<P.length?P[j+1].from:set.np)-q.from,'page')}</span></div>`).join('')}${lone>0?`<div style="color:#64748b;margin-top:8px">${stuPl(lone,'page')} without a report</div>`:''}${set.np>1?`<button class="btn btn-s mt-3" style="color:#b91c1c" onclick="stuCutPages()">🗑 Delete some pages</button>`:''}</div>
  <button class="btn btn-a w-full mt-3 stugo" onclick="stuUpInto(-1)">⬆ Add filled pages</button><div class="mt-3">${stuBar([['👁','View all','stuView()'],['📄','Read again','stuPagePick(1)'],['☑','Select','stuMan()'],['📤','PDF','stuShareAll()'],['🔁','Replace','stuReplace()'],['🗑','Delete','stuDrop()',1]])}</div>`}
 /* second screen: the reports of one folder */
 function stuFoldView(d,set,f){const items=set?stuInFolder(set,f).sort((a,b)=>(b.cat==='General')-(a.cat==='General')):[],gone=set?set.items.filter(x=>x.skip&&stuFolder(x)===f&&stuHere(x)):[],n=stuAllFolders().indexOf(f);
@@ -3542,7 +3518,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v238';
+const AZV='v239';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
