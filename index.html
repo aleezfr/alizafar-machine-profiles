@@ -428,6 +428,8 @@ if(ios)addEventListener('load',()=>setTimeout(show,800));
 <script src="sharepages.js"></script>
 <script src="erase.js"></script>
 <script src="ready.js"></script>
+<script src="inventory.js"></script>
+<script src="studio.js"></script>
 <script src="hand.js"></script>
 <script>
 /* ---------- helpers ---------- */
@@ -498,7 +500,7 @@ const badge=s=>`<span class="b b-${esc(s)}">${esc(s)}</span>`;
 function toggleNav(o){$('side').classList.toggle('-translate-x-full',!o);$('ovl').classList.toggle('hidden',!o)}
 let SCR={};
 function go(v,id,fromPop,keep){try{SCR[R.v+':'+(R.id||'')]=window.scrollY}catch(e){}if(!fromPop){if(v==='dash')STACK=[];else{const k=STACK.findIndex(q=>q.v===v&&q.id===id);if(k>=0)STACK.length=k;else if(R.v!==v||R.id!==id)STACK.push({v:R.v,id:R.id})}}R={v,id};openPath();if(fromPop||keep)STF=false;try{sessionStorage.setItem('az_view',JSON.stringify({v,id}))}catch(e){}render();window.scrollTo(0,(fromPop||keep)?(SCR[v+':'+(id||'')]||0):0);toggleNav(false)}
-function goUp(){if(R.v==='reports')return go('project',R.id,false,true);const f=find(R.v,R.id);if(!f)return go('dash',undefined,false,true);if(R.v==='machine')go('project',f.p.id,false,true);else if(R.v==='sub')go('project',f.p.id,false,true);else if(R.v==='location')go('project',f.p.id,false,true);else go('dash',undefined,false,true)}
+function goUp(){if(R.v==='reports'||R.v==='inv'&&R.id)return go('project',R.id,false,true);const f=find(R.v,R.id);if(!f)return go('dash',undefined,false,true);if(R.v==='machine')go('project',f.p.id,false,true);else if(R.v==='sub')go('project',f.p.id,false,true);else if(R.v==='location')go('project',f.p.id,false,true);else go('dash',undefined,false,true)}
 function fitSheets(){document.querySelectorAll('.fitw').forEach(w=>{const i=w.firstElementChild;if(!i)return;i.style.zoom=1;if(innerWidth>900||!w.classList.contains('fit')){w.style.overflowX='auto';return}const nat=+i.dataset.nat||i.scrollWidth,av=w.clientWidth;if(av&&nat>av){i.style.zoom=(av/nat).toFixed(3);w.style.overflowX='hidden'}else w.style.overflowX='hidden'})}
 function fitTog(b){const w=b.closest('.fitbar').nextElementSibling;w.classList.toggle('fit');b.textContent=w.classList.contains('fit')?'🔍 Zoom in':'↔ Fit to screen';fitSheets()}
 window.addEventListener('resize',()=>{clearTimeout(fitSheets.t);fitSheets.t=setTimeout(fitSheets,120)});
@@ -524,7 +526,7 @@ function closeTop(){const has=id=>!!document.getElementById(id);
 let STACK=[],HD=(history.state&&history.state.d)||0,HIGN=false;
 const BK_OV=['rdm','spk','stuok','sturp','pvw','sigedit','peapply','rpsig','cropov','sfe','pedit','pesheet','stuview','stuman','stucmp','pview'];
 const bkAI=()=>typeof AIW!=='undefined'&&AIW.open&&!!$('aip'),bkNav=()=>!$('ovl').classList.contains('hidden'),bkModal=()=>!$('modal').classList.contains('hidden');
-const bkDepth=()=>BK_OV.filter(id=>$(id)).length+(bkModal()?1:0)+(bkNav()?1:0)+(bkAI()?1:0)+(R.v==='reports'?(STU.loc?1:0)+(STU.fold||STU.arch||STU.pap||STU.srcv?1:0):0)+(R.v==='dash'?0:Math.max(1,STACK.length));
+const bkDepth=()=>BK_OV.filter(id=>$(id)).length+(bkModal()?1:0)+(bkNav()?1:0)+(bkAI()?1:0)+(R.v==='reports'?(STU.loc?1:0)+(STU.fold||STU.arch||STU.pap||STU.srcv?1:0):0)+(R.v==='studio'&&STD.fold?1:0)+(R.v==='dash'?0:Math.max(1,STACK.length));
 function bkSync(){if(HIGN)return setTimeout(bkSync,120);const want=bkDepth();try{if(want>HD){for(let d=HD+1;d<=want;d++)history.pushState({d},'');HD=want}else if(want<HD){HIGN=true;history.go(want-HD);HD=want;/* a busy phone answers late: its answer must not be taken for his Back button */clearTimeout(bkSync.t);bkSync.t=setTimeout(()=>{HIGN=false},6000)}}catch(e){}}
 function bkStep(){const y=window.scrollY,stay=()=>{window.scrollTo(0,y);return true};
  if($('pview')){$('pview').remove();return true}
@@ -535,12 +537,13 @@ function bkStep(){const y=window.scrollY,stay=()=>{window.scrollTo(0,y);return t
  if(bkAI()){minAI();return stay()}
  if(bkNav()){toggleNav(false);return true}
  if(R.v==='reports'&&(STU.fold||STU.arch||STU.pap||STU.srcv||STU.loc)){if(STU.fold||STU.arch||STU.pap||STU.srcv){STU.fold='';STU.arch=STU.pap=STU.srcv=false}else STU.loc='';render();return true}
- while(STACK.length){const p=STACK.pop();if(p.v==='dash'||p.v==='ot'||find(p.v==='stats'||p.v==='reports'?'project':p.v,p.id)){go(p.v,p.id,true);return true}}
+ if(R.v==='studio'&&STD.fold){stdInto('');return true}
+ while(STACK.length){const p=STACK.pop();if(p.v==='dash'||p.v==='ot'||p.v==='studio'||p.v==='inv'&&!p.id||find(p.v==='stats'||p.v==='reports'||p.v==='inv'?'project':p.v,p.id)){go(p.v,p.id,true);return true}}
  if(R.v!=='dash'){go('dash',undefined,true);return true}
  return false}
 window.addEventListener('popstate',e=>{if(HIGN){HIGN=false;clearTimeout(bkSync.t);return}if(((e.state&&e.state.d)||0)===HD&&HD)return;HD=(e.state&&e.state.d)||0;if(!bkStep()&&HD>0){HIGN=true;history.go(-HD);HD=0}});
 ['click','keyup'].forEach(ev=>window.addEventListener(ev,()=>[0,700,2500].forEach(t=>setTimeout(bkSync,t)),true));
-function render(){const sy=window.scrollY;const hb=$('hb');if(hb)hb.classList.toggle('hidden',R.v==='dash');nav();$('main').innerHTML=({dash:vDash,project:vProject,location:vLocation,sub:vSub,machine:vMachine,stats:vStats,reports:vReports,ot:vOT,conv:vCv}[R.v]||vDash)();document.body.classList.toggle('noot',!!SHARE&&!SHARE.cats.ot);if(SHARE)$('main').insertAdjacentHTML('afterbegin',shBanner());if(typeof drawAIScope==='function')drawAIScope();if(R.v==='ot')otFit();try{fitSheets()}catch(e){}document.querySelectorAll('.crumbs').forEach(e=>{e.scrollLeft=e.scrollWidth});if(sy)window.scrollTo(0,sy);if(R.v==='stats'&&STF){STF=false;setTimeout(stShowAct,60)}}
+function render(){const sy=window.scrollY;const hb=$('hb');if(hb)hb.classList.toggle('hidden',R.v==='dash');nav();$('main').innerHTML=({dash:vDash,project:vProject,location:vLocation,sub:vSub,machine:vMachine,stats:vStats,reports:vReports,ot:vOT,inv:vInv,studio:vStudio}[R.v]||vDash)();document.body.classList.toggle('noot',!!SHARE&&!SHARE.cats.ot);if(SHARE)$('main').insertAdjacentHTML('afterbegin',shBanner());if(typeof drawAIScope==='function')drawAIScope();if(R.v==='ot')otFit();try{fitSheets()}catch(e){}document.querySelectorAll('.crumbs').forEach(e=>{e.scrollLeft=e.scrollWidth});if(sy)window.scrollTo(0,sy);if(R.v==='stats'&&STF){STF=false;setTimeout(stShowAct,60)}}
 try{['sitepro_open','az_locopen','az_fop','az_aiopen'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 let OPEN={};try{OPEN=JSON.parse(sessionStorage.getItem('sitepro_open')||'{}')}catch(e){}
 function tg(id){OPEN[id]=!OPEN[id];try{sessionStorage.setItem('sitepro_open',JSON.stringify(OPEN))}catch(e){}nav()}
@@ -569,8 +572,8 @@ function actBar(list){return `<div class="stubar noprint">${list.filter(Boolean)
 /* ---------- views ---------- */
 function vDash(){const P=S.projects.length;let L=0,M=0,F=0,A=0;S.projects.forEach(p=>p.locations.forEach(l=>{L++;l.subs.forEach(s=>s.machines.forEach(m=>{M++;if(m.status==='Faulty')F++;if(m.status==='Active')A++}))}));
  const st=(n,t,c)=>`<div><b class="${c}">${n}</b><small>${t}</small></div>`;
- return `${SHARE?'':`<button class="pdfcard dxcard" onclick="pdfEdit()"><i>${PREM.on?'📝':'🔒'}</i><span><b>Document Studio ⭐</b><small>Scan, edit, sign and convert PDF, Word, Excel, photos</small></span><em>›</em></button><button class="stufold mb-4" onclick="cvOpen()"><span class="ic">🔄</span><span class="tx"><b>Convert files</b><small>PDF ⇄ Word, Excel · photos → PDF</small></span><span class="go">›</span></button>`}<div class="flex flex-wrap items-center justify-between gap-2 mb-4"><div><h1 class="text-2xl font-extrabold">Dashboard</h1></div><button class="btn btn-a" onclick="addProject()">＋ New Project</button></div>
- ${backupNag()}<button class="otcard" onclick="go('ot')"><span class="otb-i big">⏱</span><span class="otb-t"><b>Overtime</b><small>Monthly sheets &amp; PDF</small></span><span class="otb-n">${otEns(S).people.length}<small>${otEns(S).people.length===1?'person':'people'}</small></span></button><div class="dx-kpi">${st(P,'Projects','')}${st(L,'Locations','')}${st(M,'Machines','')}${st(A+' / '+F,'Active / Faulty','text-amber-600')}</div>
+ return `${SHARE?'':`<button class="pdfcard dxcard" onclick="stdOpen()"><i>${PREM.on?'📝':'🔒'}</i><span><b>Document Studio ⭐</b><small>Scan, convert, invoices and your folders</small></span><em>›</em></button>`}<div class="flex flex-wrap items-center justify-between gap-2 mb-4"><div><h1 class="text-2xl font-extrabold">Dashboard</h1></div><button class="btn btn-a" onclick="addProject()">＋ New Project</button></div>
+ ${backupNag()}<button class="otcard" onclick="go('ot')"><span class="otb-i big">⏱</span><span class="otb-t"><b>Overtime</b><small>Monthly sheets &amp; PDF</small></span><span class="otb-n">${otEns(S).people.length}<small>${otEns(S).people.length===1?'person':'people'}</small></span></button>${M?`<button class="stufold mb-4" onclick="go('inv')"><span class="ic">📋</span><span class="tx"><b>Inventory</b><small>All ${M} machines with location and quantity</small></span><span class="go">›</span></button>`:''}<div class="dx-kpi">${st(P,'Projects','')}${st(L,'Locations','')}${st(M,'Machines','')}${st(A+' / '+F,'Active / Faulty','text-amber-600')}</div>
  <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${S.projects.map(p=>{const n=machinesIn('project',p.id).length;return `<div class="card prj"><button class="prjtop" onclick="go('project','${p.id}')"><span class="ic">📁</span><span class="tx"><b>${esc(p.name)}</b><small>${p.locations.length} locations · ${n} machines</small></span><span class="go">›</span></button>${actBar([['📂','Open',`go('project','${p.id}')`],machinesIn('project',p.id).some(x=>hasStats(x.m))&&['📊','Statistics',`go('stats','${p.id}')`],['✎','Edit',`editProject('${p.id}')`],['🗑','Delete',`delProject('${p.id}')`,1]])}</div>`}).join('')||'<div class="card text-slate-500">No projects yet. Tap “New Project”.</div>'}</div>`}
 let LOCO={};try{LOCO=JSON.parse(sessionStorage.getItem('az_locopen')||'{}')}catch(e){}
 function toggleLoc(id){LOCO[id]=!LOCO[id];try{sessionStorage.setItem('az_locopen',JSON.stringify(LOCO))}catch(e){}render()}
@@ -623,7 +626,7 @@ function applyBulk(){if(!BC||!BC.ids.size){toast('Select at least one machine');
  closeModal();save();render();toast(n+' machines moved')}
 function vProject(){const f=find('project',R.id);if(!f)return vDash();const p=f.p;
  return crumbs(p)+`<div class="prjhead"><span class="ic">📁</span><span class="tx"><h1>${esc(p.name)}</h1><small>${p.locations.length} locations · ${machinesIn('project',p.id).length} machines</small></span></div>
- <div class="mt-3">${actBar([machinesIn('project',p.id).some(x=>hasStats(x.m))&&['📊','Statistics',`go('stats','${p.id}')`],!SHARE&&['📑','Reports',`go('reports','${p.id}')`],['📤','Share',`shareOpts('project','${p.id}')`],['✎','Edit',`editProject('${p.id}')`],['🗑','Delete',`delProject('${p.id}')`,1]])}</div>
+ <div class="mt-3">${actBar([machinesIn('project',p.id).some(x=>hasStats(x.m))&&['📊','Statistics',`go('stats','${p.id}')`],machinesIn('project',p.id).length&&['📋','Inventory',`go('inv','${p.id}')`],!SHARE&&['📑','Reports',`go('reports','${p.id}')`],['📤','Share',`shareOpts('project','${p.id}')`],['✎','Edit',`editProject('${p.id}')`],['🗑','Delete',`delProject('${p.id}')`,1]])}</div>
  <button class="btn btn-a noprint w-full mt-3 mb-3 stugo" onclick="addLoc('${p.id}')">＋ Main Location</button>
  <div class="grid gap-4">${p.locations.map(l=>locCard(p,l)).join('')||'<div class="card text-slate-500">Tap “＋ Main Location” and add your first location (Airport, Dry Port, School…). Then add machines inside it.</div>'}</div>`}
 function vLocation(){const f=find('location',R.id);if(!f)return vDash();const {p,l}=f;
@@ -1153,17 +1156,15 @@ function peClipCopy(){const t=$('peclip'),v=t.value,done=()=>{stuSheetX();PE.too
  const old=()=>{t.select();document.execCommand('copy');done()};navigator.clipboard?navigator.clipboard.writeText(v).then(done,old):old()}
 /* any PDF or photo, edited directly; saved files stay on this device and can be reopened */
 const pdfList=async()=>{try{return(await IDB.get('pdfdocs'))||[]}catch(e){return[]}};
-async function pdfEdit(){if(!dxAllowed())return;const l=await pdfList();
- stuSheet(`<h3>Document Studio</h3>${dxTile('scan','Scan a document','Camera or photos, with Magic Pro and all filters',"stuSheetX();dxScanNew()",'main')}${dxTile('plus','Open a file','PDF, photo, Word or Excel',"stuSheetX();pdfNew()")}${l.length?'<div style="font-size:12px;font-weight:700;color:#64748b;margin-top:6px">SAVED</div>':''}<div style="display:grid;gap:8px;max-height:46vh;overflow:auto">${l.map(d=>`<div style="display:flex;gap:6px;align-items:center;border:1px solid #e2e8f0;border-radius:14px;padding:6px"><button onclick="pdfOpen('${d.id}')" style="flex:1;min-width:0;text-align:left;border:0;background:none;cursor:pointer;display:grid"><b style="font-size:13.5px;overflow-wrap:anywhere">${esc(d.name)}</b><small style="color:#64748b">${d.np} page${d.np>1?'s':''} · ${new Date(d.at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</small></button><button class="btn btn-s btn-d" aria-label="Delete ${esc(d.name)}" onclick="pdfDel('${d.id}')">🗑</button></div>`).join('')}</div>`)}
 const pdfState=(id,name,pages)=>({name:'Edit PDF',pages,pg:0,tool:'view',sel:null,ink:'#111111',zoom:1,hist:[],pdf:name,free:true,doc:{id,name}});
-function pdfNew(){if(!dxAllowed())return;dxPick(async files=>{try{await rpFonts();const name=files[0].name.replace(/\.[a-z0-9]+$/i,''),pages=await dxPages(files);if(!pages.length)return toast('Nothing to show in this file');
-  PE=pdfState(uid(),name,pages);peShow();peSigReload();pdfSave(true)}catch(e){console.error(e);toast((e&&e.message)||'Could not open the file')}})}
+function pdfNew(fold){if(!dxAllowed())return;dxPick(async files=>{try{await rpFonts();const name=files[0].name.replace(/\.[a-z0-9]+$/i,''),pages=await dxPages(files);if(!pages.length)return toast('Nothing to show in this file');
+  PE=pdfState(uid(),name,pages);PE.doc.meta={k:'file',f:fold||''};peShow();peSigReload();pdfSave(true)}catch(e){console.error(e);toast((e&&e.message)||'Could not open the file')}})}
 async function pdfOpen(id){if(!dxAllowed())return;try{stuSheetX();toast('Opening…');await rpFonts();const d=await IDB.get('pdf:'+id);if(!d)return toast('This file could not be found');const pages=[];
- for(const p of d.pages)pages.push({img:await rpLoadImg(p.src),src:p.src,tx:p.tx,wpt:p.wpt,hpt:p.hpt,ops:clone(p.ops),auto:[],warn:'',label:p.label,lock:p.lock});PE=pdfState(id,d.name,pages);peShow();peSigReload()}catch(e){console.error(e);toast('Could not open the file')}}
-async function pdfSave(quiet){const st=PE;if(!st||!st.doc)return;clearTimeout(st.timer);const{id,name}=st.doc,at=Date.now();
- try{await IDB.set('pdf:'+id,{id,name,at,pages:st.pages.map(p=>({src:p.src,tx:p.tx,wpt:p.wpt,hpt:p.hpt,ops:p.ops.filter(o=>!(st.fresh&&st.fresh.id===o.id&&peState(o)===st.fresh.json)),label:p.label,lock:p.lock}))});await IDB.set('pdfdocs',[{id,name,at,np:st.pages.length},...(await pdfList()).filter(x=>x.id!==id)]);st.saved=true;if(!quiet)toast('✓ Saved')}
+ for(const p of d.pages)pages.push({img:await rpLoadImg(p.src),src:p.src,tx:p.tx,wpt:p.wpt,hpt:p.hpt,ops:clone(p.ops),auto:[],warn:'',label:p.label,lock:p.lock});PE=pdfState(id,d.name,pages);PE.doc.inv=d.inv;peShow();peSigReload()}catch(e){console.error(e);toast('Could not open the file')}}
+async function pdfSave(quiet,st=PE){if(!st||!st.doc)return;clearTimeout(st.timer);const{id,name}=st.doc,at=Date.now();
+ try{await IDB.set('pdf:'+id,{id,name,at,pages:st.pages.map(p=>({src:p.src,tx:p.tx,wpt:p.wpt,hpt:p.hpt,ops:p.ops.filter(o=>!(st.fresh&&st.fresh.id===o.id&&peState(o)===st.fresh.json)),label:p.label,lock:p.lock})),...(st.doc.inv?{inv:st.doc.inv}:{})});let th='';const has=(await pdfList()).find(x=>x.id===id);if(!has||!has.th||st.closing)try{th=stdPic(st.pages[0])}catch(e){}const l=await pdfList(),old=l.find(x=>x.id===id);await IDB.set('pdfdocs',[{...old,...st.doc.meta,id,name,at,np:st.pages.length,...(th?{th}:{})},...l.filter(x=>x.id!==id)]);delete st.doc.meta;st.saved=true;if(R.v==='studio')stdLoad();if(!quiet)toast('✓ Saved')}
  catch(e){console.error(e);toast('Could not save: the phone storage may be full')}}
-async function pdfDel(id){if(!await stuConfirm('Delete this saved file?','It will be removed from the editor on this device.','Delete',1))return;await IDB.set('pdfdocs',(await pdfList()).filter(x=>x.id!==id));await IDB.set('pdf:'+id,null);stuSheetX();if((await pdfList()).length)pdfEdit()}
+async function pdfDel(id){if(!await stuConfirm('Delete this saved file?','It will be removed from this phone.','Delete',1))return;await IDB.set('pdfdocs',(await pdfList()).filter(x=>x.id!==id));await IDB.set('pdf:'+id,null);await stdLoad();toast('Deleted')}
 /* put the old writing of the selected box into the typing box, so it can be corrected */
 async function peOld(){const o=peSel(),P=peP();if(!o)return;const b={x:o.x,y:o.y,w:o.w,h:o.h},was=peMark(o);let text=peTextIn(P,b);
  if(!text){if(!AIS.key)return toast('This is a scanned page. Add your Gemini key (AI assistant ⚙) so it can be read.');toast('Reading the old text…');try{text=await peRead(P,b)}catch(e){return toast(e.message||'Could not read the text')}}
@@ -1225,7 +1226,7 @@ function pePage(d){peGo(PE.pg+d)}
 function peGo(n){PE.spread=false;PE.pg=Math.max(0,Math.min(PE.pages.length-1,n));PE.sel=PE.sel==='ticks'?'ticks':null;peShow();const b=$('peb');if(b)b.scrollTop=0}
 function peRemoveFrom(all){const o=peSel();$('pesheet').remove();if(!o)return;peSnapAll();const here=peP();(all?PE.pages:[here]).filter(p=>!p.lock).forEach(p=>{const j=p===here?p.ops.indexOf(o):peSameOp(p,o);if(j>=0&&!p.ops[j].lock)p.ops.splice(j,1)});PE.sel=null;PE.was=null;peShow();toast('Deleted · Undo brings it back')}
 function peShut(){['pedit','pesheet'].forEach(i=>{const o=$(i);if(o)o.remove()});document.body.style.overflow='';const o=PE&&PE.out;if(o){o.F.blob=null;if(!PE.saved)o.undo()}PE=null;if(o&&o.list)setTimeout(()=>{if(!PE)stuOutList()})}
-function peClose(){if(PE)peDropFresh(true);if(PE&&PE.free){pdfSave(true);return peShut()}if(PE&&(PE.hist.length||PE.dirty)&&!PE.saved&&!confirm('Close without keeping your changes?'))return;peShut()}
+function peClose(){if(PE)peDropFresh(true);if(PE&&PE.free){PE.closing=1;pdfSave(true);return peShut()}if(PE&&(PE.hist.length||PE.dirty)&&!PE.saved&&!confirm('Close without keeping your changes?'))return;peShut()}
 function peKeep(){peDropFresh(true);peGuard();const f=PE.keep,m=PE.keepLabel&&PE.keepLabel.includes('sample')?'Sample saved. Every month will follow this pattern.':'Changes saved';f(PE.pages);PE.saved=true;const o=PE.out;peShut();stuRedraw();toast(m);if(o)rdLater(o.F)}
 function pePdfBlob(pages,total){const n=total||pages.length,min=n<=15?2480:n<=40?1860:0;return rpPdfBuild(pages.map(P=>{const c=document.createElement('canvas');c.width=Math.max(P.img.width,min);c.height=Math.round(P.img.height*c.width/P.img.width);peDraw(c,P,false);const bin=atob(c.toDataURL('image/jpeg',.92).split(',')[1]),a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);const out={data:a,w:c.width,h:c.height,wpt:P.wpt,hpt:P.hpt};c.width=c.height=1;return out}))}
 function pePdf(){if(!PE.free&&!confirm('Final check: are the details right, and is the customer name, signature and stamp blank on every page?'))return;try{peDropFresh(true);peGuard();const state=PE,keep=PE.keep,pages=PE.pages,title=PE.pdf.replace(/[\\/:*?"<>|]/g,' ');if(keep)keep(pages);if(PE.free)pdfSave(true);PE.saved=true;const blob=pePdfBlob(pages),report=!!PE.report,F=state.out?state.out.F:report?state.rdF=state.rdF||{...stuOutFile('',pages,stuRun().month),title}:null;peShut();stuRedraw();if(F){F.blob=blob;rdKeep(F)}
@@ -1949,7 +1950,7 @@ function stuSigUp(){const i=document.createElement('input');i.type='file';i.acce
 function stuSigDel(){if(!confirm('Remove your saved signature?'))return;S.sig='';save();stuRedraw()}
 function stuOpt(k,v){stuD()[k]=v;save();stuRedraw()}
 /* ---- screen ---- */
-function stuRedraw(){if(R.v==='conv')return render();if(R.v!=='reports')return;stuChatDraw();const a=document.activeElement,id=a&&a.id,s=a&&a.selectionStart,v=id==='stuq'?a.value:null;render();if(id&&$(id)){if(v!=null)$(id).value=v;$(id).focus({preventScroll:true});try{$(id).setSelectionRange(s,s)}catch(e){}}const c=$('stuchat');if(c)c.scrollTop=c.scrollHeight}
+function stuRedraw(){if(R.v==='studio')return render();if(R.v!=='reports')return;stuChatDraw();const a=document.activeElement,id=a&&a.id,s=a&&a.selectionStart,v=id==='stuq'?a.value:null;render();if(id&&$(id)){if(v!=null)$(id).value=v;$(id).focus({preventScroll:true});try{$(id).setSelectionRange(s,s)}catch(e){}}const c=$('stuchat');if(c)c.scrollTop=c.scrollHeight}
 const stuHead=(ic,t,sub,key,n)=>`<button onclick="stuPanel('${key}')" class="card w-full flex gap-3 items-center mt-3" style="text-align:left"><span style="font-size:22px">${ic}</span><span style="flex:1;min-width:0"><b class="block">${t}</b><span class="text-xs text-slate-500">${sub}</span></span><span class="text-slate-400">${n!=null?n+' ':''}${STU.panel===key?'▲':'▼'}</span></button>`;
 const stuLayoutName=(d,k)=>{const p=k.split(':'),t=d.tpls.find(x=>x.id===p[0]);return(p[0]==='src'?p[1]:t?'Blank: '+t.name:'')+(+p[p.length-1]?' (page '+(+p[p.length-1]+1)+')':'')};
 function stuStampClear(k){if(!confirm('Remove signature and name from these reports?'))return;delete stuD().stamps[k];save();stuRedraw()}
@@ -2339,22 +2340,18 @@ const CV_MODES=[['pdf2doc','PDF → Word','.pdf,application/pdf'],['pdf2xls','PD
 const cvX=t=>String(t==null?'':t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const cvRtl=t=>{const a=(String(t).match(/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/g)||[]).length,l=(String(t).match(/[A-Za-z]/g)||[]).length;return a>0&&a>=l};
 const cvStem=n=>String(n).replace(/\.[a-z0-9]+$/i,'').replace(/[\\/:*?"<>|]/g,' ').trim()||'file';
-function cvOpen(){CV.err='';go('conv')}
-function cvClose(){go('dash')}
 function vCv(){const m=CV_MODES.find(x=>x[0]===CV.mode),ai=/^pdf2/.test(CV.mode);
- return `<div class="flex gap-2 items-center"><button class="stuico" aria-label="Back" onclick="cvClose()">‹</button><b style="flex:1;font-size:18px">🔄 Convert files</b></div>
- <p class="text-xs text-slate-500 mt-1">The new file is made on this phone and can be edited. Files are not uploaded anywhere${ai?' (unless you turn on AI below)':''}.</p>
+ return `<div class="scv"><p class="text-xs text-slate-500 mt-1">The new file is made on this phone and can be edited. Files are not uploaded anywhere${ai?' (unless you turn on AI below)':''}.</p>
  <div class="stuchips mt-3" style="display:flex;gap:6px;flex-wrap:wrap">${CV_MODES.map(x=>`<button class="arcchip${x[0]===CV.mode?' on':''}" onclick="CV.mode='${x[0]}';stuRedraw()">${x[1]}</button>`).join('')}</div>
  ${ai?`<label class="stuitem mt-3" style="cursor:pointer"><span class="tx"><b>Use AI to read every page</b><small>Best for scans, handwriting and tables. Pages with Arabic or no text use AI automatically when your Gemini key is set.</small></span><input type="checkbox" ${CV.ai?'checked':''} onchange="CV.ai=this.checked"></label>`:''}
  <button class="btn btn-a w-full mt-3 stugo" ${CV.busy?'disabled':''} onclick="cvPick()">📂 Choose ${CV.mode==='img2pdf'?'photos':'file'}${CV.mode==='pdf2doc'||CV.mode==='pdf2xls'||CV.mode==='doc2pdf'||CV.mode==='xls2pdf'?'(s)':''}</button>
  <div id="cvmsg" class="text-sm mt-2" style="text-align:center;color:#475569">${CV.busy?esc(CV.busy):''}</div>
  ${CV.err?`<div class="stucard mt-3 text-sm" style="border-color:#fecaca;background:#fef2f2;color:#b91c1c">⚠ ${esc(CV.err)}</div>`:''}
- <div class="grid gap-2 mt-3">${CV.out.map((o,i)=>`<div class="arcrow"><span class="arcth" style="font-size:24px">${o.kind==='pdf'?'📕':o.kind==='docx'?'📘':'📗'}</span><div class="tx"><b>${esc(o.name)}</b><small>${arcSize(o.blob.size)}${o.note?' · '+esc(o.note):''}</small></div><button class="stuico" aria-label="Options" onclick="cvMenu(${i})">⋯</button></div>`).join('')||'<div class="stuempty">Pick a type above, then choose your file.</div>'}</div>`}
-function cvMenu(i){const o=CV.out[i];if(!o)return;stuSheet(`<h3 style="overflow-wrap:anywhere">${esc(o.name)}</h3><div class="grid gap-2"><button class="btn btn-a stugo" onclick="stuSheetX();cvSave(${i})">⬇ Download</button><button class="btn" onclick="stuSheetX();cvShare(${i})">📤 Share</button>${o.kind==='pdf'?`<button class="btn" onclick="stuSheetX();cvView(${i})">👁 View</button><button class="btn" onclick="cvKeep(${i})">✅ Keep in Ready reports</button>`:''}<button class="btn" style="color:#b91c1c" onclick="CV.out.splice(${i},1);stuSheetX();stuRedraw()">🗑 Remove from this list</button></div>`)}
+ <div class="grid gap-2 mt-3">${CV.out.map((o,i)=>`<div class="arcrow"><span class="arcth" style="font-size:24px">${o.kind==='pdf'?'📕':o.kind==='docx'?'📘':'📗'}</span><div class="tx"><b>${esc(o.name)}</b><small>${arcSize(o.blob.size)}${o.note?' · '+esc(o.note):''}</small></div><button class="stuico" aria-label="Options" onclick="cvMenu(${i})">⋯</button></div>`).join('')||'<div class="stuempty">Pick a type above, then choose your file.</div>'}</div></div>`}
+function cvMenu(i){const o=CV.out[i];if(!o)return;stuSheet(`<h3 style="overflow-wrap:anywhere">${esc(o.name)}</h3><div class="grid gap-2"><button class="btn btn-a stugo" onclick="stuSheetX();cvSave(${i})">⬇ Download</button><button class="btn" onclick="stuSheetX();cvShare(${i})">📤 Share</button>${o.kind==='pdf'?`<button class="btn" onclick="stuSheetX();cvView(${i})">👁 View</button>`:''}<button class="btn" onclick="cvKeep(${i})">📁 Keep in Documents</button><button class="btn" style="color:#b91c1c" onclick="CV.out.splice(${i},1);stuSheetX();stuRedraw()">🗑 Remove from this list</button></div>`)}
 const cvSave=i=>{const o=CV.out[i];if(o)saveBlob(o.blob,o.name)};
 async function cvShare(i){const o=CV.out[i];if(!o)return;const f=new File([o.blob],o.name,{type:o.blob.type});if(o.kind==='pdf')return outSheet([f]);if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==='AbortError')return}}saveBlob(o.blob,o.name)}
 const cvView=i=>{const o=CV.out[i];if(o)pdfPreview(o.blob,o.name,o.name)};
-async function cvKeep(i,pid){const o=CV.out[i];if(!o)return;if(!pid&&S.projects.length!==1)return stuSheet(`<h3>Keep in Ready reports of…</h3><div class="grid gap-2">${S.projects.map(p=>`<button class="stufold" onclick="cvKeep(${i},'${p.id}')"><span class="ic">📁</span><span class="tx"><b>${esc(p.name)}</b></span></button>`).join('')}</div>`);R.id=pid||S.projects[0].id;let np=0;try{np=await arcPdfPages(new File([o.blob],o.name))}catch(e){}await arcSaveOne(o.blob,cvStem(o.name),'pdf',Math.max(0,np));stuSheetX();toast('Saved in Ready reports')}
 function cvPick(){const m=CV_MODES.find(x=>x[0]===CV.mode),inp=document.createElement('input');inp.type='file';inp.accept=m[2];inp.multiple=true;inp.onchange=()=>{if(inp.files.length)cvRun([...inp.files])};inp.click()}
 const cvMsg=t=>{CV.busy=t;const e=$('cvmsg');if(e)e.textContent=t};
 async function cvRun(files){if(CV.busy)return;CV.err='';CV.busy='Starting…';stuRedraw();const bad=[];
@@ -2688,8 +2685,6 @@ function beltLine(m){const b=m.belt;if(!secOn(m,'belt')||!b||b.has!=='Yes')retur
 function partsTable(m){const P=(m.hdd&&m.hdd.parts)||[];return P.length?`<div class="tw"><table><tr><th>Partition</th><th>Size</th><th>Free</th><th>Used</th></tr>${P.map(x=>`<tr><td>${esc(x.name||'—')}</td><td>${gb(x.size)}</td><td>${gb(x.free)}</td><td>${usedGB(x.size,x.free)}</td></tr>`).join('')}</table></div>`:''}
 const phDiv=(a,st,z,c)=>{const hc=!!(c&&c.some(Boolean));return `<div class="ph${a.length===1?' p1':a.length===2?' p2':''}"${st?' style="'+st+'"':''}>${a.map((x,i)=>hc?`<figure><img src="${x}"${z||''}><figcaption>${esc((c||[])[i]||'')}</figcaption></figure>`:`<img src="${x}"${z||''}>`).join('')}</div>`};
 const spPh=(m,k,z)=>{const a=(m.sp&&m.sp[k])||[];return a.length?phDiv(a,'padding:6px 0',z):''};
-function photoBlockM(m){const parts=[];if(m.photos&&m.photos.length)parts.push(['Machine photos',m.photos,m.phl]);Object.keys(SECLBL).forEach(k=>{const a=(m.sp&&m.sp[k])||[];if(a.length)parts.push([SECLBL[k],a])});
- return parts.map(([t,a,c])=>`<div class="tt">📷 ${esc(m.name)} — ${esc(t)}</div>${phDiv(a,'padding:6px 0','',c)}`).join('')}
 function machineBlock(m,c,app,o){const NP=o&&o.pp===false,NS=o&&o.parts===false;const z=app?' onclick="zoom(this.src)" style="cursor:zoom-in"':'';
  let h=`<div class="m"><div class="mh"><div><h3>${esc(m.name)}</h3><div class="ctx">${ctxOf(c)}</div></div>${badge(m.status)}</div><div class="cols">`;
  if(m.photos.length)h+=`<div class="sc full"><div class="st">Photos</div>${phDiv(m.photos,'',z,m.phl)}</div>`;
@@ -2709,31 +2704,10 @@ function trimM(m,o){if(!o||!o.inc)return m;const I=o.inc,c=Object.assign({},m);c
  Object.keys(SECLBL).forEach(k=>{if(I[k].i&&I[k].p&&m.sp&&m.sp[k])sp[k]=m.sp[k]});c.sp=sp;return c}
 function scopeInfo(lv,id,o){let it=machinesIn(lv,id);if(o&&o.ids)it=it.filter(x=>o.ids.includes(x.m.id));if(o&&o.inc)it=it.map(x=>Object.assign({},x,{m:trimM(x.m,o)}));const f=find(lv,id)||{};const title=lv==='machine'?f.m.name:lv==='sub'?f.s.name:lv==='location'?f.l.name:f.p.name;
  const label={project:'Project',location:'Location',sub:'Building / Spot',machine:'Machine Profile'}[lv];return{it,title,label,f}}
-function machineTable(m,c,o){const NP=o&&o.pp===false,NS=o&&o.parts===false;
- const row=(a,b)=>`<tr><td style="width:34%;color:#475569;font-weight:600">${esc(a)}</td><td>${esc(b||'—')}</td></tr>`,sec=t=>`<tr><td colspan="2" class="sec">${t}</td></tr>`;
- let r=sec('Basic Info')+row('Category',m.cat)+row('Brand',m.brand)+row('Model',m.model)+row('Serial No',m.serial)+row('Exact placement',m.placement)+row('Status',m.status);
- {const sr=specRows(m);if(sr.length)r+=sec(esc(m.cat)+' — Details')+sr.map(x=>row(x[0],x[1])).join('')}
- if(secOn(m,'eth'))r+=sec('Internet')+row('Ethernet port available',m.eth.avail)+(m.eth.avail==='Yes'?row('Internet',m.eth.net)+(ethOn(m)?row('Connection type',m.eth.type)+row('IP address',m.eth.ip)+row('Subnet mask',m.eth.sub)+row('Gateway',m.eth.gw)+row('DNS',m.eth.dns)+row('MAC address',m.eth.mac)+row('Port',m.eth.port)+row('Network notes',m.eth.note):''):'');
- if(secOn(m,'ups'))r+=sec('UPS')+row('UPS present',m.ups.present);
- if(secOn(m,'ups')&&m.ups.present==='Yes')r+=row('UPS brand / model',[m.ups.brand,m.ups.model].filter(Boolean).join(' — '))+row('UPS serial',m.ups.serial)+row('UPS condition',m.ups.condition)+row('UPS notes',m.ups.notes);
- if(secOn(m,'hdd')&&m.hdd.has==='Yes')r+=sec('Hard Disk / Storage')+row('Total size',gb(m.hdd.total))+row('Free space',gb(m.hdd.free))+row('Used',usedGB(m.hdd.total,m.hdd.free));
- if(secOn(m,'belt')&&m.belt.has==='Yes')r+=sec('Conveyor Belt Size')+row('Belt length',m.belt.length?m.belt.length+' '+m.belt.unit:'')+row('Belt width',m.belt.width?m.belt.width+' '+m.belt.unit:'')+row('Tunnel width',m.belt.tw?m.belt.tw+' '+m.belt.unit:'')+row('Tunnel height',m.belt.th?m.belt.th+' '+m.belt.unit:'');
- if(m.custom.length)r+=sec('Custom Fields')+m.custom.map(x=>row(x.label,x.value)).join('');
- if(m.notes)r+=sec('Notes')+`<tr><td colspan="2" style="white-space:pre-wrap">${esc(m.notes)}</td></tr>`;
- let h=`<div class="m"><div class="mh"><div><h3>${esc(m.name)}</h3><div class="ctx">${ctxOf(c)}</div></div>${badge(m.status)}</div><table class="dt"><tr><th>Field</th><th>Details</th></tr>${r}</table>`;
- if(m.hdd.has==='Yes'&&m.hdd.parts.length)h+=`<div class="tt">Partitions</div>${partsTable(m)}`;
- if(m.boards.length&&!NS&&secOn(m,'parts'))h+=`<div class="tt">Spare Parts &amp; Components (${m.boards.length})</div><div class="tw"><table class="dt"><tr><th>Type</th><th>Name</th><th>Model</th><th>Serial</th><th>Purpose</th><th>Qty</th>${NP?'':'<th>Photo</th>'}</tr>${m.boards.map(b=>`<tr><td>${esc(b.type)}</td><td>${esc(b.name)}</td><td>${esc(b.model)}</td><td>${esc(b.serial)}</td><td>${useTag(b)}${b.note?'<br><small>'+esc(b.note)+'</small>':''}</td><td>${esc(b.qty)}</td>${NP?'':`<td>${b.photo?`<img src="${b.photo}" style="width:96px;height:72px;object-fit:contain;background:#f1f5f9;border:1px solid #d5dce6;border-radius:4px">`:'—'}</td>`}</tr>`).join('')}</table></div>`;
- h+=photoBlockM(m);
- return h+`</div>`}
 function detailBits(m){const o=[];if(secOn(m,'eth'))o.push('Ethernet port: '+m.eth.avail+(m.eth.avail==='Yes'&&m.eth.net?' — '+m.eth.net:''));if(secOn(m,'eth')&&ethOn(m)){const n=[m.eth.ip&&'IP '+m.eth.ip,m.eth.sub&&'Mask '+m.eth.sub,m.eth.gw&&'GW '+m.eth.gw,m.eth.dns&&'DNS '+m.eth.dns,m.eth.mac&&'MAC '+m.eth.mac].filter(Boolean);if(n.length)o.push(n.join(' · '))}
  if(secOn(m,'ups'))o.push('UPS: '+(m.ups.present==='Yes'?[m.ups.brand,m.ups.model].filter(Boolean).join(' ')||'Yes':'No'));
  if(hddLine(m)!=='—'){o.push('Hard disk: '+hddLine(m));const pt=partLine(m);if(pt)o.push(pt)}if(beltLine(m)!=='—')o.push('Belt: '+beltLine(m));
  specRows(m).forEach(x=>o.push(x[0]+': '+(x[1]||'—')));if(m.notes)o.push('Notes: '+m.notes);return o}
-function tableFor(items,o){const NS=o&&o.parts===false;
- return `<div class="tw"><table class="dt"><tr><th>Machine</th><th>Category</th><th>Brand / Model</th><th>Serial</th><th>Exact location</th><th>Exact spot</th><th>Status</th><th>Ethernet</th><th>UPS</th><th>Hard disk</th><th>Conveyor belt</th>${NS?'':'<th>Parts</th>'}<th>Details</th><th>Notes</th></tr>`+items.map(x=>{const m=x.m,pt=partLine(m);
-  return `<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.cat)}</td><td>${esc([m.brand,m.model].filter(Boolean).join(' — ')||'—')}</td><td>${esc(m.serial||'—')}</td><td>${esc(subLbl(x.s)||'—')}</td><td>${esc(m.placement||'—')}</td><td>${esc(m.status)}</td><td>${secOn(m,'eth')?`${esc(m.eth.avail==='Yes'?'Yes'+(m.eth.net?' — '+m.eth.net:''):'No')}${ethOn(m)&&(m.eth.ip||m.eth.gw)?'<br><small>'+esc([m.eth.ip&&'IP '+m.eth.ip,m.eth.sub&&'Mask '+m.eth.sub,m.eth.gw&&'GW '+m.eth.gw,m.eth.dns&&'DNS '+m.eth.dns].filter(Boolean).join(' · '))+'</small>':''}`:'—'}</td><td>${esc(!secOn(m,'ups')?'—':m.ups.present==='Yes'?[m.ups.brand,m.ups.model].filter(Boolean).join(' ')||'Yes':'No')}</td><td>${esc(hddLine(m))}${pt?'<br><small>'+esc(pt)+'</small>':''}</td><td>${esc(beltLine(m))}</td>${NS?'':`<td>${secOn(m,'parts')&&m.boards.length||'—'}</td>`}<td>${esc(specRows(m).map(y=>y[0]+': '+(y[1]||'—')).join('; ')||'—')}</td><td style="white-space:pre-wrap">${esc(m.notes||'')}</td></tr>`}).join('')+`</table></div>`}
-function partsTbl(items){const pr=[];items.forEach(x=>secOn(x.m,'parts')&&x.m.boards.forEach(b=>pr.push([x.m.name,b])));
- return pr.length?`<div class="tt">🧩 Spare Parts &amp; Components</div><div class="tw"><table class="dt"><tr><th>Fitted in machine</th><th>Type</th><th>Name</th><th>Model</th><th>Serial</th><th>Purpose</th><th>Qty</th></tr>${pr.map(([n,b])=>`<tr><td>${esc(n)}</td><td>${esc(b.type)}</td><td>${esc(b.name)}</td><td>${esc(b.model)}</td><td>${esc(b.serial)}</td><td>${useTag(b)}${b.note?'<br><small>'+esc(b.note)+'</small>':''}</td><td>${esc(b.qty)}</td></tr>`).join('')}</table></div>`:''}
 /* ---------- "One page" layout: section tables in columns, sized so that one machine fits one A4 page ---------- */
 function fitBlock(m,c,o){const NP=o&&o.pp===false,NS=o&&o.parts===false;
  const secs=[],add=(t,rows)=>{const r=rows.filter(x=>x[1]!==undefined&&x[1]!==null&&String(x[1])!=='');if(r.length)secs.push({t,r})};
@@ -2762,10 +2736,10 @@ function fitPages(w,PH){const R=e=>e.getBoundingClientRect();[...w.querySelector
   if(i){const t=R(el).top-R(w).top,gap=Math.ceil(t/PH)*PH-t+1;const d=document.createElement('div');d.style.height=gap+'px';el.parentNode.insertBefore(d,el)}
   const top=R(el).top-R(w).top,room=PH-(top%PH)-6;
   for(let lv=0;lv<=5;lv++){el.className='fitm z'+lv;if(R(el).height<=room)break}})}
-function scopeBody(lv,id,o){const {it}=scopeInfo(lv,id,o);const T=o&&o.fmt==='table';if(o&&o.fmt==='fit')return groupItems(it,(o&&o.arr)||'loc').map(L=>L.groups.map(g=>g.items.map(x=>fitBlock(x.m,x,o)).join('')).join('')).join('')||'<p>No machines.</p>';if(lv==='machine')return T?machineTable(it[0].m,it[0],o):machineBlock(it[0].m,it[0],false,o);
- const NS=o&&o.parts===false;const LG=groupItems(it,(o&&o.arr)||'loc');let h='';
+function scopeBody(lv,id,o){const {it}=scopeInfo(lv,id,o);if(o&&o.fmt==='fit')return groupItems(it,(o&&o.arr)||'loc').map(L=>L.groups.map(g=>g.items.map(x=>fitBlock(x.m,x,o)).join('')).join('')).join('')||'<p>No machines.</p>';if(lv==='machine')return machineBlock(it[0].m,it[0],false,o);
+ const LG=groupItems(it,(o&&o.arr)||'loc');let h='';
  LG.forEach(L=>{h+=`<h2 class="loc">📍 ${esc(L.l.name)}</h2>`;L.groups.forEach(g=>{if(g.title)h+=`<h3 class="sub">${esc(g.title)} <small>(${g.items.length})</small></h3>`;
-  h+=T?tableFor(g.items,o)+(NS?'':partsTbl(g.items))+g.items.map(x=>photoBlockM(x.m)).join(''):g.items.map(x=>machineBlock(x.m,x,false,o)).join('')})});
+  h+=g.items.map(x=>machineBlock(x.m,x,false,o)).join('')})});
  return h||'<p>No machines.</p>'}
 /* own page-break control: push whole blocks (cards, sections, photo blocks, table rows) to the next page instead of cutting them */
 function paginate(w,PH){const R=e=>e.getBoundingClientRect();const els=[...w.querySelectorAll('.m,.sc,.ph,figure,tr')];
@@ -2773,13 +2747,8 @@ function paginate(w,PH){const R=e=>e.getBoundingClientRect();const els=[...w.que
   if(el.tagName==='TR'){[...el.children].forEach(c=>{c.style.paddingTop=((parseFloat(getComputedStyle(c).paddingTop)||0)+sp)+'px'})}
   else{const d=document.createElement('div');d.className='pgsp';d.style.cssText='height:'+sp+'px;margin:0;padding:0;border:0';el.parentNode.insertBefore(d,el)}}}
 function heroPdf(lv,id,o){const {it,title,label}=scopeInfo(lv,id,o);const d=new Date().toLocaleString();return `<div class="hero2"><b>${esc(label)}: ${esc(title)}</b><span>${it.length} machine(s) · ${esc(d)}</span></div>`}
-function heroHTML(lv,id,o){const {it,title,label}=scopeInfo(lv,id,o);const d=new Date().toLocaleString();return `<div class="hero"><div class="t">ALI ZAFAR — MACHINE &amp; ASSET PROFILE</div><h1>${esc(label)}: ${esc(title)}</h1><p>${it.length} machine(s) · ${esc(d)}</p></div>`}
-function buildPage(lv,id,o){const {title}=scopeInfo(lv,id,o);
- return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ali Zafar — ${esc(title)}</title><style>body{margin:0;background:#eef2f7}.wrap{max-width:920px;margin:auto;padding:14px}${DOC_CSS}.pb{background:#f59e0b;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;margin-bottom:12px}@media print{body{background:#fff}.pb{display:none}.wrap{padding:0}}</style></head><body><div class="wrap doc"><button class="pb" onclick="window.print()">🖨 Print / Save as PDF</button>
- ${heroHTML(lv,id,o)}${scopeBody(lv,id,o)}</div></body></html>`}
 const slug=s=>String(s).replace(/[^a-z0-9]+/gi,'_').replace(/^_|_$/g,'').slice(0,40)||'export';
 function download(name,text,mime){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-function exportHTML(lv,id,o){download(`AliZafar_${slug(scopeInfo(lv,id).title)}.html`,buildPage(lv,id,o),'text/html');toast('HTML file downloaded')}
 function saveBlob(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
 async function needPdf(){if(window.html2pdf)return true;try{await new Promise((res,rej)=>{const s=document.createElement('script');s.src='html2pdf.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}catch(e){}return !!window.html2pdf}
 /* one place for every finished file: send it, put it in a phone folder, or keep it in the app */
@@ -2797,7 +2766,7 @@ function outSheet(files,src){if(!Array.isArray(files))files=[new File([files],sr
  ${send?t('📤','WhatsApp, email, Drive…',ext==='jpg'?'In WhatsApp tap HD, or send as Document':'Your phone shows the apps',"outSend()",'main'):`<div class="dxnote">This phone’s browser cannot send this kind of file straight to WhatsApp. Save it first, then attach it there.</div>`}
  ${src&&src.pics?t('🖼','Save to gallery',/iPhone|iPad/.test(navigator.userAgent)?'On iPhone use the button above, then “Save Images”':'You find them in your gallery, album “Download”',"outSave()",send?'':'main'):t('📁',pick||dirs?'Save in a folder':'Save to phone',dirs?'One folder for each report folder':pick?'You choose the folder and name':files.length>1?files.length+' files in Downloads, named by folder':'It goes to the Downloads folder',"outSave()",send?'':'main')}
  ${ext==='pdf'?spTiles(t):''}
- ${src&&src.kept?'<div class="dxnote">✓ '+(src.sel?'The whole file is kept':'Kept')+' in Ready reports</div>':ext==='pdf'&&!SHARE&&rpP()&&files.length===1?t('🗂','Keep in the app','Find it later in your saved reports',"outKeep()"):''}${src&&src.foot||''}</div>`);$('sturp').style.zIndex=100002}
+ ${src&&src.kept?'<div class="dxnote">✓ '+(src.sel?'The whole file is kept':'Kept')+' in Ready reports</div>':ext==='pdf'&&!SHARE&&R.v!=='studio'&&rpP()&&files.length===1?t('🗂','Keep in the app','Find it later in your saved reports',"outKeep()"):''}${src&&src.foot||''}</div>`);$('sturp').style.zIndex=100002}
 async function outSend(){try{await navigator.share({files:OUT.files});stuSheetX()}catch(e){if(e&&e.name!=='AbortError')toast('Sending did not open. Use “Save”, then attach the file.')}}
 async function outSave(){const l=OUT.files;
  /* where the browser may write into a folder: every report folder becomes a real folder */
@@ -2847,17 +2816,17 @@ async function pdfPreview(blob,name,title,back,re,labels,done,more){pdfPvClose()
     if(i===1&&labels){const tools=document.createElement('div');tools.style.cssText='display:flex;gap:8px;margin:0 auto 10px;width:'+wd+'px';[['Select all',true],['Select none',false]].forEach(([t,v])=>{const bt=document.createElement('button');bt.textContent=t;bt.style.cssText=bs+'background:#fff;color:#14202e;flex:1;border:1px solid #cbd5e1';bt.onclick=()=>{const all=[...document.querySelectorAll('#pvb input[data-pg]')];all.forEach(x=>x.checked=v);if(v)pvSel();else{all.forEach(x=>{const cv=document.querySelector('#pvb canvas[data-pg="'+x.dataset.pg+'"]');if(cv)cv.style.opacity=.3});$('pvn').textContent='0 of '+n+' pages selected';PVB=true}};tools.appendChild(bt)});box.appendChild(tools)}const cb=lb.firstChild;cb.dataset.pg=i;cb.onchange=()=>pvSel();c.dataset.pg=i;box.appendChild(lb)}box.appendChild(c);
    await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
  }catch(e){console.error(e);const l=$('pvl');if(l)l.textContent='Preview failed. You can still Download or Share.'}}
-async function pdfIt(lv,id,o){if(!await needPdf()){toast('PDF library could not load (internet needed). Export the HTML file and print it instead.');return}
+async function pdfIt(lv,id,o){if(!await needPdf()){toast('PDF library could not load (internet needed). Use Word or Excel instead.');return}
  const {title}=scopeInfo(lv,id);toast('Creating PDF… please wait');
  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:#fff;z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding-top:30vh;font:600 18px system-ui;color:#14202e';ov.textContent='Creating PDF…';document.body.appendChild(ov);
- const LS=!!(o&&o.fmt==='table'&&lv!=='machine'),W=LS?1062:733;const w=document.createElement('div');w.className='doc pdf';w.style.cssText='width:'+W+'px;background:#fff;box-sizing:border-box';
+ const W=733;const w=document.createElement('div');w.className='doc pdf';w.style.cssText='width:'+W+'px;background:#fff;box-sizing:border-box';
  w.innerHTML=heroPdf(lv,id,o)+scopeBody(lv,id,o);
- const hostEl=document.createElement('div');hostEl.style.cssText='position:fixed;left:-20000px;top:0;width:'+W+'px;pointer-events:none';hostEl.appendChild(w);document.body.appendChild(hostEl);try{const PH=W*(LS?0.6903967:1.4484424);fitPages(w,PH);paginate(w,PH)}catch(e){console.warn(e)}
+ const hostEl=document.createElement('div');hostEl.style.cssText='position:fixed;left:-20000px;top:0;width:'+W+'px;pointer-events:none';hostEl.appendChild(w);document.body.appendChild(hostEl);try{const PH=W*1.4484424;fitPages(w,PH);paginate(w,PH)}catch(e){console.warn(e)}
  const name=`AliZafar_${slug(title)}.pdf`;
- const PO={margin:8,image:{type:'jpeg',quality:.92},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,x:0,y:0,width:W,windowWidth:W+40},jsPDF:{unit:'mm',format:'a4',orientation:LS?'landscape':'portrait'},pagebreak:{mode:['css']}};
+ const PO={margin:8,image:{type:'jpeg',quality:.92},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0,x:0,y:0,width:W,windowWidth:W+40},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css']}};
  try{const blob=await pdfRender(w,PO,wmOn(o));
-  pdfPreview(blob,name,title,()=>{modal('Share / Export','',runShare,'Share');drawShare()},k=>pdfRender(w,PO,wmOn(o),k));
- }catch(e){console.error(e);toast('PDF failed — export the HTML file and print it instead')}finally{ov.remove();hostEl.remove()}}
+  pdfPreview(blob,name,title,()=>{modal('Share machine profiles','',runShare,'Share');drawShare()},k=>pdfRender(w,PO,wmOn(o),k));
+ }catch(e){console.error(e);toast('The PDF could not be made')}finally{ov.remove();hostEl.remove()}}
 function machineText(m,c,o){const L=['*📋 MACHINE ASSET PROFILE — ALI ZAFAR*','────────────────────',`🏢 *Project:* ${c.p.name}`,`📍 *Location:* ${c.l.name}`,subLbl(c.s)?`🚪 *Exact location:* ${c.s.name}`:null,'────────────────────',
  `⚙️ *Machine:* ${m.name}`,`🏭 *Brand / Model:* ${[m.brand,m.model].filter(Boolean).join(' — ')||'-'}`,`🔢 *Serial No:* ${m.serial||'-'}`,`📌 *Exact Spot:* ${m.placement||'-'}`,`📊 *Status:* ${m.status}`,`🗂 *Category:* ${m.cat}`,''].filter(x=>x!==null);
  specRows(m).forEach(x=>L.push(`🔸 *${x[0]}:* ${x[1]||'-'}`));
@@ -2881,17 +2850,17 @@ function copyText(lv,id,o){const t=scopeText(lv,id,o);const done=()=>toast('Copi
 /* ---------- share options dialog ---------- */
 const mkInc=v=>{const I={mphotos:v};Object.keys(SECLBL).forEach(k=>I[k]={i:v,p:v});return I};
 const SH={fmt:'card',arr:'cat',ids:new Set(),inc:mkInc(true)};
-function shareOpts(lv,id,kind){const all=machinesIn(lv,id);if(!all.length){toast('No machines to share');return}
+function shareProf(lv,id,kind){const all=machinesIn(lv,id);if(!all.length){toast('No machines to share');return}
  kind=kind||SH.kind||'pdf';SH.lv=lv;SH.id=id;SH.kind=kind;SH.ids=new Set(all.map(x=>x.m.id));SH.arr=VIEWMODE==='flat'?'none':VIEWMODE;
- modal('Share / Export','',runShare,'Share');drawShare()}
+ modal('Share machine profiles','',runShare,'Share');drawShare()}
 const shKind=v=>{SH.kind=v;drawShare()};
 function drawShare(){const b=$('mbody');if(!b)return;const all=machinesIn(SH.lv,SH.id);const k=SH.kind;
  const radio=(name,cur,opts,fn)=>`<div class="grid grid-cols-${opts.length} gap-2">${opts.map(([v,t,d])=>`<label class="border rounded-xl p-3 cursor-pointer ${cur===v?'border-amber-500 bg-amber-50':''}"><input type="radio" name="${name}" ${cur===v?'checked':''} onchange="${fn}('${v}');drawShare()"> <b>${t}</b><div class="text-xs text-slate-500 mt-1">${d}</div></label>`).join('')}</div>`;
- let h=`<div class="grid gap-4"><div><div class="lb">Format</div><div class="seg">${[['pdf','PDF'],['docx','Word'],['xlsx','Excel'],['html','HTML'],['wa','Text']].map(([v,t])=>`<button class="${k===v?'on':''}" onclick="shKind('${v}')">${t}</button>`).join('')}</div><div class="text-xs text-slate-500 mt-1">${({pdf:'A PDF file to send or print',docx:'A Word file, arranged in tables',xlsx:'An Excel file (one sheet per folder)',html:'A web page file that opens in any browser',wa:'Plain text to paste into WhatsApp'})[k]}</div></div>`;
+ let h=`<div class="grid gap-4"><div><div class="lb">Format</div><div class="seg">${[['pdf','PDF'],['docx','Word'],['xlsx','Excel'],['wa','Text']].map(([v,t])=>`<button class="${k===v?'on':''}" onclick="shKind('${v}')">${t}</button>`).join('')}</div><div class="text-xs text-slate-500 mt-1">${({pdf:'A PDF file to send or print',docx:'A Word file, arranged in tables',xlsx:'An Excel file (one sheet per folder)',wa:'Plain text to paste into WhatsApp'})[k]}</div></div>`;
  if(all.length>1||SH.lv!=='machine')h+=`<div><div class="lb">Arrange by</div>${radio('sha',SH.arr,[['cat','📁 Category folders','Baggage, Body scanners, Supporting devices…'],['loc','🚪 Exact location','Terminal, K9, Warehouse…'],['none','☰ One list','No grouping']],'shSet')}</div>`;
- if(k==='pdf'||k==='html')h+=`<div><div class="lb">Layout</div>${radio('shf',SH.fmt,[['card','🗂 Profile cards','Photos and sections, like the app'],['table','📋 Data table','Compact rows and columns'],['fit','🧾 One page','Tables in columns, one page per machine']],'shFmt')}</div>`;
+ if(k==='pdf')h+=`<div><div class="lb">Layout</div>${radio('shf',SH.fmt,[['card','🗂 Profile cards','Photos and sections, like the app'],['fit','🧾 One page','Tables in columns, one page per machine']],'shFmt')}</div>`;
  if(k==='pdf')h+=`<div>${wmRow(SH.wm,'SH.wm')}</div>`;
- const PH=(k==='pdf'||k==='html');
+ const PH=k==='pdf';
  h+=`<div><div class="flex items-center justify-between mb-1"><div class="lb" style="margin:0">Additional information — select what to include</div><div class="flex gap-2"><button class="btn btn-s" style="min-height:32px" onclick="SH.inc=mkInc(true);drawShare()">All</button><button class="btn btn-s" style="min-height:32px" onclick="SH.inc=mkInc(false);drawShare()">Basic only</button></div></div><div class="text-xs text-slate-500 mb-2">Basic info (name, category, brand, model, serial, exact location, status) is always included.</div><div class="grid gap-1">`;
  Object.keys(SECLBL).forEach(q=>{const x=SH.inc[q];h+=`<div class="flex items-center justify-between gap-2 border rounded-lg px-3 py-2"><label class="flex items-center gap-2 font-semibold"><input type="checkbox" ${x.i?'checked':''} onchange="SH.inc['${q}'].i=this.checked;drawShare()"> ${SECLBL[q]}</label>${PH?`<label class="flex items-center gap-1 text-xs ${x.i?'':'text-slate-400'}"><input type="checkbox" ${x.p&&x.i?'checked':''} ${x.i?'':'disabled'} onchange="SH.inc['${q}'].p=this.checked"> 📷 photos</label>`:''}</div>`});
  if(PH)h+=`<div class="flex items-center justify-between gap-2 border rounded-lg px-3 py-2"><label class="flex items-center gap-2 font-semibold"><input type="checkbox" ${SH.inc.mphotos?'checked':''} onchange="SH.inc.mphotos=this.checked"> Machine photos</label></div>`;
@@ -2908,7 +2877,7 @@ function shTog(id,v){v?SH.ids.add(id):SH.ids.delete(id);drawShare()}
 function shGrp(k,v){machinesIn(SH.lv,SH.id).filter(x=>grpOf(x.m).k===k).forEach(x=>v?SH.ids.add(x.m.id):SH.ids.delete(x.m.id));drawShare()}
 function runShare(){if(!SH.ids.size){toast('Select at least one machine');return}
  const {lv,id,kind}=SH,o={wm:SH.wm,fmt:SH.fmt,inc:SH.inc,parts:SH.inc.parts.i,pp:SH.inc.parts.p&&SH.inc.parts.i,arr:SH.arr,ids:[...SH.ids]};closeModal();
- ({pdf:pdfIt,html:exportHTML,docx:exportDOCX,xlsx:exportXLSX,wa:copyText})[kind](lv,id,o)}
+ ({pdf:pdfIt,docx:exportDOCX,xlsx:exportXLSX,wa:copyText})[kind](lv,id,o)}
 
 /* ---------- Word / Excel export ---------- */
 const xe=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
@@ -3404,15 +3373,20 @@ async function bkRepOut(say){const rep={v:1,projects:[],keep:{rpt:{},arc:{}},sig
  for(const p of S.projects){const d=p.reports;if(!d)continue;rep.projects.push({id:p.id,name:p.name,locs:p.locations.map(l=>({id:l.id,name:l.name})),reports:d});
   for(const t of(d.tpls||[]).concat(d.sets||[])){if(say)say(++n);const im=await rpImgs(t);if(!im||!im.some(Boolean)){st.lost++;continue}const k={v:await IDB.get('rptv:'+t.id),i:im.map(x=>x?pic(x):-1)},tx=await IDB.get('rptx:'+t.id);if(tx)k.x=tx;rep.keep.rpt[t.id]=k;if((d.tpls||[]).includes(t))st.papers+=t.from?0:1;else st.sets++}
   for(const a of d.arch||[]){if(say)say(++n);const o=await IDB.get('arc:'+a.id);if(!o||!o.bytes){st.lost++;continue}rep.keep.arc[a.id]={at:o.at,b:b64(o.bytes)};st.done++}}
+ /* Document Studio: the saved files and their folders */
+ const dl=await pdfList();rep.docs={list:[],folds:(await IDB.get('docfolds'))||[],keep:{}};for(const e of dl){if(say)say(++n);const d=await IDB.get('pdf:'+e.id);if(!d||!d.pages&&!d.bytes){st.lost++;continue}rep.docs.list.push(e);rep.docs.keep[e.id]=d.bytes?{...d,bytes:b64(d.bytes)}:{...d,pages:d.pages.map(p=>({...p,src:pic(p.src)}))}}
  const f=await IDB.get('rpt:font');if(f)rep.font=b64(f);return{rep,pics,st}}
 /* what a backup file has of reports, in words */
-function bkRepSay(r){const c=r.projects.reduce((o,p)=>{const d=p.reports||{};o[0]+=(d.tpls||[]).filter(t=>!t.from&&r.keep.rpt[t.id]).length;o[1]+=(d.sets||[]).filter(t=>r.keep.rpt[t.id]).length;o[2]+=(d.arch||[]).filter(a=>r.keep.arc[a.id]).length;return o},[0,0,0]);return `${c[0]} blank paper file${c[0]===1?'':'s'} · ${c[1]} sample file${c[1]===1?'':'s'} · ${c[2]} done report${c[2]===1?'':'s'}`}
+function bkRepSay(r){const c=r.projects.reduce((o,p)=>{const d=p.reports||{};o[0]+=(d.tpls||[]).filter(t=>!t.from&&r.keep.rpt[t.id]).length;o[1]+=(d.sets||[]).filter(t=>r.keep.rpt[t.id]).length;o[2]+=(d.arch||[]).filter(a=>r.keep.arc[a.id]).length;return o},[0,0,0]);return `${c[0]} blank paper file${c[0]===1?'':'s'} · ${c[1]} sample file${c[1]===1?'':'s'} · ${c[2]} done report${c[2]===1?'':'s'}${r.docs&&r.docs.list.length?` · ${r.docs.list.length} Studio document${r.docs.list.length===1?'':'s'}`:''}`}
 const bkRepBox=()=>PENDR?`<div class="mt-2">Reports: <b>${bkRepSay(PENDR)}</b>, with their pages</div>`:PENDK==='all'||PENDK==='devices'?'<div class="mt-2">This file has no report pages in it. The reports on this phone stay as they are.</div>':'';
 /* step 1: the pages. A page that is on this phone is never written over by a merge */
 async function bkRepPages(all){const r=PENDR;if(!r)return true;try{const un=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)).buffer,put=[];
   for(const[id,k]of Object.entries(r.keep.rpt)){const cur=all?null:await IDB.get('rpt:'+id);if(cur&&cur.some(Boolean))continue;put.push(['rpt:'+id,k.i.map(i=>i<0?'':r.pics[i]||'')]);if(k.v!=null)put.push(['rptv:'+id,k.v]);if(k.x)put.push(['rptx:'+id,k.x])}
   for(const[id,k]of Object.entries(r.keep.arc))if(all||!await IDB.get('arc:'+id))put.push(['arc:'+id,{bytes:un(k.b),at:k.at}]);
   if(r.font&&(all||!await IDB.get('rpt:font')))put.push(['rpt:font',un(r.font)],['rptv:font',String(Date.now())]);
+  if(r.docs&&r.docs.list.length+r.docs.folds.length){const l=await pdfList(),F=(await IDB.get('docfolds'))||[],to={},got=[];for(const f of r.docs.folds){const h=F.find(x=>x.id===f.id)||F.find(x=>nrm(x.name)===nrm(f.name));if(h)to[f.id]=h.id;else F.push(f)}
+   for(const e of r.docs.list){const d=r.docs.keep[e.id];if(!d||!all&&l.some(x=>x.id===e.id))continue;put.push(['pdf:'+e.id,d.bytes?{...d,bytes:un(d.bytes)}:{...d,pages:d.pages.map(p=>({...p,src:r.pics[p.src]||''}))}]);got.push({...e,f:to[e.f]||e.f||''})}
+   put.push(['docfolds',F],['pdfdocs',[...got,...l.filter(x=>!got.some(g=>g.id===x.id))].sort((a,b)=>b.at-a.at)]);r.docn=got.length;STD.docs=null}
   /* all pages in one go: either everything is stored or nothing */
   if(put.length)await IDB.tx('kv','readwrite',o=>{put.forEach(([k,v])=>o.put(v,k))});RP.im={};rpVis={};RP.fnt={};return true}
  catch(e){console.error(e);toast('Not enough space on this phone for the report pages. Nothing was changed.');return false}}
@@ -3426,7 +3400,7 @@ function bkRepIn(all){const r=PENDR;PENDR=null;if(!r)return 0;let n=0;
   if(inc.folders)d.folders=[...new Set([...(d.folders||[]),...inc.folders])];
   for(const[k,v]of Object.entries(inc)){if(d[k]==null)d[k]=v;else if(['use','autoUse','sure','clean','stamps'].includes(k)&&v&&typeof v==='object')for(const i in v)if(d[k][i]==null)d[k][i]=v[i]}}
  if(r.sig&&(all||!S.sig))S.sig=r.sig;if(r.look&&(all||!S.look))S.look=r.look;if(r.pen&&(all||!S.pen))S.pen=r.pen;if(r.hand&&r.hand.g&&(all||!S.hand))S.hand=r.hand;STU.plan=null;STU.bad={};STU_SMALL.clear();return n}
-async function doMergeRep(){if(!PENDR)return;await autoSnap(JSON.stringify(S),true,'before reports restore');if(!await bkRepPages(false))return;const n=bkRepIn(false);PEND=null;save();closeModal();go('dash');toast(n?n+' report files added':'All of these reports were already here')}
+async function doMergeRep(){if(!PENDR)return;await autoSnap(JSON.stringify(S),true,'before reports restore');if(!await bkRepPages(false))return;const dn=PENDR.docn||0,n=bkRepIn(false)+dn;PEND=null;save();closeModal();go('dash');toast(n?n+' files added':'All of these files were already here')}
 function backupData(kind){if(kind==='reports')return{projects:[]};if(kind==='overtime')return {projects:[],ot:clone(otEns(S))};
  if(kind==='devices'){const c=clone(S);delete c.ot;return c}
  if(kind==='stats')return statsOnlyData();
@@ -3467,7 +3441,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v241';
+const AZV='v242';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -3768,7 +3742,7 @@ async function openBackup(){if(SHARE){toast('Go back to your own data first');re
  <button class="btn btn-d btn-s mt-2" onclick="resetSample()">Reset to sample data (current data will be removed)</button></div>`,null)}
 function bkUI(){const all=BKS.size===BKA.length;const it=(v,t,d)=>`<label class="flex items-start gap-2 py-1 cursor-pointer"><input type="checkbox" ${BKS.has(v)?'checked':''} onchange="bkTog('${v}',this.checked)" class="mt-1"><span><b>${t}</b><span class="block text-xs text-slate-500">${d}</span></span></label>`;
  return `<label class="flex items-start gap-2 py-1 cursor-pointer pb-2 mb-1" style="border-bottom:1px solid #eef2f7"><input type="checkbox" ${all?'checked':''} onchange="bkAll(this.checked)" class="mt-1"><span><b>Select all (everything)</b><span class="block text-xs text-slate-500">The complete backup</span></span></label>`
- +it('devices','Devices','All projects, locations and machines (counter readings are included)')+it('stats','Statistics','Only the counter readings of Baggage / Body scanners')+it('overtime','Overtime','All people and their overtime entries')+it('reports','Reports','Blank papers, sample files and done reports, with all their pages. The file can be several MB.')
+ +it('devices','Devices','All projects, locations and machines (counter readings are included)')+it('stats','Statistics','Only the counter readings of Baggage / Body scanners')+it('overtime','Overtime','All people and their overtime entries')+it('reports','Reports and documents','Blank papers, sample files, done reports and everything saved in Document Studio, with all pages. The file can be several MB.')
  +`<div class="text-xs text-slate-500 mt-1">${BKS.size?'In this file: <b>'+BKA.filter(x=>BKS.has(x)).map(x=>BKN[x]).join(' + ')+'</b>'+(BKS.has('devices')&&BKS.has('stats')?' (Devices already contain the readings)':''):'Nothing ticked yet'}</div>`}
 function bkDraw(){const e=$('bkbox');if(!e)return;const t=e.querySelector('.font-bold').outerHTML,btn=e.querySelector('button').outerHTML;e.innerHTML=t+bkUI()+btn}
 function bkTog(v,on){on?BKS.add(v):BKS.delete(v);bkDraw()}
@@ -3802,7 +3776,7 @@ function pickFile(e){const f=e.target.files[0];e.target.value='';if(!f)return;co
 function readJSON(f){const r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);PENDK='all';PENDR=d&&d.rep&&Array.isArray(d.rep.projects)&&d.rep.keep&&Array.isArray(d.rep.pics)?d.rep:null;if(d&&d.data&&Array.isArray(d.data.projects)){PENDK=d.kind||'all';d=d.data}if(!d||!Array.isArray(d.projects))throw 0;PEND=migrateData(d);showMerge(f.name)}catch(x){toast('This is not a valid backup file')}};r.readAsText(f)}
 function otMergeInto(base,inc){let np=0,nr=0;const bo=otEns(base),io=otEns(inc);io.people.forEach(q=>{const b=bo.people.find(x=>x.id===q.id);if(!b){bo.people.push(clone(q));np++;nr+=q.rows.length}else{q.rows.forEach(r=>{if(!b.rows.some(x=>x.id===r.id)){b.rows.push(clone(r));nr++}})}});io.names.forEach(n=>{if(!bo.names.includes(n))bo.names.push(n)});return {np,nr}}
 function statMatch(d){const out=[];(d.projects||[]).forEach(p=>(p.locations||[]).forEach(l=>(l.subs||[]).forEach(x=>(x.machines||[]).forEach(m=>{const cur=allMachines().find(y=>y.m.id===m.id)||(nsn(m.serial)?allMachines().find(y=>nsn(y.m.serial)===nsn(m.serial)&&hasStats(y.m)):null);out.push({src:m,cur:cur&&cur.m,pid:p.id,nov:p.nov26})}))));return out}
-function showMerge(name){if(PENDK==='reports')return PENDR?modal('Add reports from backup',`<div class="grid gap-3 text-sm"><div class="card" style="box-shadow:none">File: <b>${esc(name)}</b><br>${bkRepSay(PENDR)}, with their pages. Your machines, statistics and overtime are not touched.</div><div class="card" style="background:#f0fdf4;border-color:#86efac"><div class="font-bold mb-1">Merge (nothing is removed)</div>Adds the reports that are missing here.<br><button class="btn btn-p mt-3" onclick="doMergeRep()">Merge into my reports</button></div></div>`,null):toast('This is not a valid backup file');if(PENDK==='statsot')return showMergeSO(name);if(PENDK==='overtime')return showMergeOT(name);if(PENDK==='stats')return showMergeStats(name);const sim=clone(S);const st=mergeInto(sim,clone(PEND));const c=countsOf(PEND);
+function showMerge(name){if(PENDK==='reports')return PENDR?modal('Add reports and documents from backup',`<div class="grid gap-3 text-sm"><div class="card" style="box-shadow:none">File: <b>${esc(name)}</b><br>${bkRepSay(PENDR)}, with their pages. Your machines, statistics and overtime are not touched.</div><div class="card" style="background:#f0fdf4;border-color:#86efac"><div class="font-bold mb-1">Merge (nothing is removed)</div>Adds the reports and documents that are missing here.<br><button class="btn btn-p mt-3" onclick="doMergeRep()">Merge into my files</button></div></div>`,null):toast('This is not a valid backup file');if(PENDK==='statsot')return showMergeSO(name);if(PENDK==='overtime')return showMergeOT(name);if(PENDK==='stats')return showMergeStats(name);const sim=clone(S);const st=mergeInto(sim,clone(PEND));const c=countsOf(PEND);
  modal('Add data from backup',`<div class="grid gap-3 text-sm"><div class="card" style="box-shadow:none">File: <b>${esc(name)}</b><br>It contains ${c.projects} projects · ${c.machines} machines.</div>
  <div class="card" style="background:#f0fdf4;border-color:#86efac"><div class="font-bold mb-1">Merge (recommended)</div>Keeps all your current data and adds what is new from this file.<div class="mt-2"><b>${st.added}</b> new machines will be added<br><b>${st.skipped}</b> duplicates skipped<br><b>${st.updated}</b> updated (newer edit in the file)</div>${bkRepBox()}<button class="btn btn-p mt-3" onclick="doMerge()">Merge into my data</button></div>
  <div class="card" style="box-shadow:none"><div class="font-bold mb-1">Replace everything</div>Removes your current data and uses only this file. (A copy of your current data is saved first.)<br><button class="btn btn-d btn-s mt-2" onclick="doReplace()">Replace all my data</button></div></div>`,null)}
