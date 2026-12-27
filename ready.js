@@ -2,6 +2,8 @@
    pages), and the pages the customer signed are scanned back into the same file =====
    A saved file x: x.of = which reports it was made from, x.pm = for each page {t: name, f, fs: folders, g: a General report, k: which page of which
    report, s: 1 = a signed page was put here}, x.loc = its location, x.own = pages changed by hand. Signed or changed files are never written over. */
+/* a page of a report, whichever paper it is on */
+const rdKey=k=>String(k||'').replace(/\|.*:/,'|');
 const rdPages=x=>x.pm&&x.pm.length===x.np?x.pm:null,rdSigned=x=>(x.pm||[]).some(m=>m.s);
 /* inside one location only its own files are shown */
 const rdHere=x=>{const c=stuCurLoc();if(!c||c==='none')return true;return x.loc?x.loc===c:(x.name+' ').toLowerCase().includes(stuLocName(c).toLowerCase()+' ')};
@@ -11,13 +13,14 @@ function rdFill(){const set=stuSet();if(!set)return;arcList().forEach(x=>{if(x.p
  x.pm=l.map(it=>({t:[stuVal(it,'machine')||it.cat,stuVal(it,'serial')].filter(Boolean).join(' · '),f:stuFolder(it),fs:[stuFolder(it)],g:it.cat==='General',k:it.id+'|'+(it.tpl||'src')+':0'}))})}
 const rdOf=m=>{rdFill();return arcOf(m).filter(x=>x.of)};
 /* every page once, although it can be in several files of the month */
-const rdUniq=l=>{const o=new Map();l.forEach(x=>(rdPages(x)||[]).forEach((m,i)=>{const k=m.k||x.id+':'+i,q=o.get(k);if(!q)o.set(k,{x,i,m,k,s:!!m.s});else if(m.s&&!q.s)Object.assign(q,{x,i,m,s:true})}));return[...o.values()]};
+const rdUniq=l=>{const o=new Map();l.forEach(x=>(rdPages(x)||[]).forEach((m,i)=>{const k=rdKey(m.k)||x.id+':'+i,q=o.get(k);if(!q)o.set(k,{x,i,m,k,s:!!m.s});else if(m.s&&!q.s)Object.assign(q,{x,i,m,s:true})}));return[...o.values()]};
 const rdGen=l=>rdUniq(l).filter(q=>q.m.g);
 function rdStat(l){const g=rdGen(l),s=g.filter(q=>q.s).length;return!g.length?'':s===g.length?'<small class="ok">✓ General signed</small>':`<small class="need">${s?s+' of '+g.length+' General signed':'General to sign'}</small>`}
 /* the month to make: the chosen one, and once that is ready the next one as soon as it is time for it */
 function rdMonth(){const r=stuRun(),n=new Date(),d=new Date(n.getFullYear(),n.getMonth()-(n.getDate()<=10?1:0),1),v=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');if(v>r.month&&rdOf(mLbl(r.month)).length){r.month=v;r.date='';stuRun();save()}return mLbl(r.month)}
 /* which reports of this month are made already */
-function rdDone(m){const set=stuSet(),ids=new Set(rdOf(m).flatMap(x=>rdPages(x)?x.pm.map(m=>m.k.split('|')[0]):x.of.split('|')[0].split(','))),all=set?set.items.filter(i=>!i.skip&&!i.unread&&stuHere(i)):[];return{all,left:all.filter(i=>!ids.has(i.id))}}
+const rdMade=m=>new Set(rdOf(m).flatMap(x=>rdPages(x)?x.pm.map(m=>m.k.split('|')[0]):x.of.split('|')[0].split(',')));
+function rdDone(m){const set=stuSet(),ids=rdMade(m),all=set?set.items.filter(i=>!i.skip&&!i.unread&&stuHere(i)):[];return{all,left:all.filter(i=>!ids.has(i.id))}}
 /* ---- the first screen ---- */
 function rdCard(){if(SHARE)return'';rdFill();const l=arcHere(),ms=arcMonths(l),m=ms[0];return `<button class="stufold rdcard" style="margin-top:10px" onclick="arcOpen()"><span class="ic">✅</span><span class="tx"><b>Ready reports</b><small>${m?m+' · '+stuPl(arcOf(m).length,'file')+(ms.length>1?' · '+(ms.length-1)+' more month'+(ms.length>2?'s':''):''):'Every report you make is kept here'}</small>${m?rdStat(rdOf(m)):''}</span><span class="go">›</span></button>`}
 /* "Make this month's report": what is ready is shown first, nothing is written a second time without being asked */
@@ -28,13 +31,41 @@ function rdSheet(m){const l=rdOf(m),g=rdGen(l),open=g.filter(q=>!q.s).length,D=r
  ${g.length?`<div class="dxgrid">${t('🖨','Print General',open?open+' for the customer to sign':'Signed',`rdPrint('${m}')`)}${t('✍','Add signed pages','Scan them into the file',`rdSign('${m}')`)}</div>`:''}
  ${D.left.length?t('＋','Make the other '+D.left.length,'Only what is not made yet','rdRest()'):''}
  ${t('🔁','Make again or another month',l.some(rdSigned)?'The signed file stays as it is':'Takes the place of the same file','stuSheetX();stuAgent()')}`)}
-function rdRest(){const ids=new Set(rdDone(rdMonth()).left.map(i=>i.id));stuSet().items.forEach(i=>{if(!i.skip&&stuHere(i))i.on=ids.has(i.id)});save();stuSheetX();stuAgent()}
+/* "Make" was tapped for reports that are made already: nothing is written a second time without this question */
+function rdAsk(m,n,rest){const t=(ic,a,d,fn,c)=>`<button class="dxt ${c||''}" onclick="${fn}"><i style="font-style:normal;font-size:20px">${ic}</i><span><b>${a}</b><small>${d}</small></span></button>`;
+ dxSheet('✅ '+m+' is already made',`<div class="dxnote">${esc(stuLocTag().trim()?stuLocTag().trim()+' · ':'')}${rest?(n-rest)+' of the '+n+' ticked reports are':n===1?'This report is':'These '+n+' reports are'} in Ready reports.</div>
+ ${t('📂','See or edit the ready reports','Edit, add or delete a page, share, print',`stuSheetX();rdOpen('${m}')`,'main')}
+ ${rest?t('＋','Make only the '+rest+' not made yet','They go to the reports that are ready',"stuAgentMake('rest')"):''}
+ ${t('🔁','Make new with the same date','Takes the place of the old one. Signed pages stay. You can undo it',"stuAgentMake('again')")}
+ <button class="btn w-full" onclick="stuAgent()">← Back</button>`)}
+function rdRest(){const ids=new Set(rdDone(rdMonth()).left.map(i=>i.id));const set=stuSet();if(!set.tk)set.tk={m:stuRun().month,ids:set.items.filter(i=>i.on).map(i=>i.id)};set.items.forEach(i=>{if(!i.skip&&stuHere(i))i.on=ids.has(i.id)});save();stuSheetX();stuAgent()}
+/* ticks that were taken off only to make the rest of one month come back with the next month */
+function rdTicks(set,month){if(!set||!set.tk||set.tk.m===month)return;const ids=new Set(set.tk.ids);set.items.forEach(i=>{if(ids.has(i.id))i.on=true});delete set.tk}
 function rdOpen(m){STU.fold='';STU.pap=STU.srcv=false;STU.arch=true;STU.aq='';STU.at='';STU.amon=m;stuRedraw();window.scrollTo(0,0)}
 const rdNote=m=>rdOf(m).length?`<button class="stuitem stucmpb ok" onclick="stuSheetX();rdOpen('${m}')"><span class="tx"><b>✓ ${m} is made already</b><small>Tap to open, share or print it</small></span><span class="go">›</span></button>`:'';
 /* ---- keep: one after the other, so the same file is never kept twice ---- */
 let RD_Q=Promise.resolve();
-function stuDone(F,file,quiet){if(file)F.nm=file.name.replace(/\.pdf$/i,'');const np=F.pages.length,of=F.of=F.of||[...new Set(F.pages.map(P=>P.rid))].filter(Boolean).join()+'|'+np,pm=spMeta(F),blob=file||stuOutBlob(F),d=stuD(),c=stuCurLoc();F.kept=F.blob;
- return RD_Q=RD_Q.then(async()=>{try{await arcKeep(blob,F.nm||F.title,np,mLbl(F.month),of,{pm:pm||undefined,loc:c&&c!=='none'?c:''},d);if(R.v==='reports')if(STU.arch||!$('pvw'))stuRedraw();if(!quiet)toast('Saved in Ready reports · '+mLbl(F.month))}catch(e){console.error(e);toast('Not saved in Ready reports: this phone has no space. Save or send it now.')}})}
+/* A page of a report is kept once for a month. Made again, it takes the place of the old one:
+   F.aid = the file that is written, F.into = files that hold other reports too and get only these pages, F.ks = the pages F began with */
+const rdKs=x=>x.pm.map(m=>rdKey(m.k)).filter(Boolean);
+/* where he is now: saving goes on also when he leaves the page */
+const rdCtx=()=>{const c=stuCurLoc();rdFill();return{d:stuD(),pid:R.id,loc:c&&c!=='none'?c:'',ln:c&&c!=='none'?stuLocName(c).toLowerCase()+' ':''}};
+async function rdBegin(Fs,C=rdCtx()){Fs.forEach(F=>F.pm=F.pm||spMeta(F)||[]);if(!Fs.length||Fs.every(F=>F.ks))return;const m=mLbl(Fs[0].month),old=(C.d.arch||[]).filter(x=>x.of&&arcMonth(x)===m&&rdPages(x)&&(!C.loc||(x.loc?x.loc===C.loc:(x.name+' ').toLowerCase().includes(C.ln)))),taken=new Set(),drop=new Set(),touch=new Set();Fs.forEach(F=>{F.ks=new Set(F.pm.map(q=>rdKey(q.k)).filter(Boolean));F.into=[];F.aid=''});
+ const all=new Set(Fs.flatMap(F=>[...F.ks])),has=(x,F)=>rdKs(x).some(k=>F.ks.has(k)),whole=x=>rdKs(x).every(k=>all.has(k)),plain=x=>!rdSigned(x)&&!x.own&&!x.note&&rdKs(x).length===x.np,folds=x=>[...new Set(x.pm.map(q=>q.f))];
+ for(const F of Fs){const g=old.filter(x=>plain(x)&&whole(x)&&has(x,F)),part=old.filter(x=>has(x,F)&&!whole(x)),near=x=>F.folder&&folds(x).join()===F.folder;g.forEach(x=>drop.add(x));if(g.length){const a=g.filter(x=>!taken.has(x)).sort((a,b)=>near(b)-near(a))[0];if(a&&(near(a)||!F.folder)){taken.add(a);F.aid=a.id}F.into=part.map(x=>x.id)}
+  else if(part.length)F.into=part.sort((a,b)=>near(b)-near(a)).map(x=>x.id),F.no=1;
+  else if(!old.some(x=>has(x,F))){const x=old.find(near)||old.find(x=>folds(x).filter(f=>f!=='General').length>1);if(x){F.into=[x.id];F.no=1}}
+  F.into.forEach(id=>touch.add(old.find(x=>x.id===id)))}
+ const l=[];for(const x of new Set([...drop,...touch])){const b=await IDB.get('arc:'+x.id);if(b)l.push({id:x.id,bytes:b.bytes,at:b.at,x:clone(x)})}if(!l.length)return;RD_UN={pid:C.pid,m,l,nw:[],t:'Undo: bring back the reports from before'};Fs.forEach(F=>F.un=RD_UN);
+ const d=C.d,go=[...drop].filter(x=>!taken.has(x));for(const x of go){d.arch=d.arch.filter(q=>q!==x);await IDB.set('arc:'+x.id,null);ARC_TH.delete(x.id)}if(go.length)save()}
+/* new pages into a file that is there: a signed page stays, a report that is not in it yet is added */
+async function rdInto(F,blob,pm,d){if(!F.into.length)return;const U=await pgUnits(blob),at=new Map(pm.map((q,i)=>[rdKey(q.k),i])),in_=new Set(F.into.flatMap(id=>{const x=d.arch.find(q=>q.id===id);return x&&x.pm?rdKs(x):[]})),miss=pm.map((q,i)=>i).filter(i=>!in_.has(rdKey(pm[i].k)));
+ for(const[n,id]of F.into.entries()){const x=d.arch.find(q=>q.id===id),r=x&&await IDB.get('arc:'+id);if(!r||!rdPages(x))continue;const u=await pgUnits(new Blob([r.bytes],{type:'application/pdf'})),l=[];let ch=0;x.pm.forEach((m,i)=>{const k=rdKey(m.k),j=at.get(k);if(m.s||!k||!F.ks.has(k))return l.push([u[i],m]);ch=1;if(j!=null)l.push([U[j],{...pm[j],f:m.f,fs:m.fs}])});
+  if(!n&&F.no)miss.forEach(i=>{ch=1;const f=pm[i].f,p=l.map((q,z)=>q[1].f===f?z:-1).filter(z=>z>=0);let z=pm[i].g?p.find(z=>!l[z][1].g):p.length?p[p.length-1]+1:l.length;if(z==null)z=l.length;l.splice(z,0,[U[i],pm[i]])});if(!ch||!l.length)continue;
+  const b=await pgPdf(l.map(q=>q[0]),()=>{}),bytes=await b.arrayBuffer(),q=l.map(q=>q[1]);await IDB.set('arc:'+id,{bytes,at:Date.now()});ARC_TH.delete(id);Object.assign(x,{pm:q,np:q.length,size:bytes.byteLength,at:Date.now(),of:[...new Set(q.map(m=>m.k.split('|')[0]).filter(Boolean))].join()+'|'+q.length})}save()}
+function stuDone(F,file,quiet){if(file)F.nm=file.name.replace(/\.pdf$/i,'');const np=F.pages.length,of=[...new Set(F.pages.map(P=>P.rid))].filter(Boolean).join()+'|'+np,pm=F.pm=spMeta(F),blob=file||stuOutBlob(F),C=rdCtx(),d=C.d;F.kept=F.blob;
+ return RD_Q=RD_Q.then(async()=>{try{await rdBegin([F],C);if(F.no&&pm)await rdInto(F,blob,pm,d);else{const id=await arcKeep(blob,F.nm||F.title,np,mLbl(F.month),of,{pm:pm||undefined,loc:C.loc},d,F.aid);if(F.un&&!F.un.l.some(q=>q.id===id)&&!F.un.nw.includes(id))F.un.nw.push(id);F.aid=id;if(pm)await rdInto(F,blob,pm,d)}
+  if(R.v==='reports')if(STU.arch||!$('pvw'))stuRedraw();if(!quiet)toast('Saved in Ready reports · '+mLbl(F.month))}catch(e){console.error(e);toast('Not saved in Ready reports: this phone has no space. Save or send it now.')}})}
 /* as soon as it is made or changed */
 const rdKeep=F=>F.pages.length&&F.pages.some(P=>P.rid)&&!(F.blob&&F.kept===F.blob)?(stuOutBlob(F),stuDone(F,null,1)):RD_Q;
 function rdLater(F){const w=stuWait('Saving in Ready reports…');setTimeout(async()=>{try{await rdKeep(F)}finally{w.remove()}},40)}
@@ -75,9 +106,20 @@ function rdDraw(){const{l,P,to}=RDM;if(!$('rdmcss')){const s=document.createElem
 let RD_UN=null;
 async function rdPut(){const M=RDM;if(!M||M.busy)return;const at=M.to.filter(v=>v!==''&&v!=='+');if(new Set(at).size<at.length)return toast('Two scans go to the same page. Choose another page for one of them.');M.busy=1;const w=stuWait('Putting the signed pages in…');w.style.zIndex=100012;
  try{const files=M.id?rdOf(arcMonth(arcList().find(x=>x.id===M.id))):rdOf(M.m),first=M.id?files.find(x=>x.id===M.id):M.P[0].x,rep=new Map(),add=[];M.to.forEach((v,i)=>{if(v==='+')add.push(M.l[i]);else if(v!=='')rep.set(M.P[v].k,M.l[i])});const un=[],news=[];
-  for(const x of files){const pm=rdPages(x);if(!pm)continue;const hit=pm.map((m,i)=>rep.get(m.k||x.id+':'+i));if(!hit.some(Boolean)&&!(add.length&&x===first))continue;const old=await IDB.get('arc:'+x.id);if(!old)continue;const u=await pgUnits(new Blob([old.bytes],{type:'application/pdf'})),n=u.map((q,i)=>hit[i]||q),np=pm.map((m,i)=>hit[i]?{...m,s:1}:m);
+  for(const x of files){const pm=rdPages(x);if(!pm)continue;const hit=pm.map((m,i)=>rep.get(rdKey(m.k)||x.id+':'+i));if(!hit.some(Boolean)&&!(add.length&&x===first))continue;const old=await IDB.get('arc:'+x.id);if(!old)continue;const u=await pgUnits(new Blob([old.bytes],{type:'application/pdf'})),n=u.map((q,i)=>hit[i]||q),np=pm.map((m,i)=>hit[i]?{...m,s:1}:m);
    if(x===first)add.forEach(a=>{n.push(a);np.push({t:'Signed page',f:pm[0].f,fs:pm[0].fs,g:false,k:'',s:1})});const b=await pgPdf(n,t=>{const s=$('stumsg');if(s)s.textContent=t});news.push([x,await b.arrayBuffer(),np]);un.push({id:x.id,bytes:old.bytes,at:old.at,pm:x.pm,np:x.np,size:x.size})}
   if(!news.length)throw new Error('This file is not on this phone');for(const[x,bytes,pm]of news){await IDB.set('arc:'+x.id,{bytes,at:Date.now()});ARC_TH.delete(x.id);Object.assign(x,{pm,np:pm.length,size:bytes.byteLength})}
-  save();RD_UN={pid:R.id,l:un};rdShut();stuSheetX();pdfPvClose();rdOpen(arcMonth(news[0][0]));toast(stuPl(rep.size+add.length,'signed page')+' put in '+(news.length>1?news.length+' files':'the file'))}
+  save();RD_UN={pid:R.id,m:arcMonth(news[0][0]),l:un,t:'Undo the last signed pages'};rdShut();stuSheetX();pdfPvClose();rdOpen(arcMonth(news[0][0]));toast(stuPl(rep.size+add.length,'signed page')+' put in '+(news.length>1?news.length+' files':'the file'))}
  catch(e){console.error(e);toast((e&&e.message)||'The signed pages could not be saved');if(RDM)RDM.busy=0}finally{w.remove()}}
-async function rdUndo(){const u=RD_UN;if(!u||u.pid!==R.id)return;RD_UN=null;for(const q of u.l){const x=arcList().find(x=>x.id===q.id);if(!x)continue;await IDB.set('arc:'+q.id,{bytes:q.bytes,at:q.at});ARC_TH.delete(q.id);Object.assign(x,{pm:q.pm,np:q.np,size:q.size})}save();stuRedraw();toast('The pages from before are back')}
+async function rdUndo(){const u=RD_UN;if(!u||u.pid!==R.id)return;RD_UN=null;const d=stuD();for(const id of u.nw||[]){d.arch=d.arch.filter(x=>x.id!==id);await IDB.set('arc:'+id,null);ARC_TH.delete(id)}
+ for(const q of u.l){let x=arcList().find(x=>x.id===q.id);if(!x){if(!q.x)continue;d.arch.push(x={})}await IDB.set('arc:'+q.id,{bytes:q.bytes,at:q.at});ARC_TH.delete(q.id);Object.assign(x,q.x||{pm:q.pm,np:q.np,size:q.size})}save();stuRedraw();toast('What was there before is back')}
+const rdUnRow=m=>m&&RD_UN&&RD_UN.pid===R.id&&RD_UN.m===m?`<button class="stulink" style="display:block;margin:8px auto 0;min-height:44px" onclick="rdUndo()">↶ ${RD_UN.t}</button>`:'';
+/* the folders whose reports are in a file */
+const rdFolds=x=>{const f=[...new Set((rdPages(x)||[]).map(m=>m.f))].filter(Boolean),t=f.length>1?f.filter(v=>v!=='General'):f;return t.length&&!(t.length===1&&x.name.includes(t[0]))?`<small>📁 ${esc(t.join(', '))}</small>`:''};
+/* files from before: all their pages are also in newer files of the month */
+function rdOld(m){const l=rdOf(m).filter(rdPages),out=[];[...l].sort((a,b)=>a.at-b.at).forEach(x=>{if(rdSigned(x)||x.own||x.note||rdKs(x).length!==x.np)return;const c=new Set(l.filter(y=>y!==x&&!out.includes(y)&&(y.at>x.at||rdSigned(y)||y.at===x.at&&y.id>x.id)).flatMap(rdKs));if(rdKs(x).every(k=>c.has(k)))out.push(x)});return out}
+const rdTwice=m=>{const l=rdOld(m);return l.length?`<div class="stucard need mt-3 text-sm"><b>${stuPl(l.length,'file')} here twice</b><br>The same reports are also in a newer file of this month, so they print twice.<button class="btn btn-a w-full mt-2" onclick="rdTidy('${m}')">Remove the older ${l.length===1?'copy':'copies'}</button></div>`:''};
+async function rdTidy(m){const l=rdOld(m);if(!l.length||!await stuConfirm('Remove the older copies?','<b>'+l.map(x=>esc(x.name)).join('<br>')+'</b><br>Every report in them is also in a newer file. You can undo this.','Remove '+l.length,1))return;const d=stuD(),un=[];for(const x of l){const b=await IDB.get('arc:'+x.id);if(!b)continue;un.push({id:x.id,bytes:b.bytes,at:b.at,x:clone(x)});d.arch=d.arch.filter(q=>q!==x);await IDB.set('arc:'+x.id,null);ARC_TH.delete(x.id)}RD_UN={pid:R.id,m,l:un,t:'Undo: bring the older copies back'};save();stuRedraw();toast(stuPl(un.length,'older copy').replace('copys','copies')+' removed')}
+/* the newest month that is made: what was changed in it (notes, remarks, ticks) is what the next month starts from */
+const rdLast=()=>{const d=stuD(),l=(d.arch||[]).filter(x=>x.of&&rdHere(x));return arcMonths(l)[0]||''};
+const rdFrom=()=>{const m=rdLast();if(!m)return'';const n=new Date('1 '+m);n.setMonth(n.getMonth()+1);return `<div class="dxnote mt-3" style="text-align:left"><b>✓ ${n.toLocaleDateString('en-GB',{month:'long',year:'numeric'})} starts from ${m}.</b> The remarks, notes, ticks and changes you saved in ${m} stay, only the date is new. These pages stay here because your handwriting is taken from them. To start from another file, tap Replace.</div>`};
