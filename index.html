@@ -129,6 +129,7 @@ main{min-width:0}
 .sturow b{font-size:13px;color:#0f172a}.sturow small{font-size:11.5px;color:#64748b;overflow-wrap:anywhere}.sturow small.w{color:#b45309;font-weight:700}
 .sturow button{width:38px;height:38px;flex:none;border:0;border-radius:11px;background:#f1f5f9;font-size:16px}.sturow button:disabled{opacity:.35}
 .stuico{width:40px;height:40px;flex:none;border:1px solid #e2e8f0;border-radius:13px;background:#fff;font-size:20px;color:#0f172a}
+.mltop{background:#0f1b2d;color:#fff;border-radius:16px;padding:14px;display:grid;gap:10px}.mltop>b{font-size:16px}.mltop div{display:flex;flex-wrap:wrap;gap:6px}.mltop span{border-radius:99px;padding:5px 11px;font:600 12px system-ui,sans-serif}.mltop span b{margin-right:5px;font-size:13px}.mltop .ml-g{background:#dcfce7;color:#166534}.mltop .ml-a{background:#fef3c7;color:#92400e}.mltop .ml-b{background:#dbeafe;color:#1e40af}.mltop .ml-r{background:#fee2e2;color:#991b1b}.mlc{width:100%;border:1px solid #e2e8f0;border-radius:8px;background:#fff;display:block}.mled{display:grid;gap:8px}.mled label{display:block!important}.mlsec summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
 .stulink{border:0;background:none;font:700 12px system-ui,sans-serif;color:#b45309;padding:6px 4px}
 .stugo{min-height:52px;font-size:15px}
 .stusheet{position:fixed;inset:0;z-index:99980;background:#1e293b;display:flex;flex-direction:column}
@@ -422,6 +423,7 @@ if(ios)addEventListener('load',()=>setTimeout(show,800));
 <script src="docstudio.js"></script>
 <script src="paperread.js"></script>
 <script src="scan.js"></script>
+<script src="mlist.js"></script>
 <script>
 /* ---------- helpers ---------- */
 const KEY='sitepro_v1', BY='Ali Zafar';
@@ -1900,7 +1902,7 @@ function stuMiss(){const set=stuSet(),C=stuCmpM(set),pick=STU.mz=STU.mz||{},locs
   ${C.off.length||GM.some(q=>q.off)?`<details><summary class="lb">No report needed · ${C.off.length+GM.filter(q=>q.off).length}</summary>${GM.map((q,i)=>q.off?`<div class="stumis"><label><span class="tx"><b>${q.f==='General'?'General report':'General · '+esc(q.f)}</b></span><button class="btn btn-s" onclick="stuMissOffG(${i},0)">Put back</button></label></div>`:'').join('')}${C.off.map(x=>`<div class="stumis"><label><span class="tx"><b>${esc(stuLat(x.m.name))}</b><small>${sn(x)}</small></span><button class="btn btn-s" onclick="stuMissOff('${x.m.id}',0)">Put back</button></label></div>`).join('')}</details>`:''}
   ${C.extra.length?`<details open><summary class="lb">On your reports, but not in the app · ${C.extra.length}</summary>${C.extra.map(([it,v])=>`<div class="stumis"><span class="tx"><b>S/N ${esc(v)}</b><small>${stuName2(set,it)} · ${esc([stuType(it),stuVal(it,'location')].filter(Boolean).join(' · '))}</small></span></div>`).join('')}</details>`:''}
   ${C.near.length?`<details><summary class="lb">Same machine, serial written differently · ${C.near.length}</summary>${C.near.map(([x,it])=>`<div class="stumis"><span class="tx"><b>${stuName2(set,it)}: ${esc(stuSnRead(it)[0])}</b><small>In the app: ${esc(x.m.serial)}</small></span></div>`).join('')}</details>`:''}
-  ${C.miss.length||GM.some(q=>!q.off)?`<button id="stumk" class="dxt main" style="justify-content:center" onclick="stuMissMake()"><span><b></b></span></button>`:''}${live?'<button class="btn w-full" onclick="stuAgent()">← Back to the monthly report</button>':'<button class="btn w-full" onclick="stuSheetX();stuUpInto(-1)">⬆ Add filled reports of this location</button>'}`;
+  ${C.miss.length||GM.some(q=>!q.off)?`<button id="stumk" class="dxt main" style="justify-content:center" onclick="stuMissMake()"><span><b></b></span></button>`:''}<button class="btn w-full" onclick="mlOpen()">📋 Read a machine list</button>${live?'<button class="btn w-full" onclick="stuAgent()">← Back to the monthly report</button>':'<button class="btn w-full" onclick="stuSheetX();stuUpInto(-1)">⬆ Add filled reports of this location</button>'}`;
  const y=[...document.querySelectorAll('.stumiss,.dxsheet')].map(e=>e.scrollTop)[0]||0;dxSheet('Machines without a report'+(stuLocTag()?' · '+stuLocTag().trim():''),body);const b=document.querySelector('.dxsheet');if(b)b.scrollTop=y;stuMissN();prCrops()}
 const stuMissL=()=>[...document.querySelectorAll('.stumis [data-m]')].filter(e=>e.checked).map(e=>e.dataset.m);
 const stuMissG=()=>[...document.querySelectorAll('.stumis [data-g]')].filter(e=>e.checked).map(e=>STU.gm[e.dataset.g]);
@@ -2299,7 +2301,7 @@ function stuHome(d,set){const all=set?set.items.filter(x=>!x.skip):[],multi=stuL
  const main=`<button class="dxt main w-full mt-3" style="min-height:76px" onclick="stuAgent()"><i style="font-style:normal;font-size:24px">📅</i><span><b style="font-size:16px">Make this month’s report</b><small>${multi&&!top?'Only '+esc(stuLocName(c)):'PDF ready to print and sign'}</small></span></button>`;
  return `${multi&&!top?`<div class="flex gap-2 items-center mt-3"><button class="stuico" aria-label="All locations" onclick="stuGoLoc('')">‹</button><b class="truncate" style="flex:1;font-size:18px">📍 ${esc(stuLocName(c))}</b></div>`:''}${main}${tidy}${stuLocNeed(all)}${miss}
  ${top?stuLocHome(all):`<div class="stuhead">Report folders</div><div class="grid gap-2">${folds.map(f=>{const l=live.filter(x=>stuFolder(x)===f),g=l.filter(x=>x.cat==='General').length;return stuRow('📁',esc(f),l.length?stuPl(l.length,'report')+(g?' · '+g+' General':''):'Empty',`stuOpenFolder(${stuAllFolders().indexOf(f)})`)}).join('')}<button class="stuadd" onclick="stuAddFolder()">＋ New folder</button>${multi?'<button class="stuadd" onclick="stuUpInto(-1)">⬆ Add filled reports of this location</button>':''}</div>`}
- ${multi&&!top?'':`<div class="stuhead">Files</div><div class="grid gap-2">${stuRow('🧻','Company papers',np?stuPl(np,'empty paper')+' saved'+(multi?' · for all locations':''):'Add the original empty papers','stuPapOpen()',!np)}${stuRow('🗂',"Filled reports (last month)",set?stuPl(set.np,'page')+' · '+stuPl(all.length,'report')+(bad?' · '+bad+' not read':''):'Add last month’s file','stuSrcOpen()',!set||bad)}${arcCard(d)}</div>
+ ${multi&&!top?'':`<div class="stuhead">Files</div><div class="grid gap-2">${stuRow('🧻','Company papers',np?stuPl(np,'empty paper')+' saved'+(multi?' · for all locations':''):'Add the original empty papers','stuPapOpen()',!np)}${stuRow('📋','Read a machine list','PDF, photo or Excel: which machines need a report','mlOpen()')}${stuRow('🗂',"Filled reports (last month)",set?stuPl(set.np,'page')+' · '+stuPl(all.length,'report')+(bad?' · '+bad+' not read':''):'Add last month’s file','stuSrcOpen()',!set||bad)}${arcCard(d)}</div>
  <details class="stumore" ${STU.openS?'open':''} ontoggle="STU.openS=this.open"><summary>✍ Handwriting, colour and signature</summary><div class="stucard mt-2">${stuStyleRow(d)}${stuSigPanel(d)}</div></details>`}`}
 /* ---- the same page uploaded twice, and a report that points to a wrong page ---- */
 function stuTidyInfo(set){const k=set.id+':'+set.np+':'+((set.src||{}).at||0)+':'+(set.fixed||0)+':'+set.items.map(x=>x.pages.join()).join('/');if(STU.tidy&&STU.tidy.k===k)return STU.tidy;const T=STU.tidy={k,gone:[],move:[],rd:[]};
@@ -3532,7 +3534,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v233';
+const AZV='v234';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
