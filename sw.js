@@ -1,4 +1,4 @@
-const V='alizafar-v244',LIB='az-libs';
+const V='alizafar-v245',LIB='az-libs';
 const SHELL=['./','index.html','app.css','docstudio.js','paperread.js','scan.js','mlist.js','pagecheck.js','sharepages.js','erase.js','ready.js','inventory.js','studio.js','hand.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','icon-512-maskable.png','fonts/caveat.woff2','fonts/naskh.woff2','fonts/ruqaa.woff2','fonts/neat.woff2','fonts/quick.woff2'];
 const isLib=u=>/\/ocr\/|\/(jszip|html2pdf|html2canvas|docx-preview|pdf|pdf\.worker)\.min\.js$/.test(u);
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
