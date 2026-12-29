@@ -3484,7 +3484,7 @@ function pinNew(){modal('🔐 Set a PIN',`<label class="block mb-2"><span class=
 function pinOff(){if(confirm('Turn the PIN off on this device?')){localStorage.removeItem('az_pin');closeModal();toast('PIN is off')}}
 if(document.body)pinShow();else document.addEventListener('DOMContentLoaded',pinShow);
 /* ---- key sync: AES-GCM locked with a passphrase (PBKDF2), stored only in the owner's own cloud space ---- */
-const AZV='v245';
+const AZV='v250';
 const KX={a:'',b:'',has:null,busy:false,msg:'',chk:0,show:false};
 const kxB=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},kxU=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function kxDerive(pp,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pp),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -3949,11 +3949,10 @@ function openSettings(redraw){const row=(ic,t,sub,click)=>`<button class="setrow
  <div class="setgrp"><div class="setlb">App</div>${row('ℹ️','About &amp; privacy','Version '+esc(typeof AZV!=='undefined'?AZV:'')+' · how your data is kept','closeModal();openAbout()')}</div></div>`;
  if(redraw&&$('setbox')){$('mbody').innerHTML=h;return}modal('⚙ Settings',h,null)}
 function openAbout(){modal('ℹ️ About AZ OpsBook',`<div class="grid gap-3 text-sm"><div class="flex items-center gap-3"><span class="az-mark">AZ</span><div><div class="font-bold text-lg">AZ OpsBook</div><div class="text-slate-500">Devices · Statistics · Overtime — one place for your site work</div></div></div>
- <div class="card" style="box-shadow:none"><div class="grid grid-cols-2 gap-y-1"><span class="text-slate-500">Designed &amp; built for</span><b>${esc(profName())}</b><span class="text-slate-500">Version</span><b>${APPV}</b></div></div>
+ <div class="card" style="box-shadow:none"><div class="grid grid-cols-2 gap-y-1"><span class="text-slate-500">Designed &amp; built for</span><b>${esc(profName())}</b><span class="text-slate-500">Version</span><b>${esc(AZV)}</b></div></div>
  <div class="font-bold">Privacy &amp; security</div>
  <div class="text-slate-600">• Your data is saved on your device first. If you sign in, a private copy is kept in your own cloud account; nobody else can see it unless you share it.<br>• Photos stay on the device where you added them (Premium accounts can also keep them in their cloud account).<br>• The AI Assistant uses <b>your own</b> Gemini key, stored only on your device. It is never uploaded or shared.<br>• The Assistant can only propose changes; nothing changes until you press Apply, and it can never delete data.<br>• Sign out any time. Use Backup &amp; Data to keep your own backup file.</div>
  <div class="text-xs text-slate-500">© ${new Date().getFullYear()} Ali Zafar. All rights reserved.</div></div>`,null)}
-const APPV='47';
 /* ---------- Cloud account & sync (Firebase, free plan) ---------- */
 const FBC={"apiKey":"AIzaSyBH0B5lz8qoUXpmAq1UCG63vTs9pK60quU","authDomain":"alizafar-app.firebaseapp.com","projectId":"alizafar-app","storageBucket":"alizafar-app.firebasestorage.app","messagingSenderId":"331256548012","appId":"1:331256548012:web:3e300c318f418aec3ded09"};
 const FBB='https://www.gstatic.com/firebasejs/10.14.1/';
