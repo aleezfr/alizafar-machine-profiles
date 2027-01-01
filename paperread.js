@@ -97,7 +97,7 @@ async function prPlaces(src,words){const img=await prLoad(src),W=1240,I=prInk(im
  const mid=l=>(l.x+l.r)/2,top=Math.min(...[cust,rep].filter(Boolean).map(l=>l.y),1),cut=cust&&rep?(mid(cust)+mid(rep))/2:cust?(mid(cust)>.5?.5:1.01):-1,custLeft=cust&&(!rep||mid(cust)<mid(rep));
  const labs=[];all.forEach(l=>{for(let i=0;i<l.g.length;i++){const q=l.g[i],one=q.t.split(/[\/:]/)[0]||q.t,k=q.c>20&&PR_LAB.find(x=>x[1].some(v=>prNearly(one,v)));if(!k||i&&!/:$/.test(l.g[i-1].t)&&!(i===1&&/^[\W\d]*$/.test(l.g[0].t))&&!(k[0]==='from'))continue;
    if(k[0]==='name'&&/project|machine|device/i.test(l.t))continue;labs.push({k:k[0],x:q.x,y:q.y,h:q.h,r:k[0]==='to'?q.x+q.w:l.r,t:l.t});break}});
- const inkIn=(x0,y0,x1,y1)=>{let n=0;for(let y=Math.max(0,Math.round(y0*h));y<Math.min(h,y1*h);y++)for(let x=Math.max(0,Math.round(x0*w));x<Math.min(w,x1*w);x++)n+=m[y*w+x];return n};
+
  /* how far under its label the line sits, the same for every row of a block (a tilted page shifts them all alike) */
  const ly=q=>(q.y+q.y1)/2,off=new Map();for(const g of[labs.filter(l=>l.y<top),labs.filter(l=>l.y>top&&l.x<cut),labs.filter(l=>l.y>top&&l.x>=cut)]){const b=g.filter(l=>['date','reg','loc','brand','model','serial','mach','name','sign','from','to','period','fault'].includes(l.k)),near=l=>L.filter(q=>q.x>=l.x-.01&&q.x1>l.r+.05&&q.x<l.r+.32).map(q=>ly(q)-l.y-l.h/2).filter(d=>d>-lh*1.6&&d<lh*2.4);
   const D=b.flatMap(near);let best=null,bs=-1;D.forEach(d=>{const hit=b.filter(l=>near(l).some(e=>Math.abs(e-d)<lh*.5)),f=hit.sort((p,q)=>p.y-q.y)[0],skip=f&&L.some(q=>q.x>=f.x-.01&&q.x1>f.r+.05&&q.x<f.r+.32&&ly(q)<f.y+f.h/2+d-lh*.8&&ly(q)>f.y+f.h/2+d-lh*3),n=hit.length-Math.abs(d-lh*.9)/lh*.35-(skip?1.2:0);if(n>bs){bs=n;best=d}});b.forEach(l=>off.set(l,best))}
