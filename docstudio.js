@@ -33,21 +33,9 @@ async function dxSlice(el,wpt,hpt){const W=el.offsetWidth,PH=Math.round(W*hpt/wp
   const tx=lines.filter(l=>l.y>=y-2&&l.y<y+h-2).map(l=>{const ly=l.y-y+top;return[l.x/W,(ly+l.h*.5)/PH,l.fs/W,l.w/W,l.s,(ly+l.h*.8)/PH]});
   pages.push({src:c.toDataURL('image/jpeg',.92),dim:[wpt,hpt],tx});y=Math.min(cut,H)}
  return pages}
-async function dxOffice(file){const n=file.name.toLowerCase(),pages=[];await dxScript('html2canvas.min.js',()=>window.html2canvas);let f;
- try{if(n.endsWith('.docx')){await loadZip();await dxScript('docx-preview.min.js',()=>window.docx);
-    f=await dxFrame('section.docx{box-sizing:border-box;background:#fff;overflow:hidden}section.docx p{margin:0}section.docx table{border-collapse:collapse}',1200);const d=f.contentDocument,root=d.getElementById('r');
-    await docx.renderAsync(file,root,d.head,{inWrapper:false,breakPages:true,ignoreLastRenderedPageBreak:false,useBase64URL:true,experimental:true});await d.fonts.ready;await new Promise(r=>setTimeout(r,300));
-    const secs=[...root.querySelectorAll('section.docx')];if(!secs.length)throw new Error('This Word file could not be read');
-    for(const s of secs){const w=parseFloat(s.style.width)||595,h=parseFloat(s.style.minHeight)||842;pages.push(...await dxSlice(s,Math.round(w),Math.round(h)));if(pages.length>=60)break}}
-  else{let html,wide=false;if(n.endsWith('.txt')){html='<div style="white-space:pre-wrap;font-size:14px;line-height:1.5" dir="auto">'+esc(await file.text())+'</div>'}
-    else{const T=await readTables(file);wide=T.some(t=>t.some(r=>r.length>7));html=T.map(t=>'<table>'+t.slice(0,2000).map(r=>{const c=Array.from({length:Math.max(...t.map(q=>q.length),1)},(_,i)=>r[i]==null?'':r[i]);return'<tr>'+c.map(v=>'<td dir="auto">'+esc(v)+'</td>').join('')+'</tr>'}).join('')+'</table>').join('<br>')}
-    const W=wide?1123:794;f=await dxFrame('#p{width:'+W+'px;padding:40px;box-sizing:border-box}table{border-collapse:collapse;width:100%;font-size:13px}td{border:1px solid #555;padding:4px 6px;vertical-align:top;word-break:break-word}',W);
-    f.contentDocument.getElementById('r').innerHTML='<div id="p">'+html+'</div>';await f.contentDocument.fonts.ready;pages.push(...await dxSlice(f.contentDocument.getElementById('p'),wide?842:595,wide?595:842))}
- }finally{if(f)f.remove()}
- return pages}
 /* any supported file -> [{src,dim,tx}] */
 async function dxLoad(file){const n=file.name.toLowerCase();if(/\.(doc|xls|ppt|pptx)$/.test(n))throw new Error('Old or unsupported type. Save it as .docx, .xlsx or PDF first.');
- if(/\.(docx|xlsx|csv|txt)$/.test(n))return dxOffice(file);
+ if(/\.(docx|xlsx|csv|txt)$/.test(n))return ofPages(file);
  if(/\.pdf$/.test(n)||file.type==='application/pdf'){const l=await dxPdfPages(file);if(l)return l}
  if(/^image\//.test(file.type)||/\.(jpe?g|png|webp)$/.test(n))return dxPhoto(file);
  const r=await stuLoadFile(file);return r.imgs.map((src,i)=>({src,dim:r.dims[i],tx:r.tx[i]||[]}))}
@@ -100,7 +88,7 @@ const DX_IC={clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.500 2.500M
  plus:'<path d="M12 5v14M5 12h14"/>',turn:'<path d="M20 12a8 8 0 1 1-2.500-5.800M20 4v5h-5"/>',up:'<path d="M12 19V5m-6 6 6-6 6 6"/>',down:'<path d="M12 5v14m-6-6 6 6 6-6"/>',trash:'<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7"/>',save:'<path d="M5 4h11l3 3v13H5ZM8 4v5h7M8 20v-6h8v6"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',dup:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>',spread:'<path d="M4 4h7v7H4zM13 13h7v7h-7zM14 4h3a3 3 0 0 1 3 3v3M10 20H7a3 3 0 0 1-3-3v-3"/>',
  pdf:'<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm7 0v5h5M9 14h6M9 17h4"/>',word:'<path d="M5 4h14v16H5zM8 9l1.500 6L12 10l2.500 5L16 9"/>',image:'<rect x="3" y="5" width="18" height="14" rx="2.500"/><circle cx="8.500" cy="10" r="1.500"/><path d="m4 17 5-4 4 3 3-2 4 3"/>',sheet:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.500h16M4 15h16M10 4v16"/>',
  tick:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7.500 12.500 3 3 6-7"/>',erase:'<path d="m7 21-4-4a2 2 0 0 1 0-3L13 4a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H7Zm3-14 7 7M7 21h14"/>',copy:'<rect x="9" y="9" width="12" height="12" rx="2.500"/><path d="M5 15H4a1.500 1.500 0 0 1-1.500-1.500V4A1.500 1.500 0 0 1 4 2.500h9.500A1.500 1.500 0 0 1 15 4v1"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',all:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8.500 12.500l2.500 2.500 4.500-5.500"/>',eye:'<path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',ok:'<path d="m5 12.5 4.500 4.500L19 7.500"/>',t_move:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',t_size:'<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',t_style:'<path d="M4 7V5h16v2M12 5v14M9 19h6"/>',t_colour:'<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 2-2s-1-2 .5-3 6.500 1 6.500-4c0-5-4-9-9-9ZM7.500 11h.01M10 7h.01M15 7h.01"/>',undo:'<path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 12h-2"/>'};
-const dxIc=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${DX_IC[k]}</svg>`;
+const dxIc=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${DX_IC[k]||HM_IC[k]||TH_IC[k]||""}</svg>`;
 const DX_TN={share:'tb',image:'tb',pdf:'tb',text:'tb',list:'tv',pages:'tv',dup:'tv',sign:'tv',trash:'tr',plus:'tg',ok:'tg',money:'tg'};
 const dxTile=(ic,t,d,fn,cls)=>`<button class="dxt ${cls||''} ${cls==='main'?'':DX_TN[ic]||''}" onclick="${fn}"><i>${dxIc(ic)}</i><span><b>${t}</b>${d?`<small>${d}</small>`:''}</span></button>`;
 function dxSheet(title,body){stuSheet(`<h3>${title}</h3><div class="dxsheet">${body}</div>`);$('sturp').style.zIndex=PGM?100009:99995;$('toast').classList.add('hidden')}

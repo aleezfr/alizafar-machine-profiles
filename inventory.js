@@ -49,7 +49,7 @@ async function invPdf(D){if(!await needPdf())return toast('The PDF maker could n
  const draw=async k=>{const f=document.createElement('style');f.textContent='img{display:inline-block!important}';document.head.appendChild(f);try{return await pdfRender(w,PO,wmOn({wm:INV.wm}),k)}finally{f.remove()}};
  try{const blob=await draw();pdfPreview(blob,invFile()+'.pdf','Equipment list',()=>invShare(INV.pid,true),draw)}catch(e){console.error(e);toast('PDF failed')}finally{ov.remove()}}
 /* Word and Excel: the same list as real tables */
-function invBlocks(D){const b=[{t:'p',text:'Equipment List / قائمة الأجهزة',sz:18,b:true}];D.forEach((d,i)=>{const h=invHead(d.l);b.push({t:'p',text:(i+1)+'. '+h.t+(h.a?' ('+h.a+')':''),sz:14,b:true});d.secs.forEach(s=>{b.push({t:'p',text:s.t+(INV.qty?' (Qty: '+s.rows.length+')':''),sz:12,b:true},{t:'tbl',rows:[INV_COLS,...s.rows.map(invCells)]})})});
+function invBlocks(D){const b=[{t:'p',text:'Equipment List / قائمة الأجهزة',sz:18,b:true}];D.forEach((d,i)=>{const h=invHead(d.l);b.push({t:'p',text:(i+1)+'. '+h.t+(h.a?' ('+h.a+')':''),sz:14,b:true});d.secs.forEach(s=>{b.push({t:'p',text:s.t+(INV.qty?' (Qty: '+s.rows.length+')':''),sz:12,b:true},{t:'tbl',head:1,rows:[INV_COLS,...s.rows.map(invCells)]})})});
  if(INV.qty){b.push({t:'p',text:'Quantity',sz:14,b:true},{t:'tbl',rows:[['Device',...D.map(d=>invHead(d.l).t),'Total'],...invQty(D).map(r=>[r.t,...r.by.map(String),String(r.n)]),['TOTAL',...D.map(d=>String(d.n)),String(D.reduce((n,d)=>n+d.n,0))]]})}return b}
 
 /* ---------- share ---------- */

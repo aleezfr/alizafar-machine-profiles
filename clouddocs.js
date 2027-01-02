@@ -14,7 +14,7 @@ async function dcSync(){if(!dcOn()||!CL.user||SHARE)return 0;const fb=CL.fb,{doc
  const s0=await getDoc(ix),cloud=s0.exists()?s0.data():{m:{},folds:[]},M=cloud.m||{};let mem=(await IDB.get(MEM))||{m:{},folds:null};if(!s0.exists())mem={m:{},folds:null};const B=mem.m;let got=0,put=0;DC.big=0;
  const keep=()=>IDB.set(MEM,mem),index=ch=>runTransaction(fb.db,async tx=>{const d=await tx.get(ix),o=d.exists()?d.data():{m:{},folds:[]};o.m=o.m||{};ch(o);tx.set(ix,o)});
  const wipe=async(key,a,b)=>{for(let i=a;i<b;i+=100){const w=writeBatch(fb.db);for(let k=i;k<Math.min(b,i+100);k++)w.delete(ref('q_'+key+'_'+k));await w.commit()}};
- const L=new Map(),list=await pdfList(),say=t=>{CL.msg=t;clUI()};list.forEach(e=>L.set('d_'+e.id,{v:dcVer(e),e}));
+ const L=new Map(),list=await pdfList(),say=t=>{CL.msg=t;clUI()};/* converted files stay on this phone until he sends them himself */list.filter(e=>!e.local).forEach(e=>L.set('d_'+e.id,{v:dcVer(e),e}));
  const arcs=new Map();S.projects.forEach(p=>((p.reports||{}).arch||[]).forEach(a=>arcs.set(a.id,a)));for(const id of arcs.keys()){const r=await IDB.get('arc:'+id);if(r&&r.bytes)L.set('a_'+id,{v:(r.at||1)+'.a',arc:1})}
  let used=Object.values(M).reduce((n,x)=>n+(x.del?0:x.n||0),0);
  const up=async(key,l)=>{const id=key.slice(2);let o;if(l.arc){const r=await IDB.get('arc:'+id);o={at:r.at,b:b64(r.bytes)}}else{const d=await IDB.get('pdf:'+id);if(!d||!d.pages&&!d.bytes)return;const{th,...e}=l.e;o={e:{...l.e,th:th&&th.length<40000?th:''},d:d.bytes?{...d,bytes:b64(d.bytes),_b:1}:d}}
